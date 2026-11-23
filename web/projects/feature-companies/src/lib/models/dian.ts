@@ -77,6 +77,17 @@ export function isAcceptedStatus(status: string | null | undefined): boolean {
  * Clave del texto del estado (`companies.wizard.steps.{step}.statuses.*`): la factura de prueba (`testSet`, en
  * femenino) o el documento soporte de prueba (`supportDocument`, en masculino).
  */
+/**
+ * The DIAN answers code 2 «Set de prueba con identificador … se encuentra Aceptado» to a document sent to a test set it
+ * already approved: it does not validate that document, so the document is not a rejection but «not validated».
+ */
+export function isSetAlreadyAcceptedAnswer(
+  code: string | null | undefined,
+  description: string | null | undefined,
+): boolean {
+  return code?.trim() === '2' && /se encuentra aceptado/i.test(description ?? '');
+}
+
 export function statusKey(
   status: string | null | undefined,
   step: 'testSet' | 'supportDocument' = 'testSet',

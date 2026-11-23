@@ -315,7 +315,13 @@ describe('ProductionWizardPage', () => {
     });
 
     const result = within(step(SUPPORT));
-    expect(await result.findByText('Documento soporte SEDS984000001: Rechazado')).toBeTruthy();
+    // The DIAN does not validate documents of a set it already approved: that is not a rejection.
+    expect(
+      await result.findByText(
+        'Documento soporte SEDS984000001: no se validó porque la DIAN ya había aprobado el set de pruebas',
+      ),
+    ).toBeTruthy();
+    expect(result.queryByText(/Rechazado/)).toBeNull();
     expect(result.getByText(`Respuesta de la DIAN: 2 ${description}`)).toBeTruthy();
     await respond(http, STATUS_URL, {
       ...READY,

@@ -46,6 +46,7 @@ import {
   isPendingStatus,
   kindKey,
   statusKey,
+  isSetAlreadyAcceptedAnswer,
 } from '../models/dian';
 import { dianErrorText } from '../models/dian-errors';
 import { TEST_INVOICE_CALCULATION, buildTestInvoiceBody } from '../models/test-invoice';
@@ -556,7 +557,11 @@ export class ProductionWizardPage {
     return {
       result: this.text(`wizard.steps.${step}.result`, {
         number: document.full_number ?? '',
-        status: this.text(statusKey(document.status, step)),
+        status: this.text(
+          isSetAlreadyAcceptedAnswer(code, description)
+            ? `wizard.steps.${step}.statuses.AlreadyAccepted`
+            : statusKey(document.status, step),
+        ),
       }),
       dian:
         code || description
