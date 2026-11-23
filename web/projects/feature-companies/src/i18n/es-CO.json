@@ -213,6 +213,8 @@
     "form": "Agregar o actualizar una resolución",
     "habilitationExample": "Usar el ejemplo de habilitación (SETP)",
     "habilitationExampleHint": "En habilitación la DIAN usa el prefijo SETP con la resolución 18760000001, del 990000000 al 995000000.",
+    "supportDocumentHint": "Para el documento soporte y su nota de ajuste, use el prefijo, el número de resolución y el rango que la DIAN muestra al asociar el software del documento soporte. No llevan clave técnica.",
+    "noteHint": "Las notas crédito y débito no llevan clave técnica: use el prefijo y el rango que la DIAN autorizó para ellas.",
     "typeDocument": "Tipo de documento",
     "prefix": "Prefijo",
     "resolution": "Número de resolución",

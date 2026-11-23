@@ -34,6 +34,7 @@ import {
   habilitationResolution,
   resolutionCommand,
   resolutionFromRange,
+  usesTechnicalKey,
 } from '../forms/resolution.form';
 import { RESOLUTION_DOCUMENT_TYPES } from '../models/dian';
 import { CompanySetupStore } from '../state/company-setup.store';
@@ -100,6 +101,12 @@ export class ResolutionsPage implements HasUnsavedChanges {
       id,
       name: this.text(`resolutions.documentTypes.${id}`),
     })),
+  );
+
+  /** Sale, export or contingency invoice: the only types with a technical key and the SETP example. */
+  protected readonly invoiceType = computed(() => usesTechnicalKey(this.model().type_document_id));
+  protected readonly supportDocumentType = computed(() =>
+    ['11', '13'].includes(this.model().type_document_id),
   );
 
   protected readonly softwareId = signal(this.setup.invoiceSoftware()?.identifier ?? '');

@@ -261,6 +261,49 @@ describe('ResolutionsPage', () => {
     });
   });
 
+  it('asks for the technical key and offers the SETP example only for invoices', async () => {
+    await open();
+    const documentType = combobox(/^Tipo de documento/);
+
+    await pickOption(documentType, 'Documento soporte');
+    await waitFor(() => expect(screen.queryByLabelText(/^Clave técnica/)).toBeNull());
+    expect(
+      screen.queryByRole('button', { name: 'Usar el ejemplo de habilitación (SETP)' }),
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        'Para el documento soporte y su nota de ajuste, use el prefijo, el número de resolución y el rango que la DIAN muestra al asociar el software del documento soporte. No llevan clave técnica.',
+      ),
+    ).toBeTruthy();
+
+    await pickOption(documentType, 'Factura de venta');
+    await waitFor(() => expect(screen.getByLabelText(/^Clave técnica/)).toBeTruthy());
+    expect(
+      screen.getByRole('button', { name: 'Usar el ejemplo de habilitación (SETP)' }),
+    ).toBeTruthy();
+  });
+
+  it('does not send a technical key for a support document', async () => {
+    const { http } = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar el ejemplo de habilitación (SETP)' }));
+    await pickOption(combobox(/^Tipo de documento/), 'Documento soporte');
+    type(/^Prefijo/, 'SEDS');
+    type(/^Desde el número/, '984000000');
+    type(/^Hasta el número/, '985000000');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar resolución' }));
+
+    const request = await expectRequest(http, URL);
+    expect(request.request.body).toEqual({
+      ...SETP,
+      type_document_id: 11,
+      prefix: 'SEDS',
+      technical_key: null,
+      from: 984000000,
+      to: 985000000,
+    });
+  });
+
   it('shows an example in every text field', async () => {
     await open();
 
