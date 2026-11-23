@@ -275,7 +275,11 @@ test('the production wizard sends a sample support document to its own test set'
 
   await step.getByRole('button', { name: 'Enviar documento soporte de prueba' }).click();
 
-  await expect(step.getByText('Documento soporte SEDS984000001: Rechazado')).toBeVisible();
+  await expect(
+    step.getByText(
+      'Documento soporte SEDS984000001: no se validó porque la DIAN ya había aprobado el set de pruebas',
+    ),
+  ).toBeVisible();
   await expect(step.getByText(`Respuesta de la DIAN: 2 ${accepted}`)).toBeVisible();
   await expect(step.getByText('Completo', { exact: true })).toBeVisible();
   await expect(
