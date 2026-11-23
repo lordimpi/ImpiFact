@@ -297,6 +297,43 @@ describe('SupportDocumentIssuePage', () => {
   );
 
   it(
+    'links to the company resolutions when the API says the support document resolution is missing',
+    async () => {
+      const { http } = await renderDocumentsRoute('/documentos/documento-soporte');
+      await screen.findByRole('heading', { level: 1, name: 'Emitir documento soporte' });
+      await answerIdentificationTypes(http);
+      await answerCatalog(http, 'departments', DEPARTMENTS);
+      await fillSeller();
+      await pickResidentCity(http);
+      await fillLine();
+      (await waitFor(() => http.expectOne(isCalculate))).flush(CALCULATION);
+      await screen.findByTestId('payable');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Emitir documento soporte' }));
+      (await waitFor(() => http.expectOne(ISSUE_URL))).flush(
+        {
+          status: 422,
+          code: 'validation.failed',
+          message: 'La solicitud tiene datos inválidos.',
+          errors: {
+            type_document_id: [
+              'La resolución no está configurada.',
+              'Falta la resolución de «Documento soporte» (tipo 11) en el ambiente actual: créela en Empresa › Resoluciones.',
+            ],
+          },
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('(tipo 11) en el ambiente actual');
+      const link = within(alert).getByRole('link', { name: 'Ir a Empresa › Resoluciones' });
+      expect(link.getAttribute('href')).toBe('/empresas/company-1/resoluciones');
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
     'asks the department and city of a resident seller, the city only after the department',
     async () => {
       const { http } = await renderDocumentsRoute('/documentos/documento-soporte');

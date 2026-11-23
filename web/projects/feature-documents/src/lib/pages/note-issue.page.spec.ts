@@ -348,6 +348,101 @@ describe('NoteIssuePage', () => {
       LONG_FLOW_MS,
     );
 
+    /** Opens the note for `support`, flushes its totals and chooses the first concept. */
+    async function readyAdjustment(support: object) {
+      const rendered = await renderDocumentsRoute('/documentos/nota-ajuste?soporte=ds-1');
+      (await waitFor(() => rendered.http.expectOne('/api/v1/documents/ds-1'))).flush(support);
+      await screen.findByRole('group', { name: 'Línea 1' });
+      (await waitFor(() => rendered.http.expectOne(isCalculate))).flush(CALCULATION);
+      await screen.findByTestId('payable');
+      await choose(
+        /^Concepto de la corrección/,
+        'Anulación del documento soporte en adquisiciones efectuadas a sujetos no obligados a expedir factura de venta o documento equivalente',
+      );
+      const submit = screen.getByRole('button', {
+        name: 'Emitir nota de ajuste',
+      }) as HTMLButtonElement;
+      return { ...rendered, submit };
+    }
+
+    it('takes the postal code of the seller from the stored support document and sends it', async () => {
+      const { http, submit } = await readyAdjustment({
+        ...SUPPORT,
+        customer: { ...SUPPORT.customer, postal_zone_code: '190001' },
+      });
+
+      // Read-only, like the other seller data: nothing to type.
+      expect(screen.queryByRole('textbox', { name: /^Código postal del proveedor/ })).toBeNull();
+      expect(screen.getByText('190001')).toBeTruthy();
+      await waitFor(() => expect(submit.disabled).toBe(false));
+      fireEvent.click(submit);
+
+      const issue = await waitFor(() =>
+        http.expectOne('/api/v1/documents/support-documents/adjustment-notes'),
+      );
+      expect(issue.request.body.seller.postal_zone_code).toBe('190001');
+    });
+
+    it('asks a resident seller without a stored postal code for the six digits of Colombia', async () => {
+      const { submit } = await readyAdjustment(SUPPORT);
+      const postal = screen.getByLabelText(/^Código postal del proveedor/);
+
+      fireEvent.input(postal, { target: { value: '19001' } });
+      fireEvent.blur(postal);
+
+      expect(
+        await screen.findByText(
+          'El código postal de un proveedor en Colombia tiene 6 dígitos (por ejemplo, 190001 en Popayán).',
+        ),
+      ).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      fireEvent.input(postal, { target: { value: '190001' } });
+      await waitFor(() => expect(submit.disabled).toBe(false));
+    });
+
+    it('keeps the digits-only postal code of a non-resident seller', async () => {
+      const { submit } = await readyAdjustment({ ...SUPPORT, type_operation_id: 24 });
+      const postal = screen.getByLabelText(/^Código postal del proveedor/);
+
+      fireEvent.input(postal, { target: { value: '10115' } });
+      fireEvent.blur(postal);
+
+      await waitFor(() => expect(submit.disabled).toBe(false));
+      fireEvent.input(postal, { target: { value: '10-115' } });
+      expect(await screen.findByText('El código postal solo lleva dígitos.')).toBeTruthy();
+    });
+
+    it('links to the company resolutions when the API says the note resolution is missing', async () => {
+      const { http, submit } = await readyAdjustment({
+        ...SUPPORT,
+        customer: { ...SUPPORT.customer, postal_zone_code: '190001' },
+      });
+      await waitFor(() => expect(submit.disabled).toBe(false));
+      fireEvent.click(submit);
+
+      (
+        await waitFor(() => http.expectOne('/api/v1/documents/support-documents/adjustment-notes'))
+      ).flush(
+        {
+          status: 422,
+          code: 'validation.failed',
+          message: 'La solicitud tiene datos inválidos.',
+          errors: {
+            type_document_id: [
+              'La resolución no está configurada.',
+              'Falta la resolución de «Nota de ajuste al documento soporte» (tipo 13) en el ambiente actual: créela en Empresa › Resoluciones.',
+            ],
+          },
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('(tipo 13) en el ambiente actual');
+      const link = within(alert).getByRole('link', { name: 'Ir a Empresa › Resoluciones' });
+      expect(link.getAttribute('href')).toBe('/empresas/company-1/resoluciones');
+    });
+
     it('searches only accepted support documents and refuses an invoice', async () => {
       const { http } = await renderDocumentsRoute('/documentos/nota-ajuste');
       await screen.findByRole('heading', { level: 1, name: 'Emitir nota de ajuste' });

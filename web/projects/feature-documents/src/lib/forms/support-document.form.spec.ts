@@ -77,6 +77,18 @@ describe('support document form', () => {
     expect(kinds(sellerForm({}, '24').seller.municipalityId())).toEqual([]);
   });
 
+  it('requires the six digits of a Colombian postal code only for a resident seller', () => {
+    expect(kinds(sellerForm({ postalZoneCode: '19001' }, '23').seller.postalZoneCode())).toEqual([
+      'colombianPostalCode',
+    ]);
+    expect(kinds(sellerForm({ postalZoneCode: '190001' }, '23').seller.postalZoneCode())).toEqual(
+      [],
+    );
+    expect(kinds(sellerForm({ postalZoneCode: '10115' }, '24').seller.postalZoneCode())).toEqual(
+      [],
+    );
+  });
+
   it('requires the modulo-11 check digit and only digits for a NIT', () => {
     const nit = { identificationTypeId: '6', identificationNumber: '1020304050' };
 

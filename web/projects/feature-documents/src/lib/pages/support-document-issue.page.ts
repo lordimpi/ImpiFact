@@ -16,6 +16,7 @@ import {
   CatalogsStore,
   HasUnsavedChanges,
   IDEMPOTENCY_KEY,
+  SessionStore,
   ToastStore,
   catalogOptions,
   isNitType,
@@ -60,6 +61,7 @@ import {
   emptySupportDocument,
   emptySupportLine,
 } from '../forms/support-document.form';
+import { IssueFailure, issueFailure } from '../state/issue-failure';
 import { serverTotals } from '../state/server-totals';
 
 type SellerField = keyof SellerModel;
@@ -68,6 +70,7 @@ type SellerField = keyof SellerModel;
 const KIND_ERRORS: Record<string, string> = {
   checkDigit: 'dvMismatch',
   nitDigits: 'nitDigits',
+  colombianPostalCode: 'postalColombia',
 };
 
 /** Texto del error de formato de cada campo del proveedor (`supportDocument.errors.*`). */
@@ -117,6 +120,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
   private readonly toasts = inject(ToastStore);
   private readonly transloco = inject(TranslocoService);
   private readonly catalogs = inject(CatalogsStore);
+  private readonly session = inject(SessionStore);
 
   /** Una llave por formulario abierto: un reintento del mismo envío devuelve el mismo documento. */
   private readonly idempotencyKey = crypto.randomUUID();
@@ -127,7 +131,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
   });
   protected readonly supportForm = createSupportDocumentForm(this.model);
   protected readonly submitting = signal(false);
-  protected readonly issueError = signal<{ message: string; details: string[] } | null>(null);
+  protected readonly issueError = signal<IssueFailure | null>(null);
   private issued = false;
 
   /** Correo del proveedor, para explicar a dónde irá el documento (vacío si no tiene). */
@@ -290,10 +294,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
     } catch (error) {
       // Los errores sin detalle por campo ya los avisa core; los de validación se muestran aquí.
       if (error instanceof AppError && error.hasFieldErrors) {
-        this.issueError.set({
-          message: error.message,
-          details: Object.values(error.fieldErrors).flat(),
-        });
+        this.issueError.set(issueFailure(error, this.session));
       }
     } finally {
       this.submitting.set(false);

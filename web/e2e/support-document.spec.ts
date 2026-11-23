@@ -48,8 +48,9 @@ const SUPPORT_DOCUMENT = {
   status: 'Accepted',
   email_status: 'NotSent',
   cufe: 'd'.repeat(96),
-  // Popayán (Cauca) in the e2e catalogs: the resident seller carries its municipality.
-  customer: { ...SELLER, municipality_id: 362 },
+  // Popayán (Cauca) in the e2e catalogs: the resident seller carries its municipality. The detail returns the postal
+  // code the support document was issued with, which the adjustment note sends again.
+  customer: { ...SELLER, municipality_id: 362, postal_zone_code: '190001' },
   totals: TOTALS,
   taxes: [SUBTOTAL],
   lines: [
@@ -386,7 +387,9 @@ test('issues a support document, finds it in the list and adjusts it with a note
     page.getByRole('combobox', { name: 'Concepto de la corrección' }),
     'Ajuste de precio',
   );
-  await page.getByLabel('Código postal del proveedor').fill('630001');
+  // The postal code comes from the stored support document, read-only like the other seller data.
+  await expect(page.getByRole('textbox', { name: 'Código postal del proveedor' })).toHaveCount(0);
+  await expect(page.getByText('190001', { exact: true })).toBeVisible();
   await expect(page.getByTestId('payable')).toContainText('200,00');
   expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
 
@@ -399,7 +402,7 @@ test('issues a support document, finds it in the list and adjusts it with a note
     billing_reference: { number: 'SEDS984000009', issue_date: '2026-11-21' },
     seller: {
       identification_number: '800000003',
-      postal_zone_code: '630001',
+      postal_zone_code: '190001',
       municipality_id: 362,
     },
   });

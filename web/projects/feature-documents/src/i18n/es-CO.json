@@ -171,6 +171,7 @@
     "unknown": "Impuesto"
   },
   "issue": {
+    "openResolutions": "Ir a Empresa › Resoluciones",
     "title": "Emitir factura",
     "description": "Los totales e impuestos los calcula el servidor con las reglas de la DIAN.",
     "customer": "Cliente",
@@ -315,6 +316,7 @@
     "sellerPostalCode": "Código postal del proveedor",
     "sellerPostalCodeHint": "El documento guardado no trae el código postal del proveedor: escríbalo como en el documento soporte.",
     "sellerPostalCodeInvalid": "El código postal solo lleva dígitos.",
+    "sellerPostalCodeColombia": "El código postal de un proveedor en Colombia tiene 6 dígitos (por ejemplo, 190001 en Popayán).",
     "copySupportLines": "Copiar las líneas del documento soporte",
     "adjustmentNoLines": "Agregue una línea libre o copie las del documento soporte.",
     "adjustmentNotesHint": "Aparecen en el PDF de la nota de ajuste.",
@@ -410,6 +412,7 @@
       "dvFormat": "El dígito de verificación es un solo dígito.",
       "emailFormat": "Escriba un correo válido, por ejemplo proveedor@ejemplo.com.",
       "postalFormat": "El código postal solo lleva dígitos.",
+      "postalColombia": "El código postal de un proveedor en Colombia tiene 6 dígitos (por ejemplo, 190001 en Popayán).",
       "dvMismatch": "El dígito de verificación no corresponde a este NIT.",
       "nitDigits": "El NIT solo lleva dígitos, sin puntos ni guion."
     }

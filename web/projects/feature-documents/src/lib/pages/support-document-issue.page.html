@@ -353,6 +353,11 @@
                 }
               </ul>
             }
+            @if (failure.resolutionsLink; as link) {
+              <p>
+                <a [routerLink]="link">{{ 'documents.issue.openResolutions' | transloco }}</a>
+              </p>
+            }
           </div>
         }
 

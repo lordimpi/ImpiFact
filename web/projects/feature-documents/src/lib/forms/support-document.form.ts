@@ -128,6 +128,18 @@ export function emptySupportDocument(today: string = todayInColombia()): Support
 /** Solo dígitos, como pide el Api para el código postal. */
 export const POSTAL_CODE = /^\d{1,10}$/;
 
+/**
+ * Un código postal de Colombia tiene seis dígitos (190001, Popayán). Solo se revisa el largo de uno que ya es de
+ * dígitos: el vacío y el que trae otros caracteres los avisan `required` y `pattern`. El de un proveedor no residente
+ * sigue la regla del Api (solo dígitos).
+ */
+export function colombianPostalCodeError(
+  value: string,
+): { kind: 'colombianPostalCode' } | undefined {
+  const code = value.trim();
+  return /^\d+$/.test(code) && code.length !== 6 ? { kind: 'colombianPostalCode' } : undefined;
+}
+
 /** Crea el formulario; debe llamarse en un contexto de inyección (inicializador de un campo del componente). */
 export function createSupportDocumentForm(
   model: WritableSignal<SupportDocumentModel> = signal(emptySupportDocument()),
@@ -176,6 +188,11 @@ export function createSupportDocumentForm(
     maxLength(seller.merchantRegistration, 50);
     required(seller.postalZoneCode);
     pattern(seller.postalZoneCode, POSTAL_CODE);
+    validate(seller.postalZoneCode, ({ value, valueOf }) =>
+      valueOf(path.operation) !== NON_RESIDENT_OPERATION
+        ? colombianPostalCodeError(value())
+        : undefined,
+    );
     required(seller.countryId, {
       when: ({ valueOf }) => valueOf(path.operation) === NON_RESIDENT_OPERATION,
     });
