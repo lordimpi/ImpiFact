@@ -150,6 +150,37 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(numbers, Is.EqualTo(new[] { "SEDS984000000", "SEDS984000001" }));
     }
 
+    // php-rules 13.1, item 2: the DIAN rejected SEDS984000001, a resident seller with NIT but neither municipality nor
+    // check digit (DSAJ09 to DSAJ24b), so the API answers 422 for each field before taking a number.
+    [Test]
+    public async Task A_resident_nit_seller_without_municipality_and_check_digit_answers_422_and_takes_no_number()
+    {
+        using var issuer = await NewIssuerAsync();
+        var body = Edited("resident-seller", json =>
+        {
+            json.Remove("number");
+            var seller = json["seller"]!.AsObject();
+            seller.Remove("municipality_id");
+            seller.Remove("dv");
+            seller["identification_number"] = "1020304050";
+        });
+
+        using var refused = await PostAsync(issuer.Client, Route, body);
+        using var issued = await PostAsync(issuer.Client, Route, Edited("resident-seller", json => json.Remove("number")));
+
+        var text = await refused.Content.ReadAsStringAsync();
+        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        using var json = JsonDocument.Parse(text);
+        var errors = json.RootElement.GetProperty("errors");
+        Assert.That(errors.GetProperty("seller.municipality_id")[0].GetString(), Is.EqualTo(
+            "El campo seller.municipality id es obligatorio cuando el vendedor reside en Colombia (type operation id distinto de 24): " +
+            "la DIAN exige la ciudad y el departamento de su dirección."));
+        Assert.That(errors.GetProperty("seller.dv")[0].GetString(),
+            Is.EqualTo("El campo seller.dv es obligatorio cuando seller.type document identification id es 6."));
+        Assert.That(issued.StatusCode, Is.EqualTo(HttpStatusCode.OK), await issued.Content.ReadAsStringAsync());
+        Assert.That((await SingleDocumentAsync(issuer)).FullNumber, Is.EqualTo("SEDS984000000"));
+    }
+
     // php-rules 13.1, item 7: the support document consumes qty_docs_ds; the invoice quota does not limit it.
     [Test]
     public async Task An_exhausted_support_document_quota_refuses_it_but_not_the_invoice_nor_the_test_set()

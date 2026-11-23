@@ -106,6 +106,14 @@ internal static partial class IssueMessages
         $"El campo {Attribute(field)} es obligatorio cuando idcurrency es {currency} y no {localCurrency}: indique la fecha de la tasa " +
         "de cambio (Y-m-d).";
 
+    /// <summary>
+    /// The resident seller of the support document and its adjustment note (CustomizationID 10): the DIAN needs the city
+    /// and department of its address (rules DSAJ09, DSAJ12, DSAJ14 and DSAJ15), which come from the municipality.
+    /// </summary>
+    public static string ResidentSellerMunicipality(string field) =>
+        $"El campo {Attribute(field)} es obligatorio cuando el vendedor reside en Colombia (type operation id distinto de 24): la " +
+        "DIAN exige la ciudad y el departamento de su dirección.";
+
     /// <summary>Regla <c>dian_dv</c> del PHP (<c>AppServiceProvider.php</c>).</summary>
     public const string InvalidDv = "Error, el digito de verificacion no es valido para este NIT.";
 

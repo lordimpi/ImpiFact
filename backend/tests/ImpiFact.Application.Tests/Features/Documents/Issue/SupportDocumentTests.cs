@@ -143,6 +143,119 @@ public sealed class SupportDocumentTests
         Assert.That(harness.Db.Graphs, Is.Empty);
     }
 
+    // A deliberate difference from the PHP (php-rules 13.1, item 2): the DIAN rejected a resident seller without its
+    // municipality (DSAJ09, DSAJ12, DSAJ14, DSAJ15, DSAJ16a, DSAJ17a, DSAJ18a), so it answers 422 before numbering it.
+    [TestCase(null)]
+    [TestCase(23)]
+    public async Task A_resident_seller_without_municipality_answers_422(int? operation)
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("resident-seller"), json =>
+        {
+            Remove(json, "seller.municipality_id");
+            if (operation is { } id)
+            {
+                json["type_operation_id"] = id;
+            }
+        }));
+
+        AssertValidation(result, "seller.municipality_id", IssueMessages.ResidentSellerMunicipality("seller.municipality_id"));
+        Assert.That(harness.Db.Graphs, Is.Empty);
+    }
+
+    [Test]
+    public async Task A_resident_seller_with_an_unknown_municipality_answers_422()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("resident-seller"), json => Set(json, "seller.municipality_id", 999999)));
+
+        AssertValidation(result, "seller.municipality_id", "seller.municipality id es inválido.");
+        Assert.That(harness.Db.Graphs, Is.Empty);
+    }
+
+    // DSAJ24a: the NIT carries its check digit, so a NIT without dv answers 422 (the PHP accepted it).
+    [Test]
+    public async Task A_nit_seller_without_check_digit_answers_422()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("resident-seller"), json => Remove(json, "seller.dv")));
+
+        AssertValidation(result, "seller.dv", "El campo seller.dv es obligatorio cuando seller.type document identification id es 6.");
+        Assert.That(harness.Db.Graphs, Is.Empty);
+    }
+
+    // DSAJ24b: the check digit of the NIT must be the modulo-11 one.
+    [Test]
+    public async Task A_nit_seller_with_a_wrong_check_digit_answers_422()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("resident-seller"), json => Set(json, "seller.dv", "5")));
+
+        AssertValidation(result, "seller.dv", IssueMessages.InvalidDv);
+        Assert.That(harness.Db.Graphs, Is.Empty);
+    }
+
+    // Only the NIT carries a check digit: a resident seller with a foreign ID (type 8) still goes without dv.
+    [Test]
+    public async Task A_resident_seller_with_another_identification_type_needs_no_check_digit()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("resident-seller"), json =>
+        {
+            Remove(json, "seller.dv");
+            Set(json, "seller.type_document_identification_id", 8);
+            Set(json, "seller.identification_number", "1020304050");
+        }));
+
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+    }
+
+    // The non-resident seller (operation 24) keeps its foreign address: no municipality and no check digit.
+    [Test]
+    public async Task A_non_resident_seller_needs_neither_municipality_nor_check_digit()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync(Kind, IssueHarness.Edited(Golden("non-resident-seller"), json => Remove(json, "seller.dv")));
+
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+        Assert.That(Unsigned(result), Does.Contain("<cbc:CustomizationID>11</cbc:CustomizationID>"));
+    }
+
+    [TestCase("seller.municipality_id")]
+    [TestCase("seller.dv")]
+    public async Task The_adjustment_note_to_a_resident_seller_requires_its_municipality_and_check_digit(string field)
+    {
+        using var harness = IssueHarness.Create();
+        await AcceptedSupportDocumentAsync(harness);
+
+        var result = await harness.IssueAsync(NoteKind, IssueHarness.Edited(GoldenNote(), json => Remove(json, field)));
+
+        AssertValidation(result, field, field == "seller.dv"
+            ? "El campo seller.dv es obligatorio cuando seller.type document identification id es 6."
+            : IssueMessages.ResidentSellerMunicipality(field));
+    }
+
+    [Test]
+    public async Task The_adjustment_note_to_a_non_resident_seller_needs_no_municipality()
+    {
+        using var harness = IssueHarness.Create();
+        await AcceptedSupportDocumentAsync(harness);
+
+        var result = await harness.IssueAsync(NoteKind, IssueHarness.Edited(GoldenNote(), json =>
+        {
+            json["type_operation_id"] = 24;
+            Remove(json, "seller.municipality_id");
+        }));
+
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+    }
+
     [Test]
     public async Task The_golden_adjustment_note_issues_the_cuds_with_the_support_document_software()
     {

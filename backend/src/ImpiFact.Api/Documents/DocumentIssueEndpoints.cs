@@ -320,13 +320,16 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
     private const string SupportDocumentText =
         "Emite un documento soporte en adquisiciones a no obligados a facturar (tipo de documento 11, código `05`): la " +
         "empresa compra a un vendedor que no factura. El cuerpo es el de `issueInvoice` con `type_document_id` 11 y " +
-        "`seller` (el vendedor) en lugar de `customer`: `identification_number`, `dv` (opcional; si llega se revisa), " +
+        "`seller` (el vendedor) en lugar de `customer`: `identification_number`, " +
         "`type_document_identification_id` (4, 5, 6, 7, 8, 9 u 11), `name`, `phone`, `address`, `merchant_registration` " +
-        "y `postal_zone_code` (numérico) son obligatorios. Cada línea lleva `type_generation_transmition_id` (1 por " +
-        "operación, 2 acumulado semanal) y `start_date` (`yyyy-MM-dd`), obligatorios. La operación es 23 (residente, por " +
-        "defecto, código `10`) o 24 (no residente, código `11`); otra responde 422. Un vendedor fuera de Colombia lleva " +
-        "`country_id` de su país, `municipality_name` y `state_name`. Sin `idcurrency`, el XML lleva la tasa de cambio del " +
-        "peso con la fecha del día, como ApiDian.";
+        "y `postal_zone_code` (numérico) son obligatorios. Con NIT (`type_document_identification_id` 6) también lo es " +
+        "`dv`, que debe ser el dígito de verificación del NIT; los demás tipos van sin él (si llega, se revisa). Cada línea " +
+        "lleva `type_generation_transmition_id` (1 por operación, 2 acumulado semanal) y `start_date` (`yyyy-MM-dd`), " +
+        "obligatorios. La operación es 23 (residente, por defecto, código `10`) o 24 (no residente, código `11`); otra " +
+        "responde 422. El vendedor residente necesita `municipality_id` (la ciudad y el departamento de su dirección, que " +
+        "la DIAN exige); sin él responde 422 antes de numerar. Un vendedor fuera de Colombia lleva `country_id` de su país, " +
+        "`municipality_name` y `state_name`. Sin `idcurrency`, el XML lleva la tasa de cambio del peso con la fecha del " +
+        "día, como ApiDian.";
 
     private const string AdjustmentNoteText =
         "Emite una nota de ajuste al documento soporte (tipo de documento 13, `CreditNoteTypeCode` 95). El cuerpo es el de " +
@@ -336,7 +339,8 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "(`document.reference_not_found`), si el número no es el de ese CUDS, 422 (`document.reference_mismatch`), y si no " +
         "está aceptado, 422 (`document.reference_not_accepted`). `discrepancyresponsecode` es opcional, de 1 a 5 (el " +
         "catálogo de motivos de la nota de ajuste). `type_operation_id` puede ser 23 o 24; sin él se usa la operación 10 " +
-        "(código `10`), como ApiDian. Cada línea puede llevar `brandname` y `modelname`.";
+        "(código `10`), como ApiDian. El `seller` sigue las reglas del documento soporte: salvo con la operación 24 lleva " +
+        "`municipality_id`, y con NIT, `dv`. Cada línea puede llevar `brandname` y `modelname`.";
 
     /// <summary>What the support-document family does differently from the invoice: its own software, environment and plan.</summary>
     private const string SupportDocumentRules =
