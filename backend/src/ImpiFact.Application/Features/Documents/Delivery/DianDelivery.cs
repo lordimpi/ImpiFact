@@ -63,6 +63,13 @@ internal sealed record DianEndpoint(string Url, X509Certificate2 Certificate);
 public sealed class DianNotDeliveredException(string message) : Exception(message);
 
 /// <summary>
+/// Another <c>SendDocumentToDian</c> message is sending the same document right now (M1 residual). A transient failure:
+/// this message called nothing and the Worker retries it with backoff; by then the other send has decided the document,
+/// left it pending because the DIAN did not receive it, or stopped (its lock expires).
+/// </summary>
+public sealed class DianSendInFlightException(string message) : Exception(message);
+
+/// <summary>
 /// Piezas comunes del envío a la DIAN (la autoridad tributaria de Colombia) y de la consulta de estado (Arquitectura
 /// detallada, secciones 6.4 y 7): registra cada llamada en <c>dian_submissions</c> con la solicitud y la respuesta en
 /// <c>document_files</c>, aplica la decisión de la DIAN al documento y programa las consultas siguientes.

@@ -42,6 +42,16 @@ public sealed class FakeDian : HttpMessageHandler
     public void Reply(string body, HttpStatusCode status = HttpStatusCode.OK) =>
         replies.Enqueue(_ => Task.FromResult(Response(body, status)));
 
+    /// <summary>
+    /// Queues a SOAP answer that is given only after <paramref name="before"/> ends: the caller is inside its DIAN call
+    /// meanwhile (for example, to run another outbox message while the first one waits for its answer).
+    /// </summary>
+    public void ReplyAfter(Func<Task> before, string body) => replies.Enqueue(async _ =>
+    {
+        await before();
+        return Response(body);
+    });
+
     /// <summary>Encola una falla de red.</summary>
     public void Fail(Func<Exception> failure) => replies.Enqueue(_ => throw failure());
 
