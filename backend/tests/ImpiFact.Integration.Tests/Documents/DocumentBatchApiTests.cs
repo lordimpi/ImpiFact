@@ -345,6 +345,85 @@ public sealed class DocumentBatchApiTests
         }
     }
 
+    // End-of-7a verification (minor): six additions at the same time to one open batch got 1 OK and 5 409
+    // persistence.conflict, because each one counted itself on the batch row read before the others saved. Now each
+    // addition claims the batch row first and retries that claim alone, before numbering or signing.
+    [Test]
+    public async Task Additions_at_the_same_time_all_enter_the_batch_with_their_own_number()
+    {
+        await using var worker = await WorkerAsync();
+        using var issuer = await NewIssuerAsync();
+        var batch = await CreateBatchAsync(issuer, "lote-paralelo");
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(index => AddAsync(issuer, batch, "invoice",
+            Edited("invoice", "single-line-iva19", node => node["number"] = node["number"]!.GetValue<long>() + 100 + index))));
+        await worker.RunOutboxAsync();
+
+        try
+        {
+            var documents = await DocumentsAsync(issuer);
+            using var detail = await GetBatchAsync(issuer, batch);
+            Assert.Multiple(async () =>
+            {
+                foreach (var response in responses)
+                {
+                    Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+                }
+
+                Assert.That(documents, Has.Count.EqualTo(6));
+                Assert.That(documents.Select(row => row.BatchId), Is.All.EqualTo((Guid?)batch));
+                Assert.That(documents.Select(row => row.Number).Distinct().Count(), Is.EqualTo(6), "Each addition got its own number.");
+                Assert.That(detail.RootElement.GetProperty("document_count").GetInt32(), Is.EqualTo(6));
+                Assert.That(detail.RootElement.GetProperty("documents").GetArrayLength(), Is.EqualTo(6));
+                Assert.That((await BatchRowAsync(batch)).DocumentCount, Is.EqualTo(6));
+                Assert.That(worker.Dian.Requests, Is.Empty, "Adding never calls the DIAN.");
+            });
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    // The claim never lets a batch exceed its 50 documents: with 49, two additions at the same time give one OK and one
+    // batch.full, and the refused one stores nothing.
+    [Test]
+    public async Task Additions_at_the_same_time_to_a_batch_with_one_free_place_take_only_one()
+    {
+        using var issuer = await NewIssuerAsync();
+        var batch = await CreateBatchAsync(issuer);
+        await using (var scope = Api.OpenScope(null, null, ActorType.System))
+        {
+            await scope.Db.Set<DocumentBatch>().IgnoreQueryFilters().Where(row => row.Id == batch)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.DocumentCount, DocumentBatch.MaxDocuments - 1));
+        }
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(index => AddAsync(issuer, batch, "invoice",
+            Edited("invoice", "single-line-iva19", node => node["number"] = node["number"]!.GetValue<long>() + 200 + index))));
+
+        try
+        {
+            Assert.Multiple(async () =>
+            {
+                Assert.That(responses.Select(response => response.StatusCode),
+                    Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity }));
+                Assert.That(await CodeAsync(responses.Single(response => response.StatusCode != HttpStatusCode.OK)), Is.EqualTo("batch.full"));
+                Assert.That(await DocumentsAsync(issuer), Has.Count.EqualTo(1));
+                Assert.That((await BatchRowAsync(batch)).DocumentCount, Is.EqualTo(DocumentBatch.MaxDocuments));
+            });
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
     [Test]
     public async Task A_batch_of_another_company_answers_404_and_never_reaches_the_dian()
     {

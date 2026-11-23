@@ -140,8 +140,9 @@ public sealed class IssueHarness : IDisposable
     public static IssueHarness Create() => new IssueHarness().WithDefaultResolutions();
 
     /// <summary>Corre la validación y el handler del tipo, como el decorador de validación.</summary>
+    /// <param name="batchId">Only for <c>invoice</c>: the batch the invoice is added to (phase 7a, T8).</param>
     public async Task<Result<IssueDocumentResponse>> IssueAsync(
-        string kind, byte[] json, string? idempotencyKey = null, Guid? companyId = null, string? testSetId = null)
+        string kind, byte[] json, string? idempotencyKey = null, Guid? companyId = null, string? testSetId = null, Guid? batchId = null)
     {
         Assert.That(IssueDocumentJson.TryParse(json, out var body), Is.True, "The test body must parse.");
         var tenant = new IssueTenant(companyId ?? CompanyId);
@@ -149,7 +150,7 @@ public sealed class IssueHarness : IDisposable
         var secrets = new FakeSecretProtector();
         return kind switch
         {
-            "invoice" => await Run(new IssueInvoiceCommandValidator(), new IssueInvoiceCommand(body!, json, idempotencyKey, testSetId),
+            "invoice" => await Run(new IssueInvoiceCommandValidator(), new IssueInvoiceCommand(body!, json, idempotencyKey, testSetId) { BatchId = batchId },
                 new IssueInvoiceHandler(tenant, Issuers, Catalogs, Db, Db, Db, Db, Db, Certificates, secrets, qr, Plans, Clock, Batches).HandleAsync),
             "invoice-aiu" => await Run(new IssueAiuInvoiceCommandValidator(), new IssueAiuInvoiceCommand(body!, json, idempotencyKey, testSetId),
                 new IssueAiuInvoiceHandler(tenant, Issuers, Catalogs, Db, Db, Db, Db, Db, Certificates, secrets, qr, Plans, Clock, Batches).HandleAsync),

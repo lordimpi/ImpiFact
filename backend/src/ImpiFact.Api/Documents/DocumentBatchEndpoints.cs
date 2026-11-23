@@ -69,8 +69,10 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
                 "plan, la numeración, el CUFE o CUDE y la firma son los de la ruta de emisión de ese tipo, y la respuesta es la " +
                 "misma, con `document.batch_id`. El documento queda firmado y en cola (`Queued`) dentro del lote, sin llamar a la " +
                 "DIAN, hasta `sendDocumentBatch`. Un lote ya enviado responde 409 (`batch.not_open`), uno con 50 documentos 422 " +
-                "(`batch.full`) y uno cuyo ambiente ya no es el de la empresa, 409 (`batch.environment_mismatch`). Acepta " +
-                "`Idempotency-Key`." + Isolation);
+                "(`batch.full`) y uno cuyo ambiente ya no es el de la empresa, 409 (`batch.environment_mismatch`). Varias " +
+                "adiciones al mismo lote al mismo tiempo se esperan entre sí y entran todas (cada una con su número), sin " +
+                "pasar de 50; si el lote siguió cambiando en todos los reintentos, 409 (`batch.busy`): no se emitió nada y " +
+                "se puede repetir. Acepta `Idempotency-Key`." + Isolation);
         write.MapPost("/{id:guid}/send", (Guid id, IHandler<SendDocumentBatchCommand, DocumentBatchResponse> handler, CancellationToken ct) =>
                 SendAsync(new SendDocumentBatchCommand(id), handler, ct))
             .Produces<DocumentBatchResponse>()

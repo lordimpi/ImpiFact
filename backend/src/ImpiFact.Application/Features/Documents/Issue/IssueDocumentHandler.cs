@@ -46,8 +46,10 @@ public sealed record SendDocumentToDianPayload(Guid DocumentId, string? TestSetI
 /// factura referenciada aceptada, número (el del cliente o el siguiente del consecutivo, revisado con
 /// <see cref="NumberingRange.Check"/>), XML UBL (Universal Business Language, el formato XML de la DIAN) con su
 /// CUFE o CUDE (códigos únicos de factura y de documento electrónico), firma, archivos, documento en
-/// <see cref="DocumentStatus.Queued"/> y mensaje <c>SendDocumentToDian</c>. El caso de uso nunca guarda: lo hace el
-/// decorador de transacción, que revierte todo (también el número) si algo falla.
+/// <see cref="DocumentStatus.Queued"/> y mensaje <c>SendDocumentToDian</c>. El caso de uso no guarda: lo hace el
+/// decorador de transacción, que revierte todo (también el número) si algo falla. La única excepción es la adición a un
+/// lote, que reclama la fila del lote dentro de esa misma transacción antes de numerar (ver
+/// <see cref="IDocumentBatches.ClaimAsync"/>).
 /// </summary>
 /// <remarks>
 /// Repetir una solicitud ya atendida (misma <c>Idempotency-Key</c>, o mismo número con el mismo cuerpo) responde con
@@ -107,7 +109,7 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
                 : IssueErrors.IdempotencyKeyReused;
         }
 
-        if (batch is not null && BatchChecks.RefuseAddition(batch, issuer.TypeEnvironmentId) is { } refusedAddition)
+        if (batch is not null && await AddToBatchFirstAsync(batch, issuer.TypeEnvironmentId, ct) is { } refusedAddition)
         {
             return refusedAddition;
         }
@@ -201,7 +203,8 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
         if (batch is not null)
         {
             // Phase 7a, T8: the document waits in the batch, signed and Queued, with no message of its own; the batch is
-            // sent whole with SendBillAsync. Counting it changes the batch row, so a send saved meanwhile makes this fail.
+            // sent whole with SendBillAsync. The batch row was claimed before numbering (AddToBatchFirstAsync), so counting
+            // it here never meets another addition.
             document.BatchId = batch.Id;
             batch.Add(document.TypeEnvironmentId);
         }
@@ -221,6 +224,26 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
             document.Id, document.DocumentTypeId, document.TypeEnvironmentId, document.ResolutionId, document.Prefix, document.Number,
             document.FullNumber, document.Status, uuid, document.UuidAlgorithm, requestHash, document.BatchId);
         return Respond(typeName, stored, issuer, batch, signedXml, unsignedXml, replayed: false);
+    }
+
+    /// <summary>
+    /// Why the batch cannot take the document, or null after claiming its row for this request (end-of-7a verification:
+    /// additions at the same time to one batch got 409 <c>persistence.conflict</c>). The claim
+    /// (<see cref="IDocumentBatches.ClaimAsync"/>) runs before the number is taken and the XML signed, with nothing else
+    /// pending in the unit of work, and retries only itself; then the rules are checked again on the batch as stored now, so
+    /// the 50-document limit, a send saved meanwhile (<c>batch.not_open</c>) and the environment still hold. This is the
+    /// only write of the issue before the decorator's save; a failure later rolls it back with the rest.
+    /// </summary>
+    private async Task<Error?> AddToBatchFirstAsync(DocumentBatch batch, int typeEnvironmentId, CancellationToken ct)
+    {
+        if (BatchChecks.RefuseAddition(batch, typeEnvironmentId) is { } refused)
+        {
+            return refused;
+        }
+
+        return await ports.Batches.ClaimAsync(batch, ct)
+            ? BatchChecks.RefuseAddition(batch, typeEnvironmentId)
+            : BatchErrors.Busy;
     }
 
     /// <summary>
