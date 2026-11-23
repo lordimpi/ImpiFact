@@ -46,7 +46,10 @@ public sealed record CompanyActivationResponse
     [JsonPropertyName("revoked_api_keys")]
     public int RevokedApiKeys { get; init; }
 
-    /// <summary>Users of the company whose panel sessions this change closed; always 0 when reactivating.</summary>
+    /// <summary>
+    /// Active users of the company (but the acting one) who lost access to it: they can no longer log into, refresh into
+    /// or select it, and keep their sessions in their other companies. Always 0 when reactivating.
+    /// </summary>
     [JsonPropertyName("signed_out_users")]
     public int SignedOutUsers { get; init; }
 
@@ -77,13 +80,13 @@ public static class CompanyActivationErrors
 
 /// <summary>
 /// Deactivates the company in one transaction: <c>companies.is_active</c> becomes false, every API key of the company
-/// still unrevoked is revoked for good (<see cref="IApiKeyStore.RevokeAllActiveForCompanyAsync"/>), and every refresh
-/// token of its users is revoked with the same port that deactivating a membership uses
-/// (<see cref="IRefreshTokenStore.RevokeAllActiveForUserWithChangesAsync"/>): if the save fails, nothing is revoked.
-/// Refresh tokens do not record a company, so those users sign in again everywhere; only this company is refused
-/// afterwards (the selector shows it disabled). The acting user keeps their own session. Access tokens already issued
-/// keep reading until they expire (15 minutes at most), but issuing checks the company in the database and is refused at
-/// once (<c>company.inactive</c>), and so are the owner operations. Documents, files and memberships are untouched.
+/// still unrevoked is revoked for good (<see cref="IApiKeyStore.RevokeAllActiveForCompanyAsync"/>); if the save fails,
+/// nothing is revoked. Its users lose access to this company only: refresh tokens carry no company, so none is revoked
+/// (that signed them out of their other companies too), and login and refresh into this company answer 403
+/// <c>identity.company_inactive</c> because <see cref="UserRoles.RolesIn"/> and <see cref="UserRoles.ActiveCompanyIds"/>
+/// skip an inactive company (the selector shows it disabled). Access tokens already issued for it keep reading until they
+/// expire (15 minutes at most), but issuing checks the company in the database and is refused at once
+/// (<c>company.inactive</c>), and so are the owner operations. Documents, files and memberships are untouched.
 /// Deactivating a company that is already inactive answers 200 with <c>changed</c> false and does nothing.
 /// </summary>
 internal sealed class DeactivateCompanyHandler(
@@ -92,7 +95,6 @@ internal sealed class DeactivateCompanyHandler(
     IApiKeyStore apiKeys,
     IApiKeyCacheInvalidator apiKeyCache,
     ICompanyMemberStore members,
-    IRefreshTokenStore refreshTokens,
     IClock clock,
     ILogger<DeactivateCompanyHandler> logger) : IHandler<DeactivateCompanyCommand, CompanyActivationResponse>
 {
@@ -116,11 +118,9 @@ internal sealed class DeactivateCompanyHandler(
         var now = clock.UtcNow;
         company.IsActive = false;
         var revokedKeys = await apiKeys.RevokeAllActiveForCompanyAsync(company.Id, now, ct);
-        var users = (await members.ListActiveUserIdsAsync(company.Id, ct)).Where(userId => userId != tenant.UserId).ToList();
-        foreach (var userId in users)
-        {
-            await refreshTokens.RevokeAllActiveForUserWithChangesAsync(userId, now, ct);
-        }
+        // No refresh token is revoked: they carry no company, so revoking them signed the users out of their other companies
+        // too (end-of-7a verification). Login and refresh check the requested company and refuse this one.
+        var users = (await members.ListActiveUserIdsAsync(company.Id, ct)).Count(userId => userId != tenant.UserId);
 
         // Like revoking one key: this instance stops accepting them at once, the others within the cache lifetime.
         foreach (var keyHash in revokedKeys)
@@ -129,16 +129,15 @@ internal sealed class DeactivateCompanyHandler(
         }
 
         logger.LogInformation(
-            "Company {CompanyId} deactivated by {Actor} {ActorUserId}: {RevokedApiKeys} API keys revoked, {SignedOutUsers} users signed out.",
-            company.Id, tenant.Actor, tenant.UserId, revokedKeys.Count, users.Count);
-        return CompanyActivationResponse.From(company, changed: true, revokedKeys.Count, users.Count);
+            "Company {CompanyId} deactivated by {Actor} {ActorUserId}: {RevokedApiKeys} API keys revoked, {SignedOutUsers} users lose access to it.",
+            company.Id, tenant.Actor, tenant.UserId, revokedKeys.Count, users);
+        return CompanyActivationResponse.From(company, changed: true, revokedKeys.Count, users);
     }
 }
 
 /// <summary>
 /// Reactivates the company: <c>companies.is_active</c> becomes true and its users can select it again. Nothing else is
-/// restored: the API keys revoked when it was deactivated stay revoked (an owner creates new ones) and closed sessions
-/// stay closed. Reactivating a company that is already active answers 200 with <c>changed</c> false and does nothing.
+/// restored: the API keys revoked when it was deactivated stay revoked (an owner creates new ones). Reactivating a company that is already active answers 200 with <c>changed</c> false and does nothing.
 /// </summary>
 internal sealed class ReactivateCompanyHandler(ITenantContext tenant, ICompanyRepository companies, ILogger<ReactivateCompanyHandler> logger)
     : IHandler<ReactivateCompanyCommand, CompanyActivationResponse>

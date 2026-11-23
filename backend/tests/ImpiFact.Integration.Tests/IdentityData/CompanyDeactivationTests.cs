@@ -12,9 +12,10 @@ namespace ImpiFact.Integration.Tests.IdentityData;
 
 /// <summary>
 /// <c>POST /api/v1/platform/companies/{nit}/deactivate</c> and <c>/reactivate</c> (phase 7a, T9b1; decision L17): only the
-/// platform, never a hard delete. Deactivating revokes the API keys and the panel sessions of the company's users in one
-/// transaction; its users cannot log into or select it (the selector still lists it, disabled); reactivating lets them in
-/// again without bringing back the revoked keys. Repeating either call answers 200 with <c>changed</c> false.
+/// platform, never a hard delete. Deactivating revokes the API keys of the company for good; its users lose access to that
+/// company only: they cannot log into, refresh into or select it (the selector still lists it, disabled), and their
+/// sessions keep working in their other companies. Reactivating lets them in again without bringing back the revoked
+/// keys. Repeating either call answers 200 with <c>changed</c> false.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -115,9 +116,8 @@ public sealed class CompanyDeactivationTests
             Assert.That(keyAfter.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "The company API keys are revoked.");
             Assert.That(await CountAsync("select count(*) from api_keys where company_id = @id and revoked_at is null", new { id = company.Id }), Is.Zero);
             Assert.That(ownerCreatesKey.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "An access token still alive gives no owner operation.");
-            Assert.That(await CountAsync("select count(*) from refresh_tokens where user_id = @id and revoked_at is null", new { id = owner.Id }),
-                Is.EqualTo(1), "Only the session opened after the change (login without company).");
-            Assert.That(oldSellerRefresh.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "The sessions open before the change were revoked.");
+            Assert.That(oldSellerRefresh.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "A session open before the change cannot go back into it.");
+            Assert.That(await CodeAsync(oldSellerRefresh), Is.EqualTo("identity.company_inactive"));
             Assert.That(outsiderRefresh.StatusCode, Is.EqualTo(HttpStatusCode.OK), "Users of other companies keep their sessions.");
 
             Assert.That(loginCompany.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
@@ -136,6 +136,51 @@ public sealed class CompanyDeactivationTests
         });
     }
 
+    // End-of-7a verification (minor): deactivating revoked every refresh token of each member, which signed them out of
+    // their other companies too. Decision L17 takes away access to that company only.
+    [Test]
+    public async Task Deactivating_a_company_keeps_its_users_signed_in_to_their_other_companies()
+    {
+        var company = await AddCompanyAsync();
+        var other = await AddCompanyAsync();
+        var owner = await AddUserAsync(company.Id, RoleNames.Owner);
+        var seller = await AddUserAsync(company.Id, RoleNames.Seller);
+        await JoinAsync(seller.Id, other.Id, RoleNames.Seller);
+        using var byOwner = await ClientAsync(owner.Email, company.Id);
+        using var key = await CompanyKeyAsync(byOwner);
+        var inOther = await ReadAsync(await LoginAsync(seller.Email, other.Id));
+        var inCompany = await ReadAsync(await LoginAsync(seller.Email, company.Id));
+        using var admin = await PlatformAdminAsync();
+
+        using (var deactivated = await admin.PostAsync(Deactivate(company.Nit), null))
+        {
+            Assert.That(deactivated.StatusCode, Is.EqualTo(HttpStatusCode.OK), await deactivated.Content.ReadAsStringAsync());
+        }
+
+        using var refreshOther = await RefreshAsync(inOther.GetProperty("refresh_token").GetString()!, other.Id);
+        var refreshedOther = await ReadAsync(refreshOther);
+        using var backIntoCompany = await RefreshAsync(inCompany.GetProperty("refresh_token").GetString()!, company.Id);
+        using var switchToOther = await RefreshAsync(inCompany.GetProperty("refresh_token").GetString()!, other.Id);
+        using var loginCompany = await LoginAsync(seller.Email, company.Id);
+        using var keyAfter = await key.GetAsync($"/api/v1/companies/{company.Nit}/users");
+        using var stillInOther = _factory.CreateClient(refreshedOther.GetProperty("access_token").GetString()!);
+        using var myCompanies = await stillInOther.GetAsync("/api/v1/me/companies");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(refreshOther.StatusCode, Is.EqualTo(HttpStatusCode.OK), refreshedOther.GetRawText());
+            Assert.That(refreshedOther.GetProperty("company_id").GetGuid(), Is.EqualTo(other.Id), "The session in the other company goes on.");
+            Assert.That(myCompanies.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(backIntoCompany.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "A session cannot refresh into the inactive company.");
+            Assert.That(await CodeAsync(backIntoCompany), Is.EqualTo("identity.company_inactive"));
+            Assert.That(switchToOther.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The same session moves to an active company.");
+            Assert.That(loginCompany.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(await CodeAsync(loginCompany), Is.EqualTo("identity.company_inactive"));
+            Assert.That(keyAfter.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "The company API keys are revoked for good.");
+            Assert.That(await CountAsync("select count(*) from api_keys where company_id = @id and revoked_at is null", new { id = company.Id }), Is.Zero);
+        });
+    }
+
     [Test]
     public async Task Deactivating_twice_or_reactivating_an_active_company_changes_nothing()
     {
@@ -150,7 +195,7 @@ public sealed class CompanyDeactivationTests
             Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         }
 
-        // A key and a session created while it is inactive would be revoked again by a second real deactivation.
+        // A session opened while it is inactive keeps working after the repeated call, which does nothing.
         var session = await ReadAsync(await LoginAsync(owner.Email, companyId: null));
         using var again = await admin.PostAsync(Deactivate(company.Nit), null);
         var againBody = await ReadAsync(again);

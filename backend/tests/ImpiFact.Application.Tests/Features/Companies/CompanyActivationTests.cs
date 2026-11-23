@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ImpiFact.Application.Tests.Features.Companies;
 
-/// <summary>Deactivating and reactivating a company (phase 7a, T9b1): platform only, idempotent, revokes keys and sessions.</summary>
+/// <summary>Deactivating and reactivating a company (phase 7a, T9b1): platform only, idempotent, revokes the keys and no session.</summary>
 public sealed class CompanyActivationTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 22, 15, 0, 0, TimeSpan.Zero);
@@ -16,7 +16,6 @@ public sealed class CompanyActivationTests
     private FakeApiKeyStore _keys = null!;
     private FakeCacheInvalidator _cache = null!;
     private FakeMembers _members = null!;
-    private FakeRefreshTokenStore _refresh = null!;
     private Company _company = null!;
 
     [SetUp]
@@ -29,7 +28,6 @@ public sealed class CompanyActivationTests
         _keys.ActiveByCompany[_company.Id] = ["hash-1", "hash-2"];
         _cache = new FakeCacheInvalidator();
         _members = new FakeMembers();
-        _refresh = new FakeRefreshTokenStore();
     }
 
     public static IEnumerable<TestCaseData> NotPlatform()
@@ -56,12 +54,11 @@ public sealed class CompanyActivationTests
             Assert.That(reactivate.Error.Code, Is.EqualTo("company.platform_only"));
             Assert.That(_company.IsActive, Is.False, "Reactivation was refused.");
             Assert.That(_keys.RevokedCompanies, Is.Empty);
-            Assert.That(_refresh.RevokedWithChangesFor, Is.Empty);
         });
     }
 
     [Test]
-    public async Task Deactivating_revokes_the_keys_and_the_sessions_of_its_users_except_the_acting_one()
+    public async Task Deactivating_revokes_the_keys_and_counts_the_users_who_lose_access_except_the_acting_one()
     {
         var admin = Platform();
         var owner = Guid.NewGuid();
@@ -80,7 +77,7 @@ public sealed class CompanyActivationTests
             Assert.That(_company.IsActive, Is.False);
             Assert.That(_keys.RevokedCompanies, Is.EqualTo(new[] { (_company.Id, Now) }));
             Assert.That(_cache.Invalidated, Is.EqualTo(new[] { "hash-1", "hash-2" }));
-            Assert.That(_refresh.RevokedWithChangesFor, Is.EqualTo(new[] { (owner, Now), (seller, Now) }));
+            // No session is revoked: they lose this company only (refresh and login into it answer company_inactive).
         });
     }
 
@@ -101,7 +98,6 @@ public sealed class CompanyActivationTests
             Assert.That(deactivated.Value.RevokedApiKeys, Is.Zero);
             Assert.That(_keys.RevokedCompanies, Is.Empty);
             Assert.That(_cache.Invalidated, Is.Empty);
-            Assert.That(_refresh.RevokedWithChangesFor, Is.Empty);
         });
     }
 
@@ -125,7 +121,7 @@ public sealed class CompanyActivationTests
     public async Task An_unknown_nit_is_not_found()
     {
         var deactivate = await new DeactivateCompanyHandler(
-            Platform(), _companies, _keys, _cache, _members, _refresh, new FakeClock(Now), NullLogger<DeactivateCompanyHandler>.Instance)
+            Platform(), _companies, _keys, _cache, _members, new FakeClock(Now), NullLogger<DeactivateCompanyHandler>.Instance)
             .HandleAsync(new DeactivateCompanyCommand("123"), CancellationToken.None);
         var reactivate = await new ReactivateCompanyHandler(Platform(), _companies, NullLogger<ReactivateCompanyHandler>.Instance)
             .HandleAsync(new ReactivateCompanyCommand("123"), CancellationToken.None);
@@ -138,7 +134,7 @@ public sealed class CompanyActivationTests
     private static FakeTenant Platform() => new() { UserId = Guid.NewGuid(), Actor = ActorType.User, Scopes = Scopes(ApiScopes.Platform) };
 
     private Task<Abstractions.Results.Result<CompanyActivationResponse>> Deactivate(FakeTenant tenant) =>
-        new DeactivateCompanyHandler(tenant, _companies, _keys, _cache, _members, _refresh, new FakeClock(Now), NullLogger<DeactivateCompanyHandler>.Instance)
+        new DeactivateCompanyHandler(tenant, _companies, _keys, _cache, _members, new FakeClock(Now), NullLogger<DeactivateCompanyHandler>.Instance)
             .HandleAsync(new DeactivateCompanyCommand(_company.IdentificationNumber), CancellationToken.None);
 
     private Task<Abstractions.Results.Result<CompanyActivationResponse>> Reactivate(FakeTenant tenant) =>
