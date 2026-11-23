@@ -99,7 +99,13 @@ describe('SupportDocumentIssuePage', () => {
       await answerIdentificationTypes(http);
       expect(screen.getByRole('heading', { name: 'Proveedor (sujeto no obligado)' })).toBeTruthy();
 
-      // Only the identification types the API accepts for a seller (4, 5, 6, 7, 8, 9 and 11).
+      // Only the identification types the API accepts for a seller (4, 5, 6, 7, 8, 9 and 11): no Cédula de
+      // ciudadanía, so the field says that a Colombian person goes as NIT with the cédula number.
+      expect(
+        screen.getByText(
+          'La DIAN no acepta cédula de ciudadanía en el documento soporte: si el proveedor es una persona natural colombiana, elija NIT y escriba su número de cédula.',
+        ),
+      ).toBeTruthy();
       fireEvent.click(screen.getByRole('combobox', { name: /^Tipo de identificación/ }));
       const options = (await screen.findAllByRole('option')).map((o) => o.textContent?.trim());
       expect(options).toEqual(['Cédula de extranjería', 'NIT', 'Pasaporte']);

@@ -339,6 +339,7 @@
     "sellerHint": "La persona o empresa que le vendió y no está obligada a expedir factura.",
     "identificationType": "Tipo de identificación",
     "identificationTypeNone": "Seleccione un tipo",
+    "identificationTypeHint": "La DIAN no acepta cédula de ciudadanía en el documento soporte: si el proveedor es una persona natural colombiana, elija NIT y escriba su número de cédula.",
     "identificationNumber": "Número de identificación",
     "dv": "Dígito de verificación",
     "dvHint": "Opcional. Si lo escribe, el Api lo revisa.",
