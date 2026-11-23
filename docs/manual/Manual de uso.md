@@ -236,6 +236,15 @@ En la pestaña «Software» registre los datos que la DIAN le asignó a la empre
 
 ![Pestaña «Software».](img/22-empresa-software.png)
 
+**Software del documento soporte.** Solo si la empresa compra a proveedores no obligados a facturar. El documento soporte tiene su propio software en la DIAN, distinto del de la factura, con su propio identificador, PIN y set de pruebas. Cuando la DIAN habilite el software de la empresa para el «Documento para no obligados a facturar», llene la tarjeta **Software del documento soporte**:
+
+1. **Identificador (documento soporte)**: el del software de documento soporte en el portal de la DIAN, en «Configurar modos de operación».
+2. **PIN (documento soporte)**: cinco dígitos. Como el de la factura, no se vuelve a mostrar y, si lo deja vacío, se conserva el guardado.
+3. **Identificador del set de pruebas (documento soporte)**: el que le dio la DIAN al asociar el software de documento soporte en habilitación. Es distinto del set de pruebas de la factura.
+4. Haga clic en «Guardar el software del documento soporte». El software queda en la tabla **Software registrado** como «Documento soporte», con su set de pruebas.
+
+Guarde también en «Resoluciones» la resolución de numeración del documento soporte (tipo 11, por ejemplo con el prefijo SEDS) que le autorizó la DIAN.
+
 ### Certificado digital
 
 Los documentos se firman con el certificado de firma digital de la empresa (archivo .p12 o .pfx).
@@ -270,14 +279,15 @@ Otras opciones de esta pestaña:
 
 ### Paso a producción
 
-La pestaña «Paso a producción» (también en la barra lateral) es un asistente con seis pasos en orden. Cada paso muestra si está «Completo», «Pendiente», «En curso» o «Bloqueado», y un enlace para ir a la sección donde se completa.
+La pestaña «Paso a producción» (también en la barra lateral) es un asistente con seis pasos en orden y uno opcional, el del documento soporte. Cada paso muestra si está «Completo», «Pendiente», «En curso» o «Bloqueado», y un enlace para ir a la sección donde se completa.
 
 1. **Datos de la empresa**: los datos obligatorios están completos.
 2. **Certificado digital**: hay un certificado activo y vigente.
 3. **Resolución de numeración**: la factura de venta tiene una resolución vigente, con clave técnica, en el ambiente actual (en habilitación, la de prefijo SETP).
 4. **Software y set de pruebas**: el software y el identificador del set de pruebas están guardados.
 5. **Set de pruebas de la DIAN**: envía facturas de prueba al set de pruebas.
-6. **Producción**: pasa cada familia de documentos a producción.
+6. **Documento soporte (opcional)**: el software, la resolución tipo 11 y el set de pruebas del documento soporte; en habilitación, envía documentos soporte de prueba a su set. No bloquea los demás pasos.
+7. **Producción**: pasa cada familia de documentos a producción.
 
 ![Asistente «Paso a producción» con los primeros pasos completos.](img/26-paso-produccion.png)
 
@@ -290,6 +300,14 @@ Para el set de pruebas:
 Cuando la DIAN aprueba el set, el paso muestra «La DIAN ya aprobó el set de pruebas.» y ya no ofrece enviar más facturas de prueba. Si el set ya estaba aprobado (por ejemplo, porque lo completó con otro sistema), la primera factura que envíe le trae esa respuesta de la DIAN: esa factura queda rechazada, porque la DIAN ya no valida documentos de un set aprobado, y el paso queda completo.
 
 ![Set de pruebas aceptado y paso «Producción» disponible.](img/27-paso-produccion-set-aceptado.png)
+
+Para el set de pruebas del documento soporte (solo si la empresa lo usa):
+
+1. Guarde el software del documento soporte con su set de pruebas en la pestaña «Software» y su resolución tipo 11 en «Resoluciones». Mientras falte el set de pruebas, el paso **Documento soporte (opcional)** lo pide y enlaza a la pestaña «Software».
+2. En el paso **Documento soporte (opcional)**, haga clic en «Enviar documento soporte de prueba». El panel envía un documento soporte de ejemplo: la empresa compra 1 unidad de un servicio de 10.000 pesos sin IVA a un proveedor ficticio no obligado a facturar. El botón necesita un certificado vigente.
+3. Espere el resultado, por ejemplo «Documento soporte SEDS984000001: Aceptado», con la respuesta de la DIAN. La DIAN indica en su portal cuántos documentos pide el set de pruebas; puede enviar varios.
+
+Cuando la DIAN aprueba el set del documento soporte, el paso queda completo y muestra «La DIAN ya aprobó el set de pruebas del documento soporte.». Como en la factura, si el set ya estaba aprobado, el documento que envíe queda rechazado con la respuesta «Set de prueba con identificador … se encuentra Aceptado» y el paso queda completo. Luego pase a producción la familia «Documento soporte» en el paso **Producción**.
 
 Cuando la DIAN apruebe el set de pruebas en su portal, pase a producción.
 

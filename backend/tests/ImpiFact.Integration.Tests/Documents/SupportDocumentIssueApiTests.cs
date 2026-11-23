@@ -35,6 +35,8 @@ public sealed class SupportDocumentIssueApiTests
 
     private const string SupportSoftwarePin = "54321";
 
+    private const string SupportTestSetId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+
     private static int planSequence = 1300;
 
     private static CompanyApiFactory Api => DocumentIssueHost.Api;
@@ -257,6 +259,52 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(Readiness(ready), Is.EqualTo(new[] { ("support_document", 11, true), ("support_document_adjustment_note", 13, true) }));
         Assert.That(missing.GetProperty("software_configured").GetBoolean(), Is.False);
         Assert.That(Readiness(missing), Is.EqualTo(new[] { ("support_document", 11, false), ("support_document_adjustment_note", 13, false) }));
+    }
+
+    [Test]
+    public async Task The_support_document_test_set_id_is_stored_with_its_software_and_never_with_the_pin()
+    {
+        using var issuer = await NewIssuerAsync();
+        var before = await SupportStatusAsync(issuer);
+
+        using var saved = await issuer.Client.PutAsJsonAsync($"/api/v1/companies/{issuer.Nit}/software",
+            new { idsupportdocument = SupportSoftwareId, pinsupportdocument = SupportSoftwarePin, test_set_id_support_document = SupportTestSetId });
+        var savedText = await saved.Content.ReadAsStringAsync();
+        using var read = await issuer.Client.GetAsync($"/api/v1/companies/{issuer.Nit}/software");
+        var readText = await read.Content.ReadAsStringAsync();
+        var after = await SupportStatusAsync(issuer);
+        using var status = await issuer.Client.GetAsync($"/api/v1/companies/{issuer.Nit}/setup-status");
+        using var invoiceStatus = JsonDocument.Parse(await status.Content.ReadAsStringAsync());
+
+        Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK), savedText);
+        Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), readText);
+        var software = JsonDocument.Parse(readText).RootElement.GetProperty("software").EnumerateArray()
+            .Select(row => (row.GetProperty("document_kind").GetInt32(), row.GetProperty("type_environment_id").GetInt32(),
+                row.GetProperty("test_set_id").GetString()))
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(software, Is.EqualTo(new[] { (1, 2, (string?)null), (4, 2, SupportTestSetId) }), "Each family keeps its own test set.");
+            Assert.That(savedText + readText, Does.Not.Contain(SupportSoftwarePin).And.Not.Contain("\"pin\""));
+            Assert.That(before.GetProperty("test_set_id_configured").GetBoolean(), Is.False);
+            Assert.That(after.GetProperty("test_set_id_configured").GetBoolean(), Is.True);
+            Assert.That(after.GetProperty("test_set_accepted").ValueKind, Is.EqualTo(JsonValueKind.Null), "No DIAN answer is stored yet.");
+            Assert.That(invoiceStatus.RootElement.GetProperty("test_set_id_configured").GetBoolean(), Is.False,
+                "The support-document test set is not the invoice one.");
+        });
+    }
+
+    [Test]
+    public async Task A_support_document_test_set_id_longer_than_64_characters_is_refused()
+    {
+        using var issuer = await NewIssuerAsync();
+
+        using var response = await issuer.Client.PutAsJsonAsync($"/api/v1/companies/{issuer.Nit}/software",
+            new { test_set_id_support_document = new string('a', 65) });
+
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        Assert.That(text, Does.Contain("test_set_id_support_document"));
     }
 
     private static async Task<JsonElement> SupportStatusAsync(Issuer issuer)

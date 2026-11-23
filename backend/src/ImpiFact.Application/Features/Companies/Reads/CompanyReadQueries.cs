@@ -144,9 +144,10 @@ public sealed record CompanySetupStatusResponse
     public bool TestSetIdConfigured { get; init; }
 
     /// <summary>
-    /// Verdadero si la DIAN validó un documento del set de pruebas o respondió que el set ya está aceptado («Set de
-    /// prueba con identificador … se encuentra Aceptado»), falso si respondió sin validar ninguno, nulo si no hay
-    /// respuestas guardadas. La aceptación final del set la muestra el portal de la DIAN.
+    /// Verdadero si la DIAN validó un documento del set de pruebas de la factura (la factura y sus notas) o respondió
+    /// que el set ya está aceptado («Set de prueba con identificador … se encuentra Aceptado»), falso si respondió sin
+    /// validar ninguno, nulo si no hay respuestas guardadas. Las respuestas a los documentos soporte no cuentan: van en
+    /// <c>support_document.test_set_accepted</c>. La aceptación final del set la muestra el portal de la DIAN.
     /// </summary>
     [JsonPropertyName("test_set_accepted")]
     public bool? TestSetAccepted { get; init; }
@@ -175,6 +176,18 @@ public sealed record SupportDocumentReadiness
     /// <summary>There is support-document software (<c>idsupportdocument</c>) in that environment.</summary>
     [JsonPropertyName("software_configured")]
     public bool SoftwareConfigured { get; init; }
+
+    /// <summary>That software has the test set id of the support-document test set (<c>test_set_id_support_document</c>).</summary>
+    [JsonPropertyName("test_set_id_configured")]
+    public bool TestSetIdConfigured { get; init; }
+
+    /// <summary>
+    /// The support-document test set, read like the invoice one but only from the DIAN answers to support documents and
+    /// their adjustment notes: true if the DIAN validated one of them or answered that the set is already accepted, false
+    /// if it answered without validating any, null without stored answers.
+    /// </summary>
+    [JsonPropertyName("test_set_accepted")]
+    public bool? TestSetAccepted { get; init; }
 
     /// <summary>
     /// <c>support_document</c> (type 11; valid needs its resolution number and validity dates, never a technical key) and
