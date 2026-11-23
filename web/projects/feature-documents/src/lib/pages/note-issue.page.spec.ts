@@ -249,6 +249,7 @@ describe('NoteIssuePage', () => {
       id: 'ds-1',
       kind: null,
       document_type_id: 11,
+      type_operation_id: 23,
       full_number: 'SEDS984000001',
       cufe: 'c'.repeat(96),
       customer: {
@@ -259,6 +260,7 @@ describe('NoteIssuePage', () => {
         phone: '3000000003',
         address: 'CALLE 3 # 3-03',
         merchant_registration: '0000-00',
+        municipality_id: 750,
       },
     };
 
@@ -315,6 +317,8 @@ describe('NoteIssuePage', () => {
         expect(issue.request.context.get(IDEMPOTENCY_KEY)).toMatch(/^[0-9a-f-]{36}$/);
         expect(issue.request.body).toMatchObject({
           type_document_id: 13,
+          // The operation and the municipality of the resident seller come from the support document.
+          type_operation_id: 23,
           discrepancyresponsecode: 2,
           billing_reference: {
             number: 'SEDS984000001',
@@ -327,6 +331,7 @@ describe('NoteIssuePage', () => {
             name: 'PROVEEDOR NO OBLIGADO',
             postal_zone_code: '630001',
             merchant_registration: '0000-00',
+            municipality_id: 750,
           },
           legal_monetary_totals: CALCULATION.legal_monetary_totals,
         });

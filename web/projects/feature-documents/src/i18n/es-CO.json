@@ -343,6 +343,7 @@
     "identificationNumber": "Número de identificación",
     "dv": "Dígito de verificación",
     "dvHint": "Opcional. Si lo escribe, el Api lo revisa.",
+    "dvNitHint": "Se calcula a partir del NIT. Revíselo contra el RUT del proveedor; la DIAN rechaza el documento si no corresponde.",
     "name": "Nombre o razón social",
     "address": "Dirección",
     "phone": "Teléfono",
@@ -368,6 +369,19 @@
     "countrySearch": "Buscar país",
     "stateName": "Departamento o estado",
     "municipalityName": "Ciudad",
+    "department": "Departamento",
+    "departmentHint": "Departamento de la dirección del proveedor. Elíjalo primero: luego la lista de ciudades muestra solo las de ese departamento.",
+    "departmentPlaceholder": "Escriba para buscar el departamento…",
+    "departmentNone": "Ningún departamento coincide con lo que escribió.",
+    "municipality": "Ciudad",
+    "municipalityHint": "Municipio de la dirección del proveedor. La DIAN lo exige para un proveedor residente en Colombia.",
+    "municipalityPlaceholder": "Escriba para buscar la ciudad…",
+    "municipalityIdle": "Seleccione primero el departamento.",
+    "municipalityNone": "Ninguna ciudad coincide con la búsqueda.",
+    "otherMunicipality": "Otro (id {{ id }})",
+    "catalogLoading": "Cargando la lista…",
+    "catalogError": "No se pudo cargar la lista.",
+    "catalogRetry": "Reintentar",
     "placeholders": {
       "identificationNumber": "800000003",
       "dv": "4",
@@ -395,7 +409,9 @@
       "identificationFormat": "Solo letras y números, hasta 15.",
       "dvFormat": "El dígito de verificación es un solo dígito.",
       "emailFormat": "Escriba un correo válido, por ejemplo proveedor@ejemplo.com.",
-      "postalFormat": "El código postal solo lleva dígitos."
+      "postalFormat": "El código postal solo lleva dígitos.",
+      "dvMismatch": "El dígito de verificación no corresponde a este NIT.",
+      "nitDigits": "El NIT solo lleva dígitos, sin puntos ni guion."
     }
   },
   "received": {

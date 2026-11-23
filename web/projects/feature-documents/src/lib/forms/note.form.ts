@@ -115,7 +115,7 @@ type AdjustmentNoteBody = IssueSupportDocumentAdjustmentNote$Params['body'];
  * Cuerpo de `issueCreditNote` o `issueDebitNote`: la referencia a la factura (número, CUFE y fecha), el concepto, el
  * comprador de la factura y las líneas con los totales que calculó el servidor (`calculation`). La débito lleva los
  * totales en `requested_monetary_totals`, como el contrato de ApiDian. La de ajuste lleva al proveedor del documento
- * soporte (`seller`, con el código postal que escribió la persona); su correo va al del proveedor.
+ * soporte (`seller`, con el código postal que escribió la persona) y su operación; su correo va al del proveedor.
  */
 export function buildNoteBody(
   kind: NoteKind,
@@ -140,6 +140,12 @@ export function buildNoteBody(
   }
   if (kind === 'adjustment') {
     body.seller = { ...party, postal_zone_code: model.sellerPostalCode.trim() };
+    // The operation of the support document (23 resident, 24 non-resident): the Api asks a resident seller for its
+    // municipality, and without it a note to a non-resident would go as a resident one (operation 10).
+    const operation = Number(original.type_operation_id);
+    if (operation === 23 || operation === 24) {
+      body.type_operation_id = operation;
+    }
     body.legal_monetary_totals = calculation.legal_monetary_totals;
     body.credit_note_lines = lines;
     return { ...body, ...emailRequest(model.sendEmail, original.customer) };

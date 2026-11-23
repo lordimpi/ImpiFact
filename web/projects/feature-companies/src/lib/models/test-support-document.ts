@@ -42,6 +42,9 @@ export const TEST_SELLER = {
   phone: '3000000000',
   merchant_registration: '0000-00',
   postal_zone_code: '110111',
+  // A resident seller needs its city, department and country in the XML (DIAN rules DSAJ09 to DSAJ18a), which the API
+  // writes from the municipality: Bogotá D.C. (code 11001) in the municipality catalog.
+  municipality_id: 149,
 };
 
 export const TEST_SUPPORT_DOCUMENT_CALCULATION: CalculateDocumentTotalsRequest = {

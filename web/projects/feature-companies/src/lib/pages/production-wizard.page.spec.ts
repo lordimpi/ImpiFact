@@ -125,6 +125,8 @@ async function sendSupportDocument(
       type_document_identification_id: 6,
       identification_number: '800000003',
       dv: '4',
+      // A resident seller needs its city (DIAN rules DSAJ09 to DSAJ18a): Bogotá D.C. in the municipality catalog.
+      municipality_id: 149,
     }),
   );
   expect(body['customer']).toBeUndefined();

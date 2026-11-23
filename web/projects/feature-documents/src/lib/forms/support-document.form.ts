@@ -7,8 +7,10 @@ import {
   maxLength,
   pattern,
   required,
+  validate,
 } from '@angular/forms/signals';
 import { DocumentTotalsCalculation, IssueSupportDocument$Params } from '@impifact/api';
+import { isNitType, nitCheckDigit } from '@impifact/core';
 import {
   CREDIT_PAYMENT_FORM,
   InvoiceLineModel,
@@ -45,7 +47,10 @@ export interface SellerModel {
   /** Id del tipo de identificación, como texto de la lista desplegable. */
   identificationTypeId: string;
   identificationNumber: string;
-  /** Dígito de verificación (opcional; si llega, el Api lo revisa). */
+  /**
+   * Dígito de verificación: obligatorio con NIT (la página lo calcula del número y la persona puede corregirlo);
+   * opcional con los demás tipos (si llega, el Api lo revisa).
+   */
   dv: string;
   name: string;
   address: string;
@@ -53,6 +58,8 @@ export interface SellerModel {
   email: string;
   merchantRegistration: string;
   postalZoneCode: string;
+  /** Municipio del proveedor residente (id del catálogo `municipalities`): la DIAN exige su ciudad y departamento. */
+  municipalityId: string;
   /** País del proveedor no residente (id del catálogo `countries`). */
   countryId: string;
   stateName: string;
@@ -85,6 +92,7 @@ export function emptySeller(): SellerModel {
     email: '',
     merchantRegistration: '',
     postalZoneCode: '',
+    municipalityId: '',
     countryId: '',
     stateName: '',
     municipalityName: '',
@@ -140,6 +148,22 @@ export function createSupportDocumentForm(
     required(seller.identificationNumber);
     pattern(seller.identificationNumber, /^[A-Za-z0-9]{1,15}$/);
     pattern(seller.dv, /^\d$/);
+    // The NIT carries its check digit (DIAN rules DSAJ24a and DSAJ24b): required, only digits and the modulo-11 one.
+    const nit = ({ valueOf }: { valueOf: (p: typeof seller.identificationTypeId) => string }) =>
+      isNitType(valueOf(seller.identificationTypeId));
+    required(seller.dv, { when: nit });
+    validate(seller.identificationNumber, ({ value, valueOf }) =>
+      isNitType(valueOf(seller.identificationTypeId)) && !/^\d*$/.test(value().trim())
+        ? { kind: 'nitDigits' }
+        : undefined,
+    );
+    validate(seller.dv, ({ value, valueOf }) => {
+      if (!isNitType(valueOf(seller.identificationTypeId)) || !/^\d$/.test(value())) {
+        return undefined;
+      }
+      const expected = nitCheckDigit(valueOf(seller.identificationNumber).trim());
+      return expected !== null && expected !== value() ? { kind: 'checkDigit' } : undefined;
+    });
     required(seller.name);
     maxLength(seller.name, 300);
     required(seller.address);
@@ -155,6 +179,10 @@ export function createSupportDocumentForm(
     required(seller.countryId, {
       when: ({ valueOf }) => valueOf(path.operation) === NON_RESIDENT_OPERATION,
     });
+    // A resident seller needs the city and department of its address (DIAN rules DSAJ09 to DSAJ15).
+    required(seller.municipalityId, {
+      when: ({ valueOf }) => valueOf(path.operation) !== NON_RESIDENT_OPERATION,
+    });
     maxLength(seller.stateName, 100);
     maxLength(seller.municipalityName, 100);
     applyEach(path.lines, lineRules);
@@ -168,8 +196,8 @@ function text(value: string): string | undefined {
 }
 
 /**
- * Datos del proveedor para el cuerpo (`seller`), sin los campos vacíos; el país, el departamento y la ciudad solo
- * van en la operación con un no residente.
+ * Datos del proveedor para el cuerpo (`seller`), sin los campos vacíos: el residente lleva su municipio
+ * (`municipality_id`) y el no residente, el país, el departamento y la ciudad escritos.
  */
 export function sellerBody(
   seller: SellerModel,
@@ -191,6 +219,8 @@ export function sellerBody(
     body['country_id'] = seller.countryId ? Number(seller.countryId) : undefined;
     body['state_name'] = text(seller.stateName);
     body['municipality_name'] = text(seller.municipalityName);
+  } else {
+    body['municipality_id'] = seller.municipalityId ? Number(seller.municipalityId) : undefined;
   }
   return Object.fromEntries(
     Object.entries(body).filter(

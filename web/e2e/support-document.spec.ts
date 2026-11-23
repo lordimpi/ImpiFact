@@ -41,13 +41,15 @@ const SUPPORT_DOCUMENT = {
   id: 'ds-9',
   document_type_id: 11,
   kind: 'support_document',
+  type_operation_id: 23,
   full_number: 'SEDS984000009',
   issue_date: '2026-11-21',
   issue_time: '10:05:00',
   status: 'Accepted',
   email_status: 'NotSent',
   cufe: 'd'.repeat(96),
-  customer: SELLER,
+  // Popayán (Cauca) in the e2e catalogs: the resident seller carries its municipality.
+  customer: { ...SELLER, municipality_id: 362 },
   totals: TOTALS,
   taxes: [SUBTOTAL],
   lines: [
@@ -317,9 +319,21 @@ test('issues a support document, finds it in the list and adjusts it with a note
 
   await pickOption(page, page.getByRole('combobox', { name: 'Tipo de identificación' }), 'NIT');
   await page.getByLabel('Número de identificación').fill(SELLER.identification_number);
-  await page.getByLabel('Dígito de verificación').fill(SELLER.dv);
+  // With NIT the check digit is computed from the number (modulo 11), and the field stays editable.
+  await expect(page.getByLabel('Dígito de verificación')).toHaveValue(SELLER.dv);
   await page.getByLabel('Nombre o razón social').fill(SELLER.name);
   await page.getByLabel('Dirección').fill(SELLER.address);
+  // A resident seller needs the city and department of its address: first the department, then the city.
+  const city = page.getByRole('combobox', { name: 'Ciudad', exact: true });
+  await expect(city).toHaveAttribute('aria-disabled', 'true');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: 'Departamento', exact: true }),
+    'Cauca',
+    'cauca',
+  );
+  await expect(city).toHaveAttribute('aria-disabled', 'false');
+  await pickOption(page, city, 'Popayán', 'popa');
   await page.getByLabel('Teléfono').fill(SELLER.phone);
   await page.getByLabel('Matrícula mercantil').fill(SELLER.merchant_registration);
   await page.getByLabel('Código postal').fill('630001');
@@ -337,7 +351,12 @@ test('issues a support document, finds it in the list and adjusts it with a note
   expect(api.issueBodies[0]).toMatchObject({
     type_document_id: 11,
     type_operation_id: 23,
-    seller: { identification_number: '800000003', postal_zone_code: '630001' },
+    seller: {
+      identification_number: '800000003',
+      dv: '4',
+      postal_zone_code: '630001',
+      municipality_id: 362,
+    },
     legal_monetary_totals: TOTALS,
   });
   await expect(
@@ -375,9 +394,14 @@ test('issues a support document, finds it in the list and adjusts it with a note
   await expect(page).toHaveURL('/documentos/nds-1');
   expect(api.noteBodies[0]).toMatchObject({
     type_document_id: 13,
+    type_operation_id: 23,
     discrepancyresponsecode: 4,
     billing_reference: { number: 'SEDS984000009', issue_date: '2026-11-21' },
-    seller: { identification_number: '800000003', postal_zone_code: '630001' },
+    seller: {
+      identification_number: '800000003',
+      postal_zone_code: '630001',
+      municipality_id: 362,
+    },
   });
   await expect(
     page.getByRole('heading', { level: 1, name: /Nota de ajuste DS NDS1/ }),
