@@ -99,6 +99,10 @@ export interface PreviewCreditNote$Params {
 };
 'k_supplement'?: ({
 } | null);
+
+/**
+ * Solo la factura nacional de venta (y su ruta de set de pruebas) usa health_fields; las demás rutas lo ignoran.
+ */
 'health_fields'?: {
 
 /**

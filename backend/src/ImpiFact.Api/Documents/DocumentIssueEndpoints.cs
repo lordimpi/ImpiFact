@@ -63,49 +63,49 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         Issue(canonical.MapPost("/invoices/aiu", AiuInvoice), OpenApiExamples.AiuInvoices)
             .WithOperationId("issueAiuInvoice")
             .WithSummary("Emitir una factura AIU")
-            .WithDescription(AiuInvoiceText + VariantRules + IssueRules);
+            .WithDescription(AiuInvoiceText + VariantRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/aiu/test-set/{testSetId}", AiuInvoice), OpenApiExamples.AiuInvoices)
             .WithOperationId("issueTestSetAiuInvoice")
             .WithSummary("Emitir una factura AIU del set de pruebas")
-            .WithDescription(AiuInvoiceText + VariantRules + TestSetRules + IssueRules);
+            .WithDescription(AiuInvoiceText + VariantRules + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/mandate", MandateInvoice), OpenApiExamples.MandateInvoices)
             .WithOperationId("issueMandateInvoice")
             .WithSummary("Emitir una factura de mandato")
-            .WithDescription(MandateInvoiceText + VariantRules + IssueRules);
+            .WithDescription(MandateInvoiceText + VariantRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/mandate/test-set/{testSetId}", MandateInvoice), OpenApiExamples.MandateInvoices)
             .WithOperationId("issueTestSetMandateInvoice")
             .WithSummary("Emitir una factura de mandato del set de pruebas")
-            .WithDescription(MandateInvoiceText + VariantRules + TestSetRules + IssueRules);
+            .WithDescription(MandateInvoiceText + VariantRules + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/transport", TransportInvoice), OpenApiExamples.TransportInvoices)
             .WithOperationId("issueTransportInvoice")
             .WithSummary("Emitir una factura de transporte de carga")
-            .WithDescription(TransportInvoiceText + VariantRules + IssueRules);
+            .WithDescription(TransportInvoiceText + VariantRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/transport/test-set/{testSetId}", TransportInvoice), OpenApiExamples.TransportInvoices)
             .WithOperationId("issueTestSetTransportInvoice")
             .WithSummary("Emitir una factura de transporte de carga del set de pruebas")
-            .WithDescription(TransportInvoiceText + VariantRules + TestSetRules + IssueRules);
+            .WithDescription(TransportInvoiceText + VariantRules + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/export", ExportInvoice), OpenApiExamples.ExportInvoices)
             .WithOperationId("issueExportInvoice")
             .WithSummary("Emitir una factura de exportación")
-            .WithDescription(ExportInvoiceText + ExportRules + IssueRules);
+            .WithDescription(ExportInvoiceText + ExportRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/export/test-set/{testSetId}", ExportInvoice), OpenApiExamples.ExportInvoices)
             .WithOperationId("issueTestSetExportInvoice")
             .WithSummary("Emitir una factura de exportación del set de pruebas")
-            .WithDescription(ExportInvoiceText + ExportRules + TestSetRules + IssueRules);
+            .WithDescription(ExportInvoiceText + ExportRules + TestSetRules + IssueRules + HealthIgnored);
         // Contingency invoices (php-rules, section 12): type 03, the transcription of a paper invoice, and type 04, issued
         // while the DIAN does not answer; «dian-contingency» names who has the problem, like the annex (section 12).
         Issue(canonical.MapPost("/invoices/contingency", ContingencyInvoice), OpenApiExamples.ContingencyInvoices)
             .WithOperationId("issueContingencyInvoice")
             .WithSummary("Emitir una factura de contingencia (tipo 03)")
-            .WithDescription(ContingencyInvoiceText + IssueRules);
+            .WithDescription(ContingencyInvoiceText + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/contingency/test-set/{testSetId}", ContingencyInvoice), OpenApiExamples.ContingencyInvoices)
             .WithOperationId("issueTestSetContingencyInvoice")
             .WithSummary("Emitir una factura de contingencia (tipo 03) del set de pruebas")
-            .WithDescription(ContingencyInvoiceText + TestSetRules + IssueRules);
+            .WithDescription(ContingencyInvoiceText + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/invoices/dian-contingency", DianContingencyInvoice), OpenApiExamples.DianContingencyInvoices)
             .WithOperationId("issueDianContingencyInvoice")
             .WithSummary("Emitir una factura tipo 04 (contingencia de la DIAN)")
-            .WithDescription(DianContingencyInvoiceText);
+            .WithDescription(DianContingencyInvoiceText + HealthIgnored);
         canonical.MapPost("/invoices/dian-contingency/send-pending", SendPendingContingency)
             .Produces<SendPendingContingencyInvoicesResponse>()
             .WithOperationId("sendPendingContingencyInvoices")
@@ -114,39 +114,39 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         Issue(canonical.MapPost("/credit-notes", CreditNote), OpenApiExamples.CreditNotes)
             .WithOperationId("issueCreditNote")
             .WithSummary("Emitir una nota crédito")
-            .WithDescription(CreditNoteText + NoteRules + IssueRules);
+            .WithDescription(CreditNoteText + NoteRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/credit-notes/test-set/{testSetId}", CreditNote), OpenApiExamples.CreditNotes)
             .WithOperationId("issueTestSetCreditNote")
             .WithSummary("Emitir una nota crédito del set de pruebas")
-            .WithDescription(CreditNoteText + TestSetRules + IssueRules);
+            .WithDescription(CreditNoteText + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/debit-notes", DebitNote), OpenApiExamples.DebitNotes)
             .WithOperationId("issueDebitNote")
             .WithSummary("Emitir una nota débito")
-            .WithDescription(DebitNoteText + NoteRules + IssueRules);
+            .WithDescription(DebitNoteText + NoteRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/debit-notes/test-set/{testSetId}", DebitNote), OpenApiExamples.DebitNotes)
             .WithOperationId("issueTestSetDebitNote")
             .WithSummary("Emitir una nota débito del set de pruebas")
-            .WithDescription(DebitNoteText + TestSetRules + IssueRules);
+            .WithDescription(DebitNoteText + TestSetRules + IssueRules + HealthIgnored);
 
         // Support document family (php-rules 13 and 14): its own collection, because the seller replaces the customer and it
         // uses the support-document software, environment, resolutions and plan quota; the adjustment note lives under it.
         Issue(canonical.MapPost("/support-documents", SupportDocument), ExampleBodies.SupportDocuments)
             .WithOperationId("issueSupportDocument")
             .WithSummary("Emitir un documento soporte")
-            .WithDescription(SupportDocumentText + SupportDocumentRules + IssueRules);
+            .WithDescription(SupportDocumentText + SupportDocumentRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/test-set/{testSetId}", SupportDocument), ExampleBodies.SupportDocuments)
             .WithOperationId("issueTestSetSupportDocument")
             .WithSummary("Emitir un documento soporte del set de pruebas")
-            .WithDescription(SupportDocumentText + SupportDocumentRules + TestSetRules + IssueRules);
+            .WithDescription(SupportDocumentText + SupportDocumentRules + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/adjustment-notes", SupportDocumentAdjustmentNote), ExampleBodies.SupportDocumentAdjustmentNotes)
             .WithOperationId("issueSupportDocumentAdjustmentNote")
             .WithSummary("Emitir una nota de ajuste al documento soporte")
-            .WithDescription(AdjustmentNoteText + SupportDocumentRules + IssueRules);
+            .WithDescription(AdjustmentNoteText + SupportDocumentRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/adjustment-notes/test-set/{testSetId}", SupportDocumentAdjustmentNote),
                 ExampleBodies.SupportDocumentAdjustmentNotes)
             .WithOperationId("issueTestSetSupportDocumentAdjustmentNote")
             .WithSummary("Emitir una nota de ajuste al documento soporte del set de pruebas")
-            .WithDescription(AdjustmentNoteText + SupportDocumentRules + TestSetRules + IssueRules);
+            .WithDescription(AdjustmentNoteText + SupportDocumentRules + TestSetRules + IssueRules + HealthIgnored);
 
         Issue(canonical.MapPost("/invoices/preview", PreviewInvoice), OpenApiExamples.Invoices, producesPdf: true)
             .WithOperationId("previewInvoice")
@@ -155,11 +155,11 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         Issue(canonical.MapPost("/credit-notes/preview", PreviewCreditNote), OpenApiExamples.CreditNotes, producesPdf: true)
             .WithOperationId("previewCreditNote")
             .WithSummary("Ver la vista previa del PDF de una nota crédito")
-            .WithDescription(NotePreviewText("nota crédito", "issueCreditNote"));
+            .WithDescription(NotePreviewText("nota crédito", "issueCreditNote") + HealthIgnored);
         Issue(canonical.MapPost("/debit-notes/preview", PreviewDebitNote), OpenApiExamples.DebitNotes, producesPdf: true)
             .WithOperationId("previewDebitNote")
             .WithSummary("Ver la vista previa del PDF de una nota débito")
-            .WithDescription(NotePreviewText("nota débito", "issueDebitNote"));
+            .WithDescription(NotePreviewText("nota débito", "issueDebitNote") + HealthIgnored);
 
         canonical.MapPost("/calculate", Calculate)
             .Produces<DocumentTotalsCalculation>()
@@ -225,6 +225,16 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "`receiveddate` (`yyyy-MM-dd`) obligatorios y `paiddate` e `instructionid` opcionales; su suma va en " +
         "`legal_monetary_totals.pre_paid_amount` (obligatorio con `prepaid_payment`) y no se resta de `payable_amount`, " +
         "como lo pide la regla FAU14 de la DIAN.";
+
+    /// <summary>
+    /// The health-sector fields of the national invoice (phase 7a, T7; php-rules 17). Every issue route shares one body
+    /// schema, so the other routes accept <c>health_fields</c> and drop it (<c>IssueSpec.HealthOf</c>); their descriptions
+    /// say so, and so does the schema of <c>health_fields</c> (<see cref="ImpiFact.Api.OpenApi.OpenApiDocumentation"/>).
+    /// </summary>
+    internal const string HealthOnlyInInvoice =
+        "Solo la factura nacional de venta (y su ruta de set de pruebas) usa health_fields; las demás rutas lo ignoran.";
+
+    private const string HealthIgnored = " " + HealthOnlyInInvoice;
 
     /// <summary>The optional health-sector fields of the national invoice (phase 7a, T7; php-rules 17).</summary>
     private const string HealthRules =

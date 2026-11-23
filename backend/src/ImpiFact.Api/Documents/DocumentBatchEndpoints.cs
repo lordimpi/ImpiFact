@@ -72,7 +72,8 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
                 "(`batch.full`) y uno cuyo ambiente ya no es el de la empresa, 409 (`batch.environment_mismatch`). Varias " +
                 "adiciones al mismo lote al mismo tiempo se esperan entre sí y entran todas (cada una con su número), sin " +
                 "pasar de 50; si el lote siguió cambiando en todos los reintentos, 409 (`batch.busy`): no se emitió nada y " +
-                "se puede repetir. Acepta `Idempotency-Key`." + Isolation);
+                "se puede repetir. Solo `invoice` usa `health_fields`, como `issueInvoice`; los demás tipos lo ignoran. " +
+                "Acepta `Idempotency-Key`." + Isolation);
         write.MapPost("/{id:guid}/send", (Guid id, IHandler<SendDocumentBatchCommand, DocumentBatchResponse> handler, CancellationToken ct) =>
                 SendAsync(new SendDocumentBatchCommand(id), handler, ct))
             .Produces<DocumentBatchResponse>()
