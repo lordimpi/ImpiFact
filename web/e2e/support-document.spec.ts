@@ -1,11 +1,12 @@
 import { Page, expect, test } from '@playwright/test';
 import { seriousViolationsInBothThemes } from './support/axe';
-import { COMPANIES } from './support/mock-api';
+import { COMPANIES, EMPTY_SETUP_STATUS } from './support/mock-api';
 import { pickOption } from './support/select';
 import { signInAt } from './support/sign-in';
 
 // Documento soporte en adquisiciones a no obligados a facturar (fase 7a, T4b) contra la Api simulada: el software del
-// documento soporte en la pestaña Software, la emisión, la lista filtrada por tipo, el detalle y la nota de ajuste.
+// documento soporte en la pestaña Software (con su set de pruebas), el envío de prueba del asistente de paso a
+// producción, la emisión, la lista filtrada por tipo, el detalle y la nota de ajuste.
 
 const COMPANY = COMPANIES[0]!;
 const NIT = '900123456';
@@ -127,7 +128,7 @@ test('the software screen saves the support document software and never shows it
     type_environment_id: 2,
     identifier: 'sd-123',
     url: 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc',
-    test_set_id: null,
+    test_set_id: 'sd-set',
     has_pin: true,
   };
   await signInAt(page, `/empresas/${COMPANY}/software`);
@@ -147,15 +148,152 @@ test('the software screen saves the support document software and never shows it
 
   await page.getByRole('textbox', { name: 'Identificador (documento soporte)' }).fill('sd-123');
   await pin.fill('54321');
+  await page
+    .getByRole('textbox', { name: 'Identificador del set de pruebas (documento soporte)' })
+    .fill('sd-set');
   await page.getByRole('button', { name: 'Guardar el software del documento soporte' }).click();
 
   await expect(page.getByText('Los cambios se guardaron.')).toBeVisible();
-  expect(bodies).toEqual([{ idsupportdocument: 'sd-123', pinsupportdocument: '54321' }]);
+  expect(bodies).toEqual([
+    {
+      idsupportdocument: 'sd-123',
+      pinsupportdocument: '54321',
+      test_set_id_support_document: 'sd-set',
+    },
+  ]);
   const table = page.getByRole('table', { name: 'Software registrado' });
-  await expect(table.getByRole('row', { name: /Documento soporte/ })).toContainText(
-    'PIN configurado',
-  );
+  const row = table.getByRole('row', { name: /Documento soporte/ });
+  await expect(row).toContainText('PIN configurado');
+  await expect(row).toContainText('sd-set');
   await expect(pin).toHaveValue('');
+});
+
+test('the production wizard sends a sample support document to its own test set', async ({
+  page,
+}) => {
+  const SUPPORT_TEST_SET = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const accepted = `Set de prueba con identificador ${SUPPORT_TEST_SET} se encuentra Aceptado`;
+  const issues: { url: string; body: Record<string, unknown> }[] = [];
+  let answered = false;
+  const supportReadiness = (testSetAccepted: boolean | null) => ({
+    type_environment_id: 2,
+    software_configured: true,
+    test_set_id_configured: true,
+    test_set_accepted: testSetAccepted,
+    resolutions: [
+      { kind: 'support_document', type_document_id: 11, valid: true },
+      { kind: 'support_document_adjustment_note', type_document_id: 13, valid: false },
+    ],
+  });
+  await signInAt(page, `/empresas/${COMPANY}/produccion`);
+  await page.route(`**/api/v1/companies/${NIT}/certificates`, (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        certificates: [
+          {
+            id: 'cert-1',
+            name: 'acme.p12',
+            subject: 'CN=ACME SAS',
+            expiration_date: '2027-06-30',
+            certificate_days_left: 225,
+            is_active: true,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(`**/api/v1/companies/${NIT}/software`, (route) =>
+    route.fulfill({
+      json: {
+        software: [
+          {
+            document_kind: 4,
+            type_environment_id: 2,
+            identifier: 'sd-123',
+            url: 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc',
+            test_set_id: SUPPORT_TEST_SET,
+            has_pin: true,
+          },
+        ],
+      },
+    }),
+  );
+  // As the API does, the set is read as accepted once the DIAN answered «se encuentra Aceptado».
+  await page.route(`**/api/v1/companies/${NIT}/setup-status`, (route) =>
+    route.fulfill({
+      json: {
+        ...EMPTY_SETUP_STATUS,
+        certificate_valid: true,
+        support_document: supportReadiness(answered ? true : null),
+      },
+    }),
+  );
+  await page.route('**/api/v1/documents/**', (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/documents/calculate') {
+      return route.fulfill({ json: CALCULATION });
+    }
+    if (path.startsWith('/api/v1/documents/support-documents/test-set/')) {
+      issues.push({ url: path, body: request.postDataJSON() });
+      return route.fulfill({
+        status: 201,
+        json: {
+          message: 'Documento recibido',
+          cuds: 'd'.repeat(96),
+          document: { id: 'ds-test', full_number: 'SEDS984000001', status: 'Queued' },
+        },
+      });
+    }
+    if (path === '/api/v1/documents/ds-test') {
+      answered = true;
+      return route.fulfill({
+        json: {
+          ...SUPPORT_DOCUMENT,
+          id: 'ds-test',
+          full_number: 'SEDS984000001',
+          status: 'Rejected',
+          dian_status_code: '2',
+          dian_status_description: accepted,
+        },
+      });
+    }
+    return route.fallback();
+  });
+  await page.reload();
+
+  const steps = page.getByRole('list', { name: 'Pasos del paso a producción' });
+  const step = steps
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Documento soporte (opcional)' }) });
+  await expect(step.getByText('Pendiente', { exact: true })).toBeVisible();
+  await expect(
+    step.getByText(/La DIAN indica en su portal cuántos documentos pide el set de pruebas/),
+  ).toBeVisible();
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await step.getByRole('button', { name: 'Enviar documento soporte de prueba' }).click();
+
+  await expect(step.getByText('Documento soporte SEDS984000001: Rechazado')).toBeVisible();
+  await expect(step.getByText(`Respuesta de la DIAN: 2 ${accepted}`)).toBeVisible();
+  await expect(step.getByText('Completo', { exact: true })).toBeVisible();
+  await expect(
+    step.getByText('La DIAN ya aprobó el set de pruebas del documento soporte.'),
+  ).toBeVisible();
+  await expect(
+    step.getByRole('button', { name: 'Enviar documento soporte de prueba' }),
+  ).toHaveCount(0);
+  expect(issues.map((issue) => issue.url)).toEqual([
+    `/api/v1/documents/support-documents/test-set/${SUPPORT_TEST_SET}`,
+  ]);
+  expect(issues[0]!.body).toEqual(
+    expect.objectContaining({
+      type_document_id: 11,
+      type_operation_id: 23,
+      seller: expect.objectContaining({ identification_number: '800000003', dv: '4' }),
+    }),
+  );
 });
 
 test('issues a support document, finds it in the list and adjusts it with a note', async ({

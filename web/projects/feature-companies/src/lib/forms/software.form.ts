@@ -47,21 +47,23 @@ export function createSoftwareForm(
 }
 
 /**
- * Software del documento soporte (otro registro en la DIAN, con su propio identificador y PIN): firma y envía el
- * documento soporte y su nota de ajuste. El Api no recibe un set de pruebas propio para él.
+ * Software del documento soporte (otro registro en la DIAN, con su propio identificador, PIN y set de pruebas de
+ * habilitación): firma y envía el documento soporte y su nota de ajuste.
  */
 export interface SupportSoftwareModel {
   idsupportdocument: string;
   pinsupportdocument: string;
+  test_set_id_support_document: string;
 }
 
 export const SUPPORT_SOFTWARE_FIELDS: readonly (keyof SupportSoftwareModel)[] = [
   'idsupportdocument',
   'pinsupportdocument',
+  'test_set_id_support_document',
 ];
 
 export function emptySupportSoftware(): SupportSoftwareModel {
-  return { idsupportdocument: '', pinsupportdocument: '' };
+  return { idsupportdocument: '', pinsupportdocument: '', test_set_id_support_document: '' };
 }
 
 export function createSupportSoftwareForm(
@@ -75,20 +77,27 @@ export function createSupportSoftwareForm(
       when: ({ valueOf }) => !keepsPin(saved(), valueOf(path.idsupportdocument)),
     });
     pattern(path.pinsupportdocument, /^\d{5}$/);
+    maxLength(path.test_set_id_support_document, 64);
   });
 }
 
 /**
- * Cuerpo de `setCompanySoftware` para el documento soporte (`idsupportdocument` y `pinsupportdocument`); `null` si
- * no hay nada que guardar (PIN vacío: el Api exige el PIN junto con el identificador, y vacío conserva el guardado).
+ * Cuerpo de `setCompanySoftware` para el documento soporte (`idsupportdocument`, `pinsupportdocument` y
+ * `test_set_id_support_document`), como el de la factura: con el PIN vacío no van ni el PIN ni el identificador (el
+ * Api exige el PIN junto con el identificador, y vacío conserva el guardado). `null` si no hay nada que guardar.
  */
 export function supportSoftwareCommand(model: SupportSoftwareModel): SetSoftwareCommand | null {
-  return model.pinsupportdocument
+  const body: SetSoftwareCommand = model.pinsupportdocument
     ? {
         idsupportdocument: optionalText(model.idsupportdocument),
         pinsupportdocument: model.pinsupportdocument,
       }
-    : null;
+    : {};
+  const testSetId = optionalText(model.test_set_id_support_document);
+  if (testSetId) {
+    body.test_set_id_support_document = testSetId;
+  }
+  return Object.keys(body).length > 0 ? body : null;
 }
 
 /**

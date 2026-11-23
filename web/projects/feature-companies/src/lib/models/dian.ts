@@ -73,7 +73,13 @@ export function isAcceptedStatus(status: string | null | undefined): boolean {
   return ACCEPTED_STATUSES.has(status ?? '');
 }
 
-/** Clave del texto del estado (`companies.wizard.steps.testSet.statuses.*`). */
-export function statusKey(status: string | null | undefined): string {
-  return `wizard.steps.testSet.statuses.${KNOWN_STATUSES.has(status ?? '') ? status : 'unknown'}`;
+/**
+ * Clave del texto del estado (`companies.wizard.steps.{step}.statuses.*`): la factura de prueba (`testSet`, en
+ * femenino) o el documento soporte de prueba (`supportDocument`, en masculino).
+ */
+export function statusKey(
+  status: string | null | undefined,
+  step: 'testSet' | 'supportDocument' = 'testSet',
+): string {
+  return `wizard.steps.${step}.statuses.${KNOWN_STATUSES.has(status ?? '') ? status : 'unknown'}`;
 }

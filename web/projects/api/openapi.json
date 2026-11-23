@@ -1016,7 +1016,7 @@
           "Empresas"
         ],
         "summary": "Registrar el software ante la DIAN",
-        "description": "Guarda el identificador del software (\u0060id\u0060), su PIN de 5 d\u00EDgitos (\u0060pin\u0060) y, si quiere, la URL del servicio (\u0060url\u0060) y el \u0060test_set_id\u0060 del set de pruebas, tal como los dio la DIAN al registrar el software. Otras familias usan sus propios campos (\u0060idpayroll\u0060, \u0060ideqdocs\u0060, \u0060idsupportdocument\u0060\u2026). El software queda en el ambiente actual de cada familia. El del documento soporte (\u0060idsupportdocument\u0060 y \u0060pinsupportdocument\u0060, o \u0060identifier_support_document\u0060 y \u0060pin_support_document\u0060) es el que firman y env\u00EDan el documento soporte y su nota de ajuste; es la misma operaci\u00F3n que \u0060PUT /api/ubl2.1/config/softwaresupportdocument\u0060 del PHP. El PIN se guarda cifrado y nunca se devuelve. El \u0060{nit}\u0060 debe ser el de la empresa de la credencial; otro NIT responde 403 (\u0060company.forbidden\u0060).\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "description": "Guarda el identificador del software (\u0060id\u0060), su PIN de 5 d\u00EDgitos (\u0060pin\u0060) y, si quiere, la URL del servicio (\u0060url\u0060) y el \u0060test_set_id\u0060 del set de pruebas, tal como los dio la DIAN al registrar el software. Otras familias usan sus propios campos (\u0060idpayroll\u0060, \u0060ideqdocs\u0060, \u0060idsupportdocument\u0060\u2026). El software queda en el ambiente actual de cada familia. El del documento soporte (\u0060idsupportdocument\u0060 y \u0060pinsupportdocument\u0060, o \u0060identifier_support_document\u0060 y \u0060pin_support_document\u0060) es el que firman y env\u00EDan el documento soporte y su nota de ajuste; es la misma operaci\u00F3n que \u0060PUT /api/ubl2.1/config/softwaresupportdocument\u0060 del PHP. Su set de pruebas va en \u0060test_set_id_support_document\u0060 (hasta 64 caracteres; el PHP no lo guardaba): queda en el software de documento soporte, aparte del \u0060test_set_id\u0060 de la factura. El PIN se guarda cifrado y nunca se devuelve. El \u0060{nit}\u0060 debe ser el de la empresa de la credencial; otro NIT responde 403 (\u0060company.forbidden\u0060).\n\n**Permiso:** alcance \u0060config:write\u0060.",
         "operationId": "setCompanySoftware",
         "parameters": [
           {
@@ -1047,10 +1047,11 @@
                 },
                 "documento-soporte": {
                   "summary": "Software de documento soporte",
-                  "description": "Reemplace \u0060idsupportdocument\u0060 y \u0060pinsupportdocument\u0060 por los que le dio la DIAN al registrar el software de documento soporte.",
+                  "description": "Reemplace \u0060idsupportdocument\u0060, \u0060pinsupportdocument\u0060 y \u0060test_set_id_support_document\u0060 por los que le dio la DIAN al registrar el software de documento soporte.",
                   "value": {
                     "idsupportdocument": "7c1e5a90-2b4d-4f3a-8e6c-1d9b0a2f3c58",
-                    "pinsupportdocument": "54321"
+                    "pinsupportdocument": "54321",
+                    "test_set_id_support_document": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
                   }
                 }
               }
@@ -1572,7 +1573,7 @@
           "Empresas"
         ],
         "summary": "Ver qu\u00E9 falta para el paso a producci\u00F3n",
-        "description": "Responde lo que revisa el asistente de paso a producci\u00F3n, con lo que ya est\u00E1 guardado (no pregunta a la DIAN): \u0060company_complete\u0060 (datos obligatorios llenos), \u0060certificate_valid\u0060 (certificado activo con al menos un d\u00EDa de vigencia), \u0060software_configured\u0060 y \u0060test_set_id_configured\u0060 (software de factura con su set de pruebas en el ambiente actual de la factura), \u0060test_set_accepted\u0060 (verdadero si la DIAN valid\u00F3 un documento del set, falso si respondi\u00F3 sin validar ninguno, nulo si no hay respuestas guardadas), \u0060environments\u0060 (el ambiente de cada familia) y \u0060resolutions\u0060 (para factura, nota cr\u00E9dito y nota d\u00E9bito, \u0060valid\u0060 si hay una resoluci\u00F3n activa en el ambiente actual, vigente hoy y con n\u00FAmeros por usar; la de factura adem\u00E1s con clave t\u00E9cnica) y \u0060support_document\u0060 (la familia del documento soporte: \u0060type_environment_id\u0060, su ambiente actual; \u0060software_configured\u0060, software de documento soporte en ese ambiente; y \u0060resolutions\u0060 del documento soporte, con n\u00FAmero y vigencia, y de su nota de ajuste). El \u0060{nit}\u0060 debe ser el de la empresa de la credencial; otro NIT responde 403 (\u0060company.forbidden\u0060).\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "description": "Responde lo que revisa el asistente de paso a producci\u00F3n, con lo que ya est\u00E1 guardado (no pregunta a la DIAN): \u0060company_complete\u0060 (datos obligatorios llenos), \u0060certificate_valid\u0060 (certificado activo con al menos un d\u00EDa de vigencia), \u0060software_configured\u0060 y \u0060test_set_id_configured\u0060 (software de factura con su set de pruebas en el ambiente actual de la factura), \u0060test_set_accepted\u0060 (verdadero si la DIAN valid\u00F3 un documento del set, falso si respondi\u00F3 sin validar ninguno, nulo si no hay respuestas guardadas), \u0060environments\u0060 (el ambiente de cada familia) y \u0060resolutions\u0060 (para factura, nota cr\u00E9dito y nota d\u00E9bito, \u0060valid\u0060 si hay una resoluci\u00F3n activa en el ambiente actual, vigente hoy y con n\u00FAmeros por usar; la de factura adem\u00E1s con clave t\u00E9cnica) y \u0060support_document\u0060 (la familia del documento soporte: \u0060type_environment_id\u0060, su ambiente actual; \u0060software_configured\u0060, software de documento soporte en ese ambiente; \u0060test_set_id_configured\u0060, ese software con su set de pruebas (\u0060test_set_id_support_document\u0060); \u0060test_set_accepted\u0060, el set de pruebas del documento soporte le\u00EDdo como el de la factura pero solo con las respuestas a documentos soporte y sus notas de ajuste; y \u0060resolutions\u0060 del documento soporte, con n\u00FAmero y vigencia, y de su nota de ajuste). El \u0060test_set_accepted\u0060 de la factura no cuenta las respuestas a documentos soporte. El \u0060{nit}\u0060 debe ser el de la empresa de la credencial; otro NIT responde 403 (\u0060company.forbidden\u0060).\n\n**Permiso:** alcance \u0060config:write\u0060.",
         "operationId": "getCompanySetupStatus",
         "parameters": [
           {
@@ -70463,6 +70464,12 @@
               "string"
             ]
           },
+          "test_set_id_support_document": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "identifier_support_document": {
             "type": [
               "null",
@@ -70607,6 +70614,15 @@
           },
           "software_configured": {
             "type": "boolean"
+          },
+          "test_set_id_configured": {
+            "type": "boolean"
+          },
+          "test_set_accepted": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "resolutions": {
             "type": "array",

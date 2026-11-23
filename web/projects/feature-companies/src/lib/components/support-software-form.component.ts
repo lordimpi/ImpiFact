@@ -23,11 +23,11 @@ import {
 import { CompanySetupStore } from '../state/company-setup.store';
 
 /**
- * Software del documento soporte en la pestaña «Software»: identificador y PIN del software que la DIAN asignó al
- * documento soporte (otro registro, distinto del de la factura). Se guarda con `setCompanySoftware`
- * (`idsupportdocument` y `pinsupportdocument`) y funciona igual que el de la factura: el PIN va en un campo de
- * contraseña, nunca se lee del Api y se vacía después de cada envío; con un PIN guardado, dejarlo vacío lo conserva.
- * El Api no recibe un set de pruebas propio para el documento soporte, así que aquí no se pide.
+ * Software del documento soporte en la pestaña «Software»: identificador, PIN y set de pruebas del software que la
+ * DIAN asignó al documento soporte (otro registro, distinto del de la factura). Se guarda con `setCompanySoftware`
+ * (`idsupportdocument`, `pinsupportdocument` y `test_set_id_support_document`) y funciona igual que el de la factura:
+ * el PIN va en un campo de contraseña, nunca se lee del Api y se vacía después de cada envío; con un PIN guardado,
+ * dejarlo vacío lo conserva. El set de pruebas lo usa el asistente de paso a producción para el envío de prueba.
  */
 @Component({
   selector: 'feat-support-software-form',
@@ -83,6 +83,20 @@ import { CompanySetupStore } from '../state/company-setup.store';
               [formField]="supportForm.pinsupportdocument"
             />
           </ui-field>
+          <ui-field
+            class="companies-wide"
+            [label]="'companies.software.support.testSetId' | transloco"
+            [hint]="'companies.software.support.testSetIdHint' | transloco"
+            [error]="errors().testSetId"
+          >
+            <input
+              uiInput
+              type="text"
+              autocomplete="off"
+              [placeholder]="'companies.software.placeholders.testSetId' | transloco"
+              [formField]="supportForm.test_set_id_support_document"
+            />
+          </ui-field>
         </div>
         <div uiCardFooter class="companies-actions">
           <ui-button
@@ -124,6 +138,7 @@ export class SupportSoftwareFormComponent {
     return {
       id: fieldMessage(this.supportForm.idsupportdocument(), translate),
       pin: fieldMessage(this.supportForm.pinsupportdocument(), translate, 'software.pinFormat'),
+      testSetId: fieldMessage(this.supportForm.test_set_id_support_document(), translate),
     };
   });
 
@@ -142,6 +157,7 @@ export class SupportSoftwareFormComponent {
     return {
       idsupportdocument: this.setup.supportSoftware()?.identifier ?? '',
       pinsupportdocument: '',
+      test_set_id_support_document: this.setup.supportSoftware()?.test_set_id ?? '',
     };
   }
 
@@ -160,7 +176,7 @@ export class SupportSoftwareFormComponent {
             return this.showError(error);
           }
         }
-        // Without a new PIN there is nothing to send: the saved software stays as it is.
+        // Without a new PIN or test set there is nothing to send: the saved software stays as it is.
         this.supportForm().reset();
         this.toasts.show({ kind: 'success', text: this.text('common.saved') });
         return undefined;
