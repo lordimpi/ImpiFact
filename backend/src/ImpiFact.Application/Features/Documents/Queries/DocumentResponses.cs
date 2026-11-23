@@ -193,6 +193,13 @@ public sealed record DocumentCustomerResponse
 
     [JsonPropertyName("merchant_registration")]
     public string? MerchantRegistration { get; init; }
+
+    /// <summary>
+    /// Código postal del proveedor (<c>seller.postal_zone_code</c>) de un documento soporte o de su nota de ajuste, como se
+    /// envió al emitirlo (en el XML, <c>cbc:PostalZone</c>); nulo en los demás documentos.
+    /// </summary>
+    [JsonPropertyName("postal_zone_code")]
+    public string? PostalZoneCode { get; init; }
 }
 
 /// <summary>Totales con los nombres de <c>legal_monetary_totals</c> del contrato de emisión.</summary>
@@ -338,6 +345,7 @@ internal static class DocumentMapping
             TypeRegimeId = document.Customer.TypeRegimeId,
             TypeLiabilityId = document.Customer.TypeLiabilityId,
             MerchantRegistration = document.Customer.MerchantRegistration,
+            PostalZoneCode = document.Customer.PostalZoneCode,
         },
         Totals = new DocumentTotalsResponse
         {

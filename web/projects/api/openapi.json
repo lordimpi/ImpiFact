@@ -67709,6 +67709,12 @@
               "null",
               "string"
             ]
+          },
+          "postal_zone_code": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

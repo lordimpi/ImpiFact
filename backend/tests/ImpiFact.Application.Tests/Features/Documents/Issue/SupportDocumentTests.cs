@@ -96,6 +96,28 @@ public sealed class SupportDocumentTests
         var result = await harness.IssueAsync(Kind, IssueHarness.GoldenInput(Golden("resident-seller")));
 
         AssertValidation(result, "type_document_id", "La resolución no está configurada.");
+        AssertValidation(result, "type_document_id",
+            "La resolución de «Documento soporte» (tipo 11) del ambiente actual no tiene vigencia (fechas desde y hasta): complétela en Empresa › Resoluciones.");
+    }
+
+    // The PHP message stays first in type_document_id (clients compare it); the second one names the missing resolution.
+    [Test]
+    public async Task A_missing_adjustment_note_resolution_names_its_type_after_the_php_message()
+    {
+        using var harness = IssueHarness.Create();
+        await AcceptedSupportDocumentAsync(harness);
+        harness.Resolutions = type => type == 13 ? [] : [harness.SupportDocumentResolution];
+        harness.SetContext(context => context);
+
+        var result = await harness.IssueAsync(NoteKind, IssueHarness.Edited(GoldenNote(), json => json.Remove("prefix")));
+
+        Assert.That(result.IsSuccess, Is.False);
+        Assert.That(result.Error.Code, Is.EqualTo("validation.failed"));
+        Assert.That(result.Error.Fields.Where(error => error.Field == "type_document_id").Select(error => error.Message), Is.EqualTo(new[]
+        {
+            "La resolución no está configurada.",
+            "Falta la resolución de «Nota de ajuste al documento soporte» (tipo 13) en el ambiente actual: créela en Empresa › Resoluciones.",
+        }));
     }
 
     [Test]

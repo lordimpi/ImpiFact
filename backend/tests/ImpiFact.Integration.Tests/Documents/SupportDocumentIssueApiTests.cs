@@ -276,6 +276,56 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(one.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
+    // The adjustment note needs the seller's postal code (seller.postal_zone_code): the detail returns the one the support
+    // document was issued with, so the panel does not ask for it again; other documents have none.
+    [Test]
+    public async Task The_document_detail_returns_the_seller_postal_code_of_the_support_document()
+    {
+        using var issuer = await NewIssuerAsync();
+        var (_, id) = await AcceptedSupportDocumentAsync(issuer);
+        Guid invoiceId;
+        using (var invoice = await PostAsync(issuer.Client, "/api/v1/documents/invoices", Body(Path.Combine("..", "invoice", "single-line-iva19"))))
+        {
+            Assert.That(invoice.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            using var issued = JsonDocument.Parse(await invoice.Content.ReadAsStringAsync());
+            invoiceId = issued.RootElement.GetProperty("document").GetProperty("id").GetGuid();
+        }
+
+        using var support = await issuer.Client.GetAsync($"/api/v1/documents/{id}");
+        using var other = await issuer.Client.GetAsync($"/api/v1/documents/{invoiceId}");
+
+        var text = await support.Content.ReadAsStringAsync();
+        Assert.That(support.StatusCode, Is.EqualTo(HttpStatusCode.OK), text);
+        using var json = JsonDocument.Parse(text);
+        Assert.That(json.RootElement.GetProperty("customer").GetProperty("postal_zone_code").GetString(), Is.EqualTo("630001"));
+        using var invoiceJson = JsonDocument.Parse(await other.Content.ReadAsStringAsync());
+        Assert.That(invoiceJson.RootElement.GetProperty("customer").GetProperty("postal_zone_code").ValueKind, Is.EqualTo(JsonValueKind.Null));
+    }
+
+    // php-rules 3.1, item 1: the PHP message stays first in errors.type_document_id; the second one says which resolution is
+    // missing and where to create it (habilitación, 23-nov: a company with SEDS but no type 13 resolution).
+    [Test]
+    public async Task Without_the_adjustment_note_resolution_the_422_names_it_after_the_php_message()
+    {
+        using var issuer = await NewIssuerAsync(resolutions: Resolutions[..^1]);
+        var (cuds, _) = await AcceptedSupportDocumentAsync(issuer);
+        var body = JsonNode.Parse(Note(cuds))!.AsObject();
+        body.Remove("prefix");
+
+        using var response = await PostAsync(issuer.Client, NoteRoute, Encoding.UTF8.GetBytes(body.ToJsonString()));
+
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        using var json = JsonDocument.Parse(text);
+        Assert.That(json.RootElement.GetProperty("code").GetString(), Is.EqualTo("validation.failed"));
+        var messages = json.RootElement.GetProperty("errors").GetProperty("type_document_id").EnumerateArray().Select(item => item.GetString());
+        Assert.That(messages, Is.EqualTo(new[]
+        {
+            "La resolución no está configurada.",
+            "Falta la resolución de «Nota de ajuste al documento soporte» (tipo 13) en el ambiente actual: créela en Empresa › Resoluciones.",
+        }));
+    }
+
     [Test]
     public async Task The_setup_status_reports_the_support_document_family()
     {

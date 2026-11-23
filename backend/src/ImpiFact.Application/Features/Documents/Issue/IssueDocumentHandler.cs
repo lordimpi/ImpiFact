@@ -494,19 +494,56 @@ internal static class IssueChecks
             candidates = candidates.Where(resolution => (resolution.ResolutionNumber ?? "") == number.Text).ToList();
         }
 
-        // A support-document resolution needs its number and validity (they go in sts:InvoiceControl) but never its
-        // technical key: the CUDS ignores it (php-rules 13.3, item 2).
-        if (candidates.Count == 0
-            || (spec.Kind == IssueKind.Invoice && candidates[0] is { ValidFrom: null } or { ValidTo: null })
-            || (spec.NeedsTechnicalKey && candidates[0] is { TechnicalKey: null })
-            || (spec.Kind == IssueKind.SupportDocument && candidates[0] is { ValidFrom: null } or { ValidTo: null } or { ResolutionNumber: null or "" }))
+        if (candidates.Count == 0)
         {
-            return Error.Validation([new FieldError("type_document_id", IssueMessages.ResolutionNotConfigured)]);
+            return NotConfigured(IssueMessages.ResolutionMissing(spec.ResolutionTypeId, body.Prefix?.Text));
+        }
+
+        if (MissingParts(spec, candidates[0]) is { Count: > 0 } missing)
+        {
+            return NotConfigured(IssueMessages.ResolutionIncomplete(spec.ResolutionTypeId, missing));
         }
 
         return candidates.Count == 1
             ? candidates[0]
             : Error.Validation([new FieldError("resolution_number", IssueMessages.Required("resolution_number"))]);
+    }
+
+    /// <summary>
+    /// The PHP message first, unchanged for the clients that compare it, and then which resolution is missing and where
+    /// to fix it.
+    /// </summary>
+    public static Error NotConfigured(string detail) => Error.Validation(
+    [
+        new FieldError("type_document_id", IssueMessages.ResolutionNotConfigured),
+        new FieldError("type_document_id", detail),
+    ]);
+
+    /// <summary>
+    /// What the chosen resolution lacks to issue this document: an invoice needs its validity (and the CUFE its technical
+    /// key); a support-document resolution needs its validity and number (they go in sts:InvoiceControl) but never its
+    /// technical key, which the CUDS ignores (php-rules 13.3, item 2).
+    /// </summary>
+    private static List<string> MissingParts(IssueSpec spec, IssuerResolution resolution)
+    {
+        var missing = new List<string>();
+        var needsValidity = spec.Kind is IssueKind.Invoice or IssueKind.SupportDocument;
+        if (needsValidity && (resolution.ValidFrom is null || resolution.ValidTo is null))
+        {
+            missing.Add("vigencia (fechas desde y hasta)");
+        }
+
+        if (spec.Kind == IssueKind.SupportDocument && string.IsNullOrEmpty(resolution.ResolutionNumber))
+        {
+            missing.Add("número de resolución");
+        }
+
+        if (spec.NeedsTechnicalKey && resolution.TechnicalKey is null)
+        {
+            missing.Add("clave técnica");
+        }
+
+        return missing;
     }
 
     /// <summary>
