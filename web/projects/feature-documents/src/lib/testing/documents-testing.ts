@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter, withComponentInputBinding } from '@angular/router';
 import { SessionStore, ToastStore, errorInterceptor } from '@impifact/core';
 import { Translation, TranslocoLoader, provideTransloco } from '@jsverse/transloco';
@@ -80,6 +80,8 @@ export async function renderDocumentsRoute(
   const fake = fakeSession(session);
   const view = await render('<router-outlet />', {
     imports: [RouterOutlet],
+    // Deferred blocks (the health card of the invoice) render as in the app once their trigger fires.
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     providers: [
       // El interceptor de errores de core convierte las respuestas de error en `AppError`, como en la aplicación.
       provideHttpClient(withInterceptors([errorInterceptor])),

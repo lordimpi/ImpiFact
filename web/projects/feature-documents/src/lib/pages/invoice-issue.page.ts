@@ -1,10 +1,11 @@
 import { HttpContext } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormField } from '@angular/forms/signals';
+import { FormField, ValidationError, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import {
   Api,
   CustomerResponse,
+  DocumentTotalsCalculation,
   issueInvoice,
   listCustomers,
   listProducts,
@@ -32,6 +33,7 @@ import {
 } from '@impifact/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, map } from 'rxjs';
+import { HealthFieldsComponent } from '../components/health-fields.component';
 import { LineFieldsComponent } from '../components/line-fields.component';
 import {
   PickerLabels,
@@ -50,6 +52,7 @@ import {
   emptyLine,
   lineFromProduct,
 } from '../forms/invoice.form';
+import { contributionTotals, createHealthForm, healthServerErrors } from '../forms/health.form';
 import { PdfPreviewComponent } from '../components/pdf-preview.component';
 import { DocumentActions, previewProblem } from '../state/document-actions';
 import { debouncedSearch } from '../state/debounced-search';
@@ -82,6 +85,7 @@ const silent = () => new HttpContext().set(SKIP_ERROR_TOAST, true);
     PageTitleComponent,
     SelectComponent,
     LineFieldsComponent,
+    HealthFieldsComponent,
     SearchPickerComponent,
     TotalsPanelComponent,
     PdfPreviewComponent,
@@ -102,6 +106,8 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   private readonly idempotencyKey = crypto.randomUUID();
 
   protected readonly invoiceForm = createInvoiceForm();
+  /** «Sector salud» section: off by default; its rules only apply once the person turns it on. */
+  protected readonly healthForm = createHealthForm();
   protected readonly paymentForms = computed(() =>
     PAYMENT_FORMS.map((id) => ({ id, name: this.text(`issue.paymentForms.${id}`) })),
   );
@@ -164,17 +170,31 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
     computed(() => buildCalculationRequest(this.invoiceForm().value())),
   );
   protected readonly calculated = this.totals.calculated;
+  /**
+   * The totals the invoice will carry: the server's, with the user's contribution of the health section taken off the
+   * payable amount (`contributionTotals`, DIAN rule FAU14); `null` while the contribution exceeds it.
+   */
+  protected readonly issueTotals = computed(() => {
+    const totals = this.calculated()?.legal_monetary_totals;
+    return totals ? contributionTotals(totals, this.healthForm().value()) : undefined;
+  });
+  protected readonly contributionTooHigh = computed(() => this.issueTotals() === null);
 
   protected readonly canIssue = computed(
     () =>
       !this.submitting() &&
       this.customer() !== null &&
       this.calculated() !== null &&
-      this.invoiceForm().valid(),
+      !this.contributionTooHigh() &&
+      this.invoiceForm().valid() &&
+      this.healthForm().valid(),
   );
 
   hasUnsavedChanges(): boolean {
-    return !this.issued && (this.invoiceForm().dirty() || this.customer() !== null);
+    return (
+      !this.issued &&
+      (this.invoiceForm().dirty() || this.healthForm().dirty() || this.customer() !== null)
+    );
   }
 
   protected searchCustomers(term: string): void {
@@ -240,7 +260,20 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
     this.submitting.set(true);
     this.issueError.set(null);
     try {
-      const body = buildInvoiceBody(this.invoiceForm().value(), customer, calculated);
+      // `submit` places the Api's errors of `health_fields` on their fields until the person changes them.
+      await submit(this.healthForm, { action: () => this.send(customer, calculated) });
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  /** Issues the invoice; on a 422 it returns the health errors for their fields and lists the others. */
+  private async send(
+    customer: CustomerResponse,
+    calculated: DocumentTotalsCalculation,
+  ): Promise<ValidationError.WithFieldTree[] | undefined> {
+    try {
+      const body = this.body(customer, calculated);
       const response = await firstValueFrom(
         this.api.invoke(
           issueInvoice,
@@ -254,17 +287,30 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
         text: this.text('issue.issued', { number: response.document.full_number ?? '' }),
       });
       await this.router.navigate(['/documentos', response.document.id]);
+      return undefined;
     } catch (error) {
       // Los errores sin detalle por campo ya los avisa core; los de validación se muestran aquí.
-      if (error instanceof AppError && error.hasFieldErrors) {
-        this.issueError.set({
-          message: error.message,
-          details: Object.values(error.fieldErrors).flat(),
-        });
+      if (!(error instanceof AppError) || !error.hasFieldErrors) {
+        return undefined;
       }
-    } finally {
-      this.submitting.set(false);
+      const health = healthServerErrors(this.healthForm, error.fieldErrors);
+      this.issueError.set({
+        message: error.message,
+        details: Object.entries(error.fieldErrors)
+          .filter(([key]) => !health.placed.includes(key))
+          .flatMap(([, messages]) => messages),
+      });
+      return health.errors;
     }
+  }
+
+  private body(customer: CustomerResponse, calculated: DocumentTotalsCalculation) {
+    return buildInvoiceBody(
+      this.invoiceForm().value(),
+      customer,
+      calculated,
+      this.healthForm().value(),
+    );
   }
 
   protected savePreview(): void {
@@ -282,8 +328,10 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
     this.previewing.set(true);
     this.previewError.set(null);
     this.issueError.set(null);
-    const body = buildInvoiceBody(this.invoiceForm().value(), customer, calculated);
-    const result = await this.actions.fetchPreview(previewInvoice.PATH, body);
+    const result = await this.actions.fetchPreview(
+      previewInvoice.PATH,
+      this.body(customer, calculated),
+    );
     this.previewing.set(false);
     if (result.ok) {
       this.previewPdf.set(result.pdf);

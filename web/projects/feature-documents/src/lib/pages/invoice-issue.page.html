@@ -82,6 +82,11 @@
         </div>
       </ui-card>
 
+      <!-- Its own chunk, loaded right after the page: keeps the feature bundle within its size budget. -->
+      @defer (on immediate) {
+        <feat-health-fields [health]="healthForm" />
+      }
+
       <ui-card [title]="'documents.issue.lines' | transloco">
         <ui-button
           uiCardActions
@@ -144,11 +149,17 @@
     <ui-card class="issue-side" [title]="'documents.totals.title' | transloco">
       <div class="issue-side__body">
         <feat-totals-panel
-          [totals]="calculated()?.legal_monetary_totals"
+          [totals]="issueTotals() ?? calculated()?.legal_monetary_totals"
           [taxes]="totals.taxes()"
           [state]="totals.state()"
           (retry)="totals.retry()"
         />
+
+        @if (contributionTooHigh()) {
+          <p class="doc-error" role="alert">
+            {{ 'documents.issue.health.contributionTooHigh' | transloco }}
+          </p>
+        }
 
         @if (issueError(); as failure) {
           <div class="doc-error" role="alert">
