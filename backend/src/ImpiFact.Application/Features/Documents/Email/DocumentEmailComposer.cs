@@ -1,47 +1,69 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Email;
 using ImpiFact.Dian.Attached;
 
 namespace ImpiFact.Application.Features.Documents.Email;
 
-/// <summary>Datos del documento que muestra el correo.</summary>
+/// <summary>Datos del documento y de la empresa emisora que muestra el correo.</summary>
 /// <param name="CompanyName">Razón social de la empresa emisora.</param>
 /// <param name="CustomerName">Nombre del comprador, de la copia del cliente en el documento.</param>
-/// <param name="CustomerIdentification">Identificación (NIT u otra) del comprador.</param>
+/// <param name="DocumentTypeCode">DIAN code of the document type (<c>type_documents.code</c>: 01, 91, 05…); it names the document in the email.</param>
 /// <param name="IssueDate">Fecha de emisión en hora de Colombia.</param>
-/// <param name="IssueTime">Hora de emisión en hora de Colombia.</param>
 /// <param name="Total">Valor a pagar del documento.</param>
 /// <param name="DianQueryUrl">Dirección de consulta del documento en la DIAN, con su CUFE o CUDE al final.</param>
+/// <param name="CompanyAddress">Company address for the footer; blank leaves it out.</param>
+/// <param name="CompanyMunicipality">Name of the company municipality for the footer; null or blank leaves it out.</param>
+/// <param name="CompanyPhone">Company phone for the footer; blank leaves it out.</param>
+/// <param name="CompanyEmail">Company email for the footer; blank leaves it out.</param>
+/// <param name="Logo">Company logo shown at the top; null shows only the company name.</param>
 internal sealed record DocumentEmailContent(
     string CompanyName,
     string CustomerName,
-    string CustomerIdentification,
-    string Prefix,
-    long Number,
+    string DocumentTypeCode,
     string FullNumber,
     DateOnly IssueDate,
-    TimeOnly IssueTime,
     decimal Total,
-    string DianQueryUrl);
+    string DianQueryUrl,
+    string? CompanyAddress,
+    string? CompanyMunicipality,
+    string? CompanyPhone,
+    string? CompanyEmail,
+    CompanyLogoImage? Logo);
 
 /// <summary>
-/// Asunto, adjunto y cuerpo del correo de un documento aceptado, como los arma ApiDian (la implementación de
-/// referencia en PHP): <c>InvoiceMail</c>, <c>DocumentTrait::zipEmail</c> y la vista <c>mails/mail.blade.php</c>.
+/// Asunto, adjunto y cuerpo del correo de un documento aceptado. El asunto y el ZIP siguen el formato que exige la DIAN
+/// (<c>InvoiceMail</c> y <c>DocumentTrait::zipEmail</c>); the body is ImpiFact's own design, branded with the issuer: its
+/// logo on top, a sober card with the document data, the «Verificar en la DIAN» button and a footer with the company
+/// contact, in line with the PDF.
 /// </summary>
 /// <remarks>
-/// Diferencias con el PHP: el ZIP no lleva anexos (<c>anx-*</c>), porque la emisión no los guarda todavía, y el cuerpo
-/// no tiene el botón «Ver factura», que lleva al portal de clientes del PHP (ImpiFact no lo tiene). La fecha es la de
-/// emisión del documento (el PHP muestra la de creación de la fila, que es casi la misma).
+/// El ZIP no lleva anexos (<c>anx-*</c>), porque la emisión no los guarda todavía. La fecha es la de emisión del
+/// documento. The HTML is email-client safe: table layout, inline styles only, at most 600px wide, and the logo as an
+/// inline image referenced by Content-ID (<see cref="InlineLogo"/>), never a <c>data:</c> URI (Gmail blocks them) nor a
+/// remote URL.
 /// </remarks>
 internal static class DocumentEmailComposer
 {
-    private const string ButtonStyle =
-        "font-weight: bold; text-decoration: none; border: 0;padding: 10px 32px; color: #0880e8; border-radius: 50px; " +
-        "border: 2px solid #0880e8; background: #fff; margin-bottom: 10px !important; text-align: center;";
+    /// <summary>Content-ID of the inline company logo; the HTML shows it with <c>src="cid:…"</c>.</summary>
+    public const string LogoContentId = "company-logo@impifact";
 
-    private const string CellStyle = "border: 1px solid #ddd; padding: 8px; border-radius: 5px;";
+    private const string FontFamily = "Arial, Helvetica, sans-serif";
+    private const string TextColor = "#111827";
+    private const string MutedColor = "#6b7280";
+    private const string BorderColor = "#e5e7eb";
+    private const string PageColor = "#f3f4f6";
+    private const string CardColor = "#f9fafb";
+    private const string ButtonColor = "#1f2937";
+    private const string Separator = " · ";
+
+    /// <summary>Colombian peso amounts: dot for thousands and comma for decimals, as <c>$ 10.000,00</c>.</summary>
+    private static readonly NumberFormatInfo PesoFormat = new()
+    {
+        NumberGroupSeparator = ".", NumberDecimalSeparator = ",", NumberDecimalDigits = 2, NegativeSign = "-",
+    };
 
     /// <summary>Prefixes of the support-document family's XML names (<c>DianFileNames.Prefix</c>).</summary>
     private static readonly string[] SupportDocumentPrefixes = ["dse", "nds"];
@@ -95,62 +117,168 @@ internal static class DocumentEmailComposer
     }
 
     /// <summary>
-    /// Cuerpo del correo en HTML y en texto, equivalente a <c>mails/mail.blade.php</c>. Si la solicitud trae su propio
-    /// HTML (<c>html_header</c>, <c>html_body</c>, <c>html_buttons</c>, <c>html_footer</c>), esa parte va tal cual, como
-    /// en el PHP; los datos del documento siempre se escapan.
+    /// The company logo as an inline attachment with <see cref="LogoContentId"/>, the image <see cref="Body"/> shows on
+    /// top; null when the company has no logo.
+    /// </summary>
+    public static EmailAttachment? InlineLogo(CompanyLogoImage? logo) => logo is null
+        ? null
+        : new EmailAttachment(logo.ContentType == CompanyLogoFormat.Jpeg ? "logo.jpg" : "logo.png", logo.ContentType, logo.Content, LogoContentId);
+
+    /// <summary>
+    /// Cuerpo del correo en HTML y en texto, con la marca del emisor: logo (o solo la razón social si no tiene), saludo,
+    /// tarjeta con el tipo y número del documento, la fecha y el total, el botón «Verificar en la DIAN» y un pie con la
+    /// dirección, el municipio, el teléfono y el correo de la empresa. Si la solicitud trae su propio HTML, esa parte va
+    /// tal cual: <c>html_header</c> en lugar del saludo, <c>html_body</c> en lugar de la tarjeta, <c>html_buttons</c>
+    /// antes del botón de la DIAN (que siempre va) y <c>html_footer</c> en lugar del contacto de la empresa. Los datos
+    /// del documento y de la empresa siempre se escapan.
     /// </summary>
     public static (string Html, string Text) Body(DocumentEmailContent content, DocumentEmailRequest request)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(request);
-        var date = string.Create(CultureInfo.InvariantCulture, $"{content.IssueDate:yyyy-MM-dd} {content.IssueTime:HH:mm:ss}");
-        var total = content.Total.ToString("N2", CultureInfo.InvariantCulture);
-        var greeting = $"Señor(es), {content.CustomerName} identificado con NIT {content.CustomerIdentification}";
-        var notice = $"Le informamos que ha recibido un documento electrónico de {content.CompanyName}.";
-        const string attachedNotice = "Adjunto en este correo encontrará el PDF y el XML de su documento.";
+        var (label, sentence) = KindOf(content.DocumentTypeCode);
+        var date = content.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var total = "$ " + content.Total.ToString("N2", PesoFormat);
+        var greeting = $"Hola, {content.CustomerName}";
+        var notice = $"Le enviamos {sentence}.";
+        const string attachedNotice = "Adjunto: PDF y XML (ZIP)";
+        const string signature = "Enviado con ImpiFact";
+        var contact = ContactLines(content);
+        string[] rows = [label, content.FullNumber, "Fecha", date, "Total", total];
 
         var html = new StringBuilder()
             .Append("<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n")
-            .Append("<meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0\">\n")
-            .Append("<title>Notificación de Comprobante Electrónico Nro ").Append(Encode(content.Prefix)).Append('-')
-            .Append(content.Number.ToString(CultureInfo.InvariantCulture)).Append("</title>\n</head>\n<body>\n")
-            .Append("<div style=\"border-radius: 5px; border: solid 1px gray; padding: 20px;\">\n");
+            .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n")
+            .Append("<title>").Append(Encode($"{label} {content.FullNumber} de {content.CompanyName}")).Append("</title>\n</head>\n")
+            .Append($"<body style=\"margin: 0; padding: 0; background-color: {PageColor};\">\n")
+            .Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color: {PageColor};\">\n")
+            .Append("<tr>\n<td align=\"center\" style=\"padding: 24px 12px;\">\n")
+            .Append("<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width: 100%; max-width: 600px; ")
+            .Append($"background-color: #ffffff; border: 1px solid {BorderColor}; border-radius: 8px; font-family: {FontFamily}; color: {TextColor};\">\n");
 
-        html.Append(request.HtmlHeader ?? $"<p>{Encode(greeting)}</p>\n<p style=\"margin-bottom: 5px !important; margin-top: 5px !important;\">{Encode(notice)}</p>\n<p></p>\n");
-        html.Append(request.HtmlBody ?? string.Concat(
-            "<table style=\"width: 100%; text-align: center;\">\n<thead>\n<tr>\n",
-            $"<th style=\"{CellStyle}\">Número de documento</th>\n<th style=\"{CellStyle}\">Fecha</th>\n<th style=\"{CellStyle}\">Valor</th>\n",
-            "</tr>\n</thead>\n<tbody>\n<tr>\n",
-            $"<td><p>{Encode(content.FullNumber)}</p></td>\n<td><p>{date}</p></td>\n<td><p>{total}</p></td>\n",
-            "</tr>\n</tbody>\n</table>\n",
-            "<p style=\"margin-bottom: 10px !important; padding-bottom: 10px !important\"> Adjunto en este correo encontrará el ",
-            "<span style=\"color: red !important\">PDF</span> y <span style=\"color: #0880e8 !important\">XML</span> de su documento.</p>\n<p></p>\n"));
+        // Header: the issuer logo (inline, by Content-ID) and its name.
+        html.Append($"<tr>\n<td align=\"center\" style=\"padding: 28px 32px 20px; border-bottom: 1px solid {BorderColor};\">\n")
+            .Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\">\n");
+        if (content.Logo is not null)
+        {
+            html.Append("<tr>\n<td align=\"center\" style=\"padding-bottom: 12px;\">")
+                .Append($"<img src=\"cid:{LogoContentId}\" alt=\"{Encode(content.CompanyName)}\" height=\"56\" ")
+                .Append("style=\"display: block; height: 56px; width: auto; max-width: 220px; border: 0; outline: none; text-decoration: none;\">")
+                .Append("</td>\n</tr>\n");
+        }
+
+        html.Append($"<tr>\n<td align=\"center\" style=\"font-family: {FontFamily}; font-size: 16px; font-weight: bold; letter-spacing: 0.3px; color: {TextColor};\">")
+            .Append(Encode(content.CompanyName)).Append("</td>\n</tr>\n</table>\n</td>\n</tr>\n");
+
+        // Greeting.
+        html.Append($"<tr>\n<td style=\"padding: 28px 32px 0; font-family: {FontFamily}; font-size: 15px; line-height: 22px; color: {TextColor};\">\n")
+            .Append(request.HtmlHeader ?? string.Concat(
+                $"<p style=\"margin: 0 0 4px;\">{Encode(greeting)}</p>\n",
+                $"<p style=\"margin: 0;\">{Encode(notice)}</p>\n"))
+            .Append("</td>\n</tr>\n");
+
+        // Document card.
+        html.Append($"<tr>\n<td style=\"padding: 20px 32px 0; font-family: {FontFamily}; color: {TextColor};\">\n");
+        if (request.HtmlBody is not null)
+        {
+            html.Append(request.HtmlBody);
+        }
+        else
+        {
+            html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" ")
+                .Append($"style=\"border: 1px solid {BorderColor}; border-radius: 6px; background-color: {CardColor};\">\n");
+            for (var row = 0; row < rows.Length; row += 2)
+            {
+                var divider = row + 2 < rows.Length ? $" border-bottom: 1px solid {BorderColor};" : string.Empty;
+                html.Append("<tr>\n")
+                    .Append($"<td style=\"padding: 12px 16px; font-family: {FontFamily}; font-size: 13px; color: {MutedColor};{divider}\">")
+                    .Append(Encode(rows[row])).Append("</td>\n")
+                    .Append($"<td align=\"right\" style=\"padding: 12px 16px; font-family: {FontFamily}; font-size: 14px; font-weight: bold; color: {TextColor};{divider}\">")
+                    .Append(Encode(rows[row + 1])).Append("</td>\n</tr>\n");
+            }
+
+            html.Append("</table>\n")
+                .Append($"<p style=\"margin: 12px 0 0; font-size: 13px; color: {MutedColor};\">{attachedNotice}</p>\n");
+        }
+
+        html.Append("</td>\n</tr>\n");
+
+        // Buttons: the request's own first, then the DIAN query, which always goes.
+        html.Append("<tr>\n<td align=\"center\" style=\"padding: 24px 32px 28px;\">\n");
         if (request.HtmlButtons is not null)
         {
             html.Append(request.HtmlButtons);
         }
 
-        html.Append($"<a style=\"{ButtonStyle}\" href=\"{Encode(content.DianQueryUrl)}\">Verificar en la DIAN</a>\n");
+        html.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\">\n<tr>\n")
+            .Append($"<td align=\"center\" bgcolor=\"{ButtonColor}\" style=\"border-radius: 6px; background-color: {ButtonColor};\">")
+            .Append($"<a href=\"{Encode(content.DianQueryUrl)}\" target=\"_blank\" style=\"display: inline-block; padding: 12px 28px; ")
+            .Append($"font-family: {FontFamily}; font-size: 15px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: 6px;\">")
+            .Append("Verificar en la DIAN</a></td>\n</tr>\n</table>\n</td>\n</tr>\n");
+
+        // Footer: the company contact and the ImpiFact signature.
+        html.Append($"<tr>\n<td align=\"center\" style=\"padding: 20px 32px 24px; border-top: 1px solid {BorderColor}; ")
+            .Append($"font-family: {FontFamily}; font-size: 12px; line-height: 18px; color: {MutedColor};\">\n");
         if (request.HtmlFooter is not null)
         {
             html.Append(request.HtmlFooter);
         }
+        else
+        {
+            foreach (var line in contact)
+            {
+                html.Append("<p style=\"margin: 0 0 2px;\">").Append(Encode(line)).Append("</p>\n");
+            }
+        }
 
-        html.Append("</div>\n</body>\n</html>\n");
+        html.Append($"<p style=\"margin: 12px 0 0; font-size: 11px; color: #9ca3af;\">{signature}</p>\n")
+            .Append("</td>\n</tr>\n</table>\n</td>\n</tr>\n</table>\n</body>\n</html>\n");
 
-        var text = string.Join('\n',
+        string[] text =
+        [
+            content.CompanyName,
+            string.Empty,
             greeting,
             notice,
             string.Empty,
-            $"Número de documento: {content.FullNumber}",
+            $"{label}: {content.FullNumber}",
             $"Fecha: {date}",
-            $"Valor: {total}",
+            $"Total: {total}",
             string.Empty,
-            attachedNotice,
             $"Verificar en la DIAN: {content.DianQueryUrl}",
-            string.Empty);
-        return (html.ToString(), text);
+            attachedNotice,
+            string.Empty,
+            "--",
+            .. contact,
+            signature,
+            string.Empty,
+        ];
+        return (html.ToString(), string.Join('\n', text));
     }
+
+    /// <summary>
+    /// Label of the document card and the phrase of «Le enviamos …» for the DIAN document type code; any other code
+    /// reads as a generic electronic document.
+    /// </summary>
+    private static (string Label, string Sentence) KindOf(string typeCode) => typeCode switch
+    {
+        "01" or "03" or "04" => ("Factura", "su factura electrónica de venta"),
+        "02" => ("Factura de exportación", "su factura electrónica de exportación"),
+        "91" => ("Nota crédito", "su nota crédito electrónica"),
+        "92" => ("Nota débito", "su nota débito electrónica"),
+        "05" => ("Documento soporte", "el documento soporte electrónico"),
+        "95" => ("Nota de ajuste", "la nota de ajuste al documento soporte electrónico"),
+        _ => ("Documento", "su documento electrónico"),
+    };
+
+    /// <summary>Footer lines: address · municipality, then phone · email; blank parts and empty lines are left out.</summary>
+    private static string[] ContactLines(DocumentEmailContent content) =>
+        new[] { Join(content.CompanyAddress, content.CompanyMunicipality), Join(content.CompanyPhone, content.CompanyEmail) }
+            .Where(line => line.Length > 0)
+            .ToArray();
+
+    private static string Join(params string?[] parts) =>
+        string.Join(Separator, parts.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim()));
 
     /// <summary>
     /// Escapa solo los caracteres especiales de HTML (<c>&amp;</c>, <c>&lt;</c>, <c>&gt;</c> y las comillas); las

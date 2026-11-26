@@ -44,7 +44,11 @@ internal sealed class MailKitEmailSender(IOptions<EmailOptions> options, ILogger
         }
     }
 
-    private static MimeMessage Build(MailServer server, EmailMessage message)
+    /// <summary>
+    /// The MIME message: HTML and text alternatives, the attachments, and the attachments with a
+    /// <see cref="EmailAttachment.ContentId"/> as inline linked resources the HTML references with <c>cid:</c>.
+    /// </summary>
+    internal static MimeMessage Build(MailServer server, EmailMessage message)
     {
         var mime = new MimeMessage { Subject = message.Subject };
         mime.From.Add(new MailboxAddress(server.FromName ?? string.Empty, server.FromAddress));
@@ -53,7 +57,15 @@ internal sealed class MailKitEmailSender(IOptions<EmailOptions> options, ILogger
         var body = new BodyBuilder { HtmlBody = message.HtmlBody, TextBody = message.TextBody };
         foreach (var attachment in message.Attachments)
         {
-            body.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
+            var contentType = ContentType.Parse(attachment.ContentType);
+            if (attachment.ContentId is { Length: > 0 } contentId)
+            {
+                body.LinkedResources.Add(attachment.FileName, attachment.Content, contentType).ContentId = contentId;
+            }
+            else
+            {
+                body.Attachments.Add(attachment.FileName, attachment.Content, contentType);
+            }
         }
 
         mime.Body = body.ToMessageBody();
