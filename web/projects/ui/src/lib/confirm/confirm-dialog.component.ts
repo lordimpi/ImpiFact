@@ -56,7 +56,7 @@ export class ConfirmDialogComponent implements UiConfirmDialog {
         defaultFocus: 'reject',
         acceptLabel: options.acceptLabel,
         rejectLabel: options.rejectLabel,
-        acceptButtonProps: { severity: 'danger' },
+        acceptButtonProps: { severity: options.tone ?? 'danger' },
         rejectButtonProps: { severity: 'secondary' },
         accept: () => answer(true),
         reject: () => answer(false),

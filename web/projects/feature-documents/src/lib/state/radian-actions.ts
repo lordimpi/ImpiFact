@@ -72,6 +72,8 @@ export class RadianActions {
       message: this.text('radian.confirm.message', { event, number }),
       acceptLabel: this.text('radian.confirm.accept'),
       rejectLabel: this.text('radian.confirm.reject'),
+      // Registering an event is the normal next step, not a loss: the red button read as a warning.
+      tone: 'primary',
     });
     if (!go) {
       return 'cancelled';

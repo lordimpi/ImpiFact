@@ -9,8 +9,8 @@ const OPTIONS: UiConfirmOptions = {
   rejectLabel: 'Seguir editando',
 };
 
-async function ask() {
-  const answer = TestBed.inject(UiConfirm).ask(OPTIONS);
+async function ask(options: UiConfirmOptions = OPTIONS) {
+  const answer = TestBed.inject(UiConfirm).ask(options);
   // The first question loads the dialog chunk, which can take longer than the default wait.
   const dialog = await screen.findByRole(
     'alertdialog',
@@ -39,6 +39,23 @@ describe('UiConfirm', { timeout: 10_000 }, () => {
     // The safe choice comes first: Optimus focuses the first footer button once its opening animation ends (only a
     // real browser runs it, so the E2E test checks the focus).
     expect(buttons).toEqual(['Seguir editando', 'Salir sin guardar']);
+  });
+
+  it('marks the accept choice as dangerous by default', async () => {
+    const { dialog } = await ask();
+
+    const accept = within(dialog).getByRole('button', { name: 'Salir sin guardar' });
+    expect(accept.classList).toContain('p-button-danger');
+  });
+
+  it('shows the accept choice as the primary action when the question is not dangerous', async () => {
+    const { dialog } = await ask({ ...OPTIONS, tone: 'primary' });
+
+    const accept = within(dialog).getByRole('button', { name: 'Salir sin guardar' });
+    expect(accept.classList).not.toContain('p-button-danger');
+    expect(within(dialog).getByRole('button', { name: 'Seguir editando' }).classList).toContain(
+      'p-button-secondary',
+    );
   });
 
   it('resolves true when the person leaves without saving', async () => {

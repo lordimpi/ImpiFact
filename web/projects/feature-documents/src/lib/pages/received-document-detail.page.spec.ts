@@ -143,6 +143,10 @@ describe('ReceivedDocumentDetailPage', { timeout: 15_000 }, () => {
     const confirm = await continueTo('Aceptar');
     expect(within(confirm).getByText(/no se puede deshacer ni anular/)).toBeTruthy();
     expect(confirm.textContent).toContain('FV1001');
+    // Registering an event is not a dangerous action: the accept button is the primary one, not the red one.
+    expect(
+      within(confirm).getByRole('button', { name: 'Registrar en la DIAN' }).classList,
+    ).not.toContain('p-button-danger');
     fireEvent.click(within(confirm).getByRole('button', { name: 'Registrar en la DIAN' }));
 
     const send = await waitFor(() => http.expectOne(isSend));
