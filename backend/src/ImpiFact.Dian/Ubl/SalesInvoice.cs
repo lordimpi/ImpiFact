@@ -63,7 +63,8 @@ public sealed record SalesInvoice
 
     /// <summary>
     /// Anticipos ya recibidos; cada uno es un cac:PrepaidPayment (grupo FBD del anexo técnico de la DIAN). Su suma va en
-    /// <see cref="MonetaryTotals.PrepaidAmount"/> y no cambia el valor a pagar ni el CUFE.
+    /// <see cref="MonetaryTotals.PrepaidAmount"/>. El XML no recalcula nada: el valor a pagar llega ya calculado (la DIAN espera
+    /// el total con impuestos menos los anticipos, regla FAU14) y el CUFE usa ese mismo valor.
     /// </summary>
     public IReadOnlyList<PrepaidPayment> PrepaidPayments { get; init; } = [];
 
