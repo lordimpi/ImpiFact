@@ -103,8 +103,9 @@ public sealed class InvoiceGoldenTests
             "    <cbc:PayableAmount currencyID=\"COP\">1615022.50</cbc:PayableAmount>\n"));
     }
 
-    // Anexo técnico 1.9, sección del CUFE: entra ValTot (cbc:PayableAmount), no los anticipos; el valor a pagar no
-    // cambia con ellos (regla FAU14), así que el CUFE es el mismo con o sin anticipos.
+    // Anexo técnico 1.9, sección del CUFE: entra ValTot (cbc:PayableAmount) tal como llega, no los anticipos; con el
+    // mismo valor a pagar, el CUFE es el mismo con o sin anticipos. (La DIAN espera el valor a pagar menos los anticipos,
+    // regla FAU14, y la validación de totales también admite el valor sin restarlos.)
     [Test]
     public void Prepaid_payments_do_not_change_the_cufe()
     {
