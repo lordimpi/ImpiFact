@@ -129,6 +129,14 @@ public sealed record DocumentDetailResponse : DocumentSummaryResponse
     [JsonPropertyName("accepted_at")]
     public DateTimeOffset? AcceptedAt { get; init; }
 
+    /// <summary>
+    /// Forma de pago de una factura aceptada, leída de su XML firmado (<c>cac:PaymentMeans/cbc:ID</c>): 1 contado,
+    /// 2 crédito. Los eventos RADIAN solo aplican a facturas a crédito (regla LGC62 de la DIAN). Nula si no se conoce o
+    /// si el documento no es una factura aceptada.
+    /// </summary>
+    [JsonPropertyName("payment_form_id")]
+    public int? PaymentFormId { get; init; }
+
     /// <summary>Totales por impuesto de la cabecera (en el XML, <c>TaxTotal</c>).</summary>
     [JsonPropertyName("taxes")]
     public IReadOnlyList<DocumentTaxResponse> Taxes { get; init; } = [];

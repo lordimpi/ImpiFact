@@ -10,6 +10,7 @@ using ImpiFact.Application.Abstractions.Protection;
 using ImpiFact.Application.Abstractions.Results;
 using ImpiFact.Application.Features.Documents.Issue;
 using ImpiFact.Application.Features.Documents.Queries.Download;
+using ImpiFact.Dian.Radian;
 using Microsoft.Extensions.Logging;
 
 namespace ImpiFact.Application.Features.Documents.Radian;
@@ -89,7 +90,10 @@ internal sealed class LoadReceivedDocumentHandler(
         if (await store.FindReceivedByCufeAsync(companyId, cufe, ct) is { } existing)
         {
             return new LoadReceivedDocumentResult(
-                RadianMapping.Received(existing, await store.EventsOfReceivedAsync(companyId, existing.Id, ct)), AlreadyExisted: true);
+                RadianMapping.Received(
+                    existing, await store.EventsOfReceivedAsync(companyId, existing.Id, ct),
+                    await ReceivedXml.PaymentFormAsync(store, companyId, existing, ct)),
+                AlreadyExisted: true);
         }
 
         var issuer = await RadianWorkflow.IssuerAsync(ports, companyId, ct);
@@ -106,7 +110,8 @@ internal sealed class LoadReceivedDocumentHandler(
 
         var (invoice, xml) = downloaded.Value;
         var document = await RadianWorkflow.AddReceivedAsync(ports, companyId, invoice, xml, ct);
-        return new LoadReceivedDocumentResult(RadianMapping.Received(document, []), AlreadyExisted: false);
+        return new LoadReceivedDocumentResult(
+            RadianMapping.Received(document, [], ReceivedInvoiceReader.PaymentFormOf(xml)), AlreadyExisted: false);
     }
 }
 
@@ -140,7 +145,9 @@ internal sealed class GetReceivedDocumentHandler(IRadianStore store, ITenantCont
 {
     public async Task<Result<ReceivedDocumentResponse>> HandleAsync(GetReceivedDocumentQuery request, CancellationToken ct) =>
         tenant.CompanyId is { } companyId && await store.FindReceivedAsync(companyId, request.Id, ct) is { } document
-            ? RadianMapping.Received(document, await store.EventsOfReceivedAsync(companyId, document.Id, ct))
+            ? RadianMapping.Received(
+                document, await store.EventsOfReceivedAsync(companyId, document.Id, ct),
+                await ReceivedXml.PaymentFormAsync(store, companyId, document, ct))
             : RadianErrors.ReceivedNotFound;
 }
 
@@ -155,6 +162,13 @@ internal sealed class GetReceivedDocumentXmlHandler(IRadianStore store, ITenantC
 
 internal static class ReceivedXml
 {
+    /// <summary>The payment form (cac:PaymentMeans/cbc:ID) the stored XML carries: 1 contado, 2 crédito; null when unknown.</summary>
+    public static async Task<int?> PaymentFormAsync(
+        IRadianStore store, Guid companyId, Domain.Documents.ReceivedDocument document, CancellationToken ct) =>
+        document.XmlFileKey is { } key && await store.ReadFileAsync(companyId, key, ct) is { } bytes
+            ? ReceivedInvoiceReader.PaymentFormOf(bytes)
+            : null;
+
     public static async Task<Result<DocumentFileContent>> ReadAsync(
         IRadianStore store, Guid companyId, Domain.Documents.ReceivedDocument document, CancellationToken ct) =>
         document.XmlFileKey is { } key && await store.ReadFileAsync(companyId, key, ct) is { } bytes
