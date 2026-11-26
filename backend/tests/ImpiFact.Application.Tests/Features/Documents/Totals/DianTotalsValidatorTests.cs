@@ -171,8 +171,8 @@ public sealed class DianTotalsValidatorTests
         Assert.That(result.IsSuccess, Is.True, Describe(result));
     }
 
-    // AU14: round(TaxInclusiveAmount − AllowanceTotalAmount + ChargeTotalAmount) = round(PayableAmount),
-    // con 0.00 para los totales que faltan; los anticipos no entran en la fórmula.
+    // AU14: round(TaxInclusiveAmount − AllowanceTotalAmount + ChargeTotalAmount − PrepaidAmount) = round(PayableAmount),
+    // con 0.00 para los totales que faltan; también se admite el valor sin restar PrepaidAmount.
 
     [TestCaseSource(nameof(AllKinds))]
     public void Au14_payable_within_the_same_whole_peso_passes(TotalsDocumentKind kind)
@@ -209,20 +209,78 @@ public sealed class DianTotalsValidatorTests
         Assert.That(HasError(subtracted, TotalsField(kind, "payable_amount"), Rule(kind, "U14")), Is.True, Describe(subtracted));
     }
 
+    // Habilitación real ante la DIAN (25 de noviembre de 2026): una factura con anticipo y el valor a pagar sin restarlo
+    // se aceptó con la notificación FAU14 «Valor a Pagar de Factura es distinto de la Suma de Valor Bruto más tributos -
+    // Valor del Descuento Total + Valor del Cargo Total»; como los demás términos cuadraban, la DIAN espera
+    // valor a pagar = total con impuestos − descuentos + cargos − anticipos.
     [TestCaseSource(nameof(AllKinds))]
-    public void Au14_does_not_subtract_the_prepaid_amount(TotalsDocumentKind kind)
+    public void Au14_accepts_the_payable_amount_minus_the_prepaid_amount(TotalsDocumentKind kind)
     {
         var result = DianTotalsValidator.Validate(
             Balanced(kind).WithTotals(t => t with { PayableAmount = 1258.00m }));
 
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+    }
+
+    // Los clientes que ya integraban mandan el valor a pagar sin restar los anticipos; la DIAN solo lo notifica, no lo
+    // rechaza, así que se sigue admitiendo.
+    [TestCaseSource(nameof(AllKinds))]
+    public void Au14_still_accepts_the_payable_amount_without_subtracting_the_prepaid_amount(TotalsDocumentKind kind)
+    {
+        var document = Balanced(kind);
+
+        var result = DianTotalsValidator.Validate(document);
+
+        Assert.That(document.MonetaryTotals.PrepaidAmount, Is.EqualTo(100.00m));
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+    }
+
+    [TestCaseSource(nameof(AllKinds))]
+    public void Au14_minus_the_prepaid_amount_rounding_to_another_peso_fails(TotalsDocumentKind kind)
+    {
+        var result = DianTotalsValidator.Validate(
+            Balanced(kind).WithTotals(t => t with { PayableAmount = 1258.50m }));
+
         Assert.That(HasError(result, TotalsField(kind, "payable_amount"), Rule(kind, "U14")), Is.True, Describe(result));
+        Assert.That(Errors(result), Has.Count.EqualTo(1), Describe(result));
     }
 
     [Test]
     public void Au14_message_names_the_rule_and_the_rounded_values()
     {
         var result = DianTotalsValidator.Validate(
-            Balanced(TotalsDocumentKind.Invoice).WithTotals(t => t with { PayableAmount = 1360.00m }));
+            Balanced(TotalsDocumentKind.Invoice).WithTotals(t => t with { PrepaidAmount = null, PayableAmount = 1360.00m }));
+
+        Assert.That(Errors(result), Is.EqualTo(new[]
+        {
+            new FieldError(
+                "legal_monetary_totals.payable_amount",
+                "Regla FAU14 de la DIAN: el valor a pagar debe ser igual al total con impuestos menos los descuentos " +
+                "más los cargos. Redondeado a pesos se esperaba 1358 y se recibió 1360."),
+        }));
+    }
+
+    [Test]
+    public void Au14_message_with_prepaid_payments_names_the_prepaid_term_and_expects_the_amount_minus_them()
+    {
+        var result = DianTotalsValidator.Validate(
+            Balanced(TotalsDocumentKind.Invoice).WithTotals(t => t with { PayableAmount = 1300.00m }));
+
+        Assert.That(Errors(result), Is.EqualTo(new[]
+        {
+            new FieldError(
+                "legal_monetary_totals.payable_amount",
+                "Regla FAU14 de la DIAN: el valor a pagar debe ser igual al total con impuestos menos los descuentos " +
+                "más los cargos menos los pagos anticipados. Redondeado a pesos se esperaba 1258 y se recibió 1300."),
+        }));
+    }
+
+    [Test]
+    public void Au14_with_a_zero_prepaid_amount_keeps_the_formula_without_prepaid_payments()
+    {
+        var result = DianTotalsValidator.Validate(
+            Balanced(TotalsDocumentKind.Invoice).WithTotals(t => t with { PrepaidAmount = 0.00m, PayableAmount = 1360.00m })
+                with { PrepaidPayments = [] });
 
         Assert.That(Errors(result), Is.EqualTo(new[]
         {

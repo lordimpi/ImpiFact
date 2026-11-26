@@ -150,13 +150,13 @@ public sealed record CalculatedMonetaryTotals
     [JsonPropertyName("charge_total_amount")]
     public required decimal ChargeTotalAmount { get; init; }
 
-    /// <summary><c>pre_paid_amount</c>: suma de los anticipos. Es informativo: no se resta del valor a pagar.</summary>
+    /// <summary><c>pre_paid_amount</c>: suma de los anticipos; se resta del valor a pagar.</summary>
     [JsonPropertyName("pre_paid_amount")]
     public required decimal PrepaidAmount { get; init; }
 
     /// <summary>
-    /// <c>payable_amount</c>: valor a pagar = total con impuestos − descuentos globales + cargos globales (regla AU14
-    /// del anexo técnico de la DIAN; los anticipos no entran).
+    /// <c>payable_amount</c>: valor a pagar = total con impuestos − descuentos globales + cargos globales − anticipos
+    /// (regla AU14 del anexo técnico de la DIAN, como la aplica la DIAN).
     /// </summary>
     [JsonPropertyName("payable_amount")]
     public required decimal PayableAmount { get; init; }

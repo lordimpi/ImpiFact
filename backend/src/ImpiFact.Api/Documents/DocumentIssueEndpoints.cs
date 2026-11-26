@@ -181,8 +181,9 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "2 decimales, redondeado como se escribe en el XML, y los totales suman esos valores, así que lo calculado pasa " +
         "las reglas de totales de la emisión: el panel lo muestra y lo envía tal cual al emitir, sin hacer cuentas. En la " +
         "nota débito, `legal_monetary_totals` se envía como `requested_monetary_totals`. Los descuentos y cargos globales " +
-        "no cambian los impuestos; los anticipos (`prepaid_payments`) suman `pre_paid_amount`, que no se resta del valor " +
-        "a pagar. Es cálculo puro: no toma consecutivo, no guarda nada, no llama a la DIAN ni consume el plan. Pide " +
+        "no cambian los impuestos; los anticipos (`prepaid_payments`) suman `pre_paid_amount`, que se resta del valor a " +
+        "pagar como lo espera la regla FAU14 de la DIAN (si los anticipos lo superan: 422 en `prepaid_payments`). Es " +
+        "cálculo puro: no toma consecutivo, no guarda nada, no llama a la DIAN ni consume el plan. Pide " +
         "`documents:write`, porque es parte de emitir, y una credencial de empresa. Datos inválidos: 422 " +
         "(`validation.failed`, con `errors` por campo, por ejemplo `lines[0].taxes[0].percent`).";
 
@@ -223,8 +224,9 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "usa contado en efectivo. Los anticipos ya " +
         "recibidos van en `prepaid_payment` (uno) o `prepaid_payments` (varios), cada uno con `idpayment`, `paidamount` y " +
         "`receiveddate` (`yyyy-MM-dd`) obligatorios y `paiddate` e `instructionid` opcionales; su suma va en " +
-        "`legal_monetary_totals.pre_paid_amount` (obligatorio con `prepaid_payment`) y no se resta de `payable_amount`, " +
-        "como lo pide la regla FAU14 de la DIAN.";
+        "`legal_monetary_totals.pre_paid_amount` (obligatorio con `prepaid_payment`). La DIAN espera `payable_amount` = " +
+        "`tax_inclusive_amount` − `allowance_total_amount` + `charge_total_amount` − `pre_paid_amount` (regla FAU14); " +
+        "el valor sin restar `pre_paid_amount` se sigue aceptando, pero la DIAN responde con la notificación FAU14.";
 
     /// <summary>The optional health-sector fields of the national invoice (phase 7a, T7; php-rules 17).</summary>
     private const string HealthRules =
