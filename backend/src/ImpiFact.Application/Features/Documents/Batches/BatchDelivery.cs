@@ -206,13 +206,46 @@ internal sealed class BatchDelivery(
         batch.Complete(now);
     }
 
+    /// <summary>
+    /// GetStatusZip answered about the whole ZIP and named no document (for example «Batch en proceso de validación.», or an
+    /// error about the ZIP): the answer is kept on the batch so it can be seen. No document gets a verdict from it; the batch
+    /// keeps being asked. The SOAP body is stored only when the answer kept on the batch changes, not on every query.
+    /// </summary>
+    public async Task KeepBatchAnswerAsync(DocumentBatch batch, DianResult answer, DianCall call, CancellationToken ct)
+    {
+        var code = Truncate(answer.StatusCode, StatusCodeMaxLength);
+        var description = Truncate(string.IsNullOrWhiteSpace(answer.StatusDescription) ? answer.StatusMessage : answer.StatusDescription, StatusDescriptionMaxLength);
+        // An answer without messages keeps the earlier ones of the ZIP (for example the initial validations of SendBillAsync).
+        var messages = answer.ErrorMessages.Count > 0 ? answer.ErrorMessages.ToList() : batch.ErrorMessages;
+        var changed = code != batch.DianStatusCode || description != batch.DianStatusDescription
+            || !(messages ?? []).SequenceEqual(batch.ErrorMessages ?? []);
+        batch.DianStatusCode = code;
+        batch.DianStatusDescription = description;
+        batch.ErrorMessages = messages;
+        if (changed)
+        {
+            batch.ResponseFileKey = await KeepBodyAsync(batch, call, ct) ?? batch.ResponseFileKey;
+        }
+
+        logger.LogInformation(
+            "DIAN GetStatusZip for batch {BatchId} answered without naming a document: status {StatusCode}, {StatusDescription} ({Answer}).",
+            batch.Id, code, description, DianAnswer.Classify(answer).GetType().Name);
+    }
+
     /// <summary>The result of the document in a GetStatusZip answer: by its code (XmlDocumentKey) or by the name of its XML.</summary>
     public static DianResult? ResultOf(IReadOnlyList<DianResult> results, Document document, DocumentBatch batch)
     {
         var file = FileOf(batch, document);
-        return results.FirstOrDefault(result => document.Cufe is { } cufe && string.Equals(result.XmlDocumentKey?.Trim(), cufe, StringComparison.OrdinalIgnoreCase))
-            ?? results.FirstOrDefault(result => file is not null && SameFile(result.XmlFileName, file));
+        return results.FirstOrDefault(result => IsCodeOf(result, document))
+            ?? results.FirstOrDefault(result => IsFileOf(result, file));
     }
+
+    /// <summary>
+    /// The results of a GetStatusZip answer that name none of <paramref name="documents"/>, neither by code nor by file (the
+    /// same matching as <see cref="ResultOf"/>), in their order.
+    /// </summary>
+    public static IReadOnlyList<DianResult> UnmatchedResults(IReadOnlyList<DianResult> results, IReadOnlyList<Document> documents, DocumentBatch batch) =>
+        [.. results.Where(result => !documents.Any(document => IsCodeOf(result, document) || IsFileOf(result, FileOf(batch, document))))];
 
     /// <summary>The initial-validation messages SendBillAsync gave about the XML of the document.</summary>
     public static IReadOnlyList<string> MessagesOf(DianResult result, Document document, DocumentBatch batch)
@@ -223,6 +256,11 @@ internal sealed class BatchDelivery(
 
     private static string? FileOf(DocumentBatch batch, Document document) =>
         batch.Entries?.FirstOrDefault(entry => entry.DocumentId == document.Id)?.FileName;
+
+    private static bool IsCodeOf(DianResult result, Document document) =>
+        document.Cufe is { } cufe && string.Equals(result.XmlDocumentKey?.Trim(), cufe, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsFileOf(DianResult result, string? file) => file is not null && SameFile(result.XmlFileName, file);
 
     // The DIAN names the file without its extension (XmlFileName «fv09018462800002500000166»).
     private static bool SameFile(string? named, string file) =>
@@ -502,7 +540,8 @@ internal sealed class SendDocumentBatchToDianHandler(
 /// plan quota, the AttachedDocument, the PDF and the email exactly as a document sent alone; rejected, with its rules and a
 /// notice. Rule 90 asks GetStatus with the code of that document. A document is never sent again. Until every document has
 /// its verdict the next query follows <see cref="DianPollSchedule"/> (every minute for 10 minutes, then every 15, up to 24
-/// hours after the send); after that the documents without verdict fail with the notice of an unconfirmed document.
+/// hours after the send); after that the documents without verdict fail with the notice of an unconfirmed document. A result
+/// that names no document is an answer about the whole ZIP: it is kept on the batch and gives no document a verdict.
 /// </summary>
 internal sealed class PollDocumentBatchStatusHandler(
     BatchDelivery delivery,
@@ -526,7 +565,8 @@ internal sealed class PollDocumentBatchStatusHandler(
         }
 
         var zipKey = batch.ZipKey ?? throw new PermanentOutboxFailureException($"Batch {batch.Id} has no ZipKey.");
-        var pending = (await batches.DocumentsAsync(companyId, batch.Id, ct)).Where(document => document.Status == DocumentStatus.Sent).ToList();
+        var documentsOfBatch = await batches.DocumentsAsync(companyId, batch.Id, ct);
+        var pending = documentsOfBatch.Where(document => document.Status == DocumentStatus.Sent).ToList();
         if (pending.Count == 0)
         {
             batch.Complete(delivery.Clock.UtcNow);
@@ -549,6 +589,12 @@ internal sealed class PollDocumentBatchStatusHandler(
         logger.LogInformation(
             "DIAN GetStatusZip for batch {BatchId} ended as {Outcome} with HTTP {HttpStatus} and {Count} results.",
             batch.Id, call.Outcome, call.HttpStatus, results.Count);
+
+        // A result that names no document of the batch (not even one already decided) is an answer about the whole ZIP.
+        if (BatchDelivery.UnmatchedResults(results, documentsOfBatch, batch) is [var batchAnswer, ..])
+        {
+            await delivery.KeepBatchAnswerAsync(batch, batchAnswer, call, ct);
+        }
 
         var decided = new List<Document>();
         foreach (var document in pending)
