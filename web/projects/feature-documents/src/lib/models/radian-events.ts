@@ -101,6 +101,18 @@ export function tacitAcceptanceBlock(
   return eventBlock(TACIT_ACCEPTANCE, registered);
 }
 
+/** cac:PaymentMeans/cbc:ID of an invoice paid «de contado». */
+const CASH_PAYMENT_FORM = '1';
+
+/**
+ * Whether the invoice is paid «de contado» (its `payment_form_id`). The RADIAN events only apply to credit invoices:
+ * the DIAN rejects them on a cash one (rule LGC62), so the panel disables them. An unknown form (`null`) is not cash
+ * and leaves the actions to the order of the events.
+ */
+export function isCashInvoice(paymentFormId: number | string | null | undefined): boolean {
+  return paymentFormId != null && String(paymentFormId) === CASH_PAYMENT_FORM;
+}
+
 /** Summary of a received invoice for the list: the furthest accepted step of its flow. */
 export type RadianStage =
   'claimed' | 'accepted' | 'tacitlyAccepted' | 'received' | 'acknowledged' | 'none';

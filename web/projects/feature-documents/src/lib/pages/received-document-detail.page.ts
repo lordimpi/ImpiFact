@@ -36,6 +36,7 @@ import {
   RadianStage,
   ReceivedEventCode,
   eventBlock,
+  isCashInvoice,
   radianStage,
   registeredCodes,
 } from '../models/radian-events';
@@ -125,6 +126,9 @@ export class ReceivedDocumentDetailPage {
     return KNOWN_ENVIRONMENTS.includes(environment) ? environment : 'unknown';
   });
 
+  /** A cash invoice takes no RADIAN event (DIAN rule LGC62): every action is disabled with one notice. */
+  protected readonly cashInvoice = computed(() => isCashInvoice(this.document()?.payment_form_id));
+
   /** The four events of the buyer, each with why it is not available now; what the DIAN lists counts too. */
   protected readonly eventActions = computed<EventAction[]>(() => {
     const registered = registeredCodes(
@@ -134,8 +138,10 @@ export class ReceivedDocumentDetailPage {
     return RECEIVED_EVENT_CODES.map((code) => ({ code, block: eventBlock(code, registered) }));
   });
   /** The first available event other than the claim is the suggested next step. */
-  protected readonly suggested = computed(
-    () => this.eventActions().find((action) => !action.block && action.code !== CLAIM)?.code,
+  protected readonly suggested = computed(() =>
+    this.cashInvoice()
+      ? undefined
+      : this.eventActions().find((action) => !action.block && action.code !== CLAIM)?.code,
   );
 
   constructor() {

@@ -242,11 +242,12 @@ describe('DocumentDetailPage RADIAN events', { timeout: 15_000 }, () => {
     issued_at: '2026-11-25T15:00:00Z',
   };
 
-  async function openAccepted(events: object[] = [], session = {}) {
+  async function openAccepted(events: object[] = [], session = {}, detail: object = {}) {
     const route = await renderDocumentsRoute('/documentos/doc-1', session);
     (await waitFor(() => route.http.expectOne('/api/v1/documents/doc-1'))).flush({
       ...DETAIL,
       status: 'Accepted',
+      ...detail,
     });
     (await waitFor(() => route.http.expectOne(isEvents))).flush({ data: events });
     await screen.findByRole('heading', { name: 'Eventos RADIAN' });
@@ -269,6 +270,34 @@ describe('DocumentDetailPage RADIAN events', { timeout: 15_000 }, () => {
     expect(tacitButton().disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Consultar en la DIAN' })).toBeTruthy();
   });
+
+  it.each([1, '1'])(
+    'disables the tacit acceptance of a cash invoice (payment form %s) and says why',
+    async (paymentForm) => {
+      await openAccepted([], {}, { payment_form_id: paymentForm });
+
+      expect(tacitButton().disabled).toBe(true);
+      expect(
+        screen.getByText(
+          'Los eventos RADIAN solo aplican a facturas a crédito. Esta factura es de contado, así que la DIAN los rechazaría.',
+        ),
+      ).toBeTruthy();
+      expect(
+        (screen.getByRole('button', { name: 'Consultar en la DIAN' }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    },
+  );
+
+  it.each([2, null])(
+    'offers the tacit acceptance on a credit or unknown payment form (%s)',
+    async (paymentForm) => {
+      await openAccepted([], {}, { payment_form_id: paymentForm });
+
+      expect(tacitButton().disabled).toBe(false);
+      expect(screen.queryByText(/Esta factura es de contado/)).toBeNull();
+    },
+  );
 
   it('has no RADIAN events on an invoice the DIAN has not accepted, nor on a note', async () => {
     const { http } = await renderDocumentsRoute('/documentos/doc-1');
