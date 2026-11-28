@@ -11,6 +11,7 @@
     "types": [],
     "paths": {
       "@impifact/api": ["../../dist/api"],
+      "@impifact/api/shell": ["../../dist/api"],
       "@impifact/core": ["../../dist/core"],
       "@impifact/ui": ["../../dist/ui"]
     }
