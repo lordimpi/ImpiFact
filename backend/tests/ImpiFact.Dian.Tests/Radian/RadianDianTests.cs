@@ -148,6 +148,45 @@ public sealed class RadianDianTests
     }
 
     [Test]
+    public void The_payment_form_of_a_received_invoice_is_its_payment_means_id()
+    {
+        var credit = File.ReadAllBytes(GoldenPath("invoice", "global-charge-credit-payment", "expected.xml"));
+        var cash = File.ReadAllBytes(GoldenPath("invoice", "final-consumer", "expected.xml"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(credit), Is.EqualTo(2), "Crédito.");
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(cash), Is.EqualTo(1), "Contado.");
+        });
+    }
+
+    [Test]
+    public void The_payment_form_is_read_from_the_invoice_inside_an_attached_document()
+    {
+        var attached = File.ReadAllBytes(GoldenPath("attached-document", "invoice", "expected-attached-document.xml"));
+
+        Assert.That(ReceivedInvoiceReader.PaymentFormOf(attached), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void The_payment_form_is_unknown_when_the_xml_does_not_say_it()
+    {
+        var note = File.ReadAllBytes(Directory.EnumerateFiles(GoldenRoot("credit-note"), "expected.xml", SearchOption.AllDirectories).First());
+        const string withoutPaymentMeans =
+            "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\"><cbc:ID xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">F1</cbc:ID></Invoice>";
+        const string unknownId =
+            "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\"><cac:PaymentMeans><cbc:ID>9</cbc:ID></cac:PaymentMeans></Invoice>";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(note), Is.Null, "Not an invoice.");
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(Encoding.UTF8.GetBytes(withoutPaymentMeans)), Is.Null);
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(Encoding.UTF8.GetBytes(unknownId)), Is.Null);
+            Assert.That(ReceivedInvoiceReader.PaymentFormOf(Encoding.UTF8.GetBytes("not xml")), Is.Null);
+        });
+    }
+
+    [Test]
     public void A_document_that_is_not_an_invoice_is_not_read()
     {
         var note = File.ReadAllText(Directory.EnumerateFiles(GoldenRoot("credit-note"), "expected.xml", SearchOption.AllDirectories).First());

@@ -136,6 +136,39 @@ describe('ReceivedDocumentDetailPage', { timeout: 15_000 }, () => {
     ).toHaveLength(2);
   });
 
+  it.each([1, '1'])(
+    'disables every event of a cash invoice (payment form %s) and says why',
+    async (paymentForm) => {
+      await openDetail({ ...RECEIVED, events: [], payment_form_id: paymentForm });
+
+      for (const name of ['Acuse de recibo', 'Recibo del bien o servicio', 'Aceptar', 'Reclamar']) {
+        expect(actionButton(name).disabled).toBe(true);
+      }
+      expect(
+        screen.getAllByText(
+          'Los eventos RADIAN solo aplican a facturas a crédito. Esta factura es de contado, así que la DIAN los rechazaría.',
+        ),
+      ).toHaveLength(1);
+      // One notice for the card, not one reason per action.
+      expect(screen.queryByText(/^Requiere antes/)).toBeNull();
+      expect(
+        (screen.getByRole('button', { name: 'Consultar en la DIAN' }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    },
+  );
+
+  it.each([2, '2', null])(
+    'keeps the order of the events on a credit or unknown payment form (%s)',
+    async (paymentForm) => {
+      await openDetail({ ...RECEIVED, events: [RECEIVED.events[0]], payment_form_id: paymentForm });
+
+      expect(actionButton('Acuse de recibo').disabled).toBe(true);
+      expect(actionButton('Recibo del bien o servicio').disabled).toBe(false);
+      expect(screen.queryByText(/Esta factura es de contado/)).toBeNull();
+    },
+  );
+
   it('confirms, sends the acceptance and reads the invoice again', async () => {
     const { http, toasts } = await openDetail();
     expect(actionButton('Aceptar').disabled).toBe(false);

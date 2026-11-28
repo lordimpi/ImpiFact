@@ -28,6 +28,7 @@ export interface DocumentDetailResponse {
   lines?: Array<DocumentLineResponse>;
   notes?: (string | null);
   number?: (number | string);
+  payment_form_id?: (number | string | null);
   prefix?: string;
   reference_document_id?: (string | null);
   resolution_id?: (string | null);

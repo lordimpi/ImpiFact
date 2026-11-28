@@ -67849,6 +67849,15 @@
             ],
             "format": "date-time"
           },
+          "payment_form_id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "taxes": {
             "type": "array",
             "items": {
@@ -69877,6 +69886,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "payment_form_id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "created_at": {
             "type": "string",

@@ -211,7 +211,7 @@ public sealed class DocumentListTests
     [Test]
     public async Task Detail_of_a_document_that_is_not_in_the_company_is_not_found()
     {
-        var result = await new GetDocumentHandler(_reads, new FakeDocumentTenant(_companyId))
+        var result = await new GetDocumentHandler(_reads, new FakeDocumentFileReads(), new FakeDocumentTenant(_companyId))
             .HandleAsync(new GetDocumentQuery(Guid.CreateVersion7()), CancellationToken.None);
 
         Assert.That(result.Error, Is.EqualTo(DocumentErrors.NotFound));
@@ -227,7 +227,7 @@ public sealed class DocumentListTests
             [iva],
             [new DocumentLineDetail(1, "A1", "Producto", null, 1, 70, 1m, 1m, 100m, 100m, false, null, [iva])]));
 
-        var result = await new GetDocumentByCufeHandler(_reads, new FakeDocumentTenant(_companyId))
+        var result = await new GetDocumentByCufeHandler(_reads, new FakeDocumentFileReads(), new FakeDocumentTenant(_companyId))
             .HandleAsync(new GetDocumentByCufeQuery("cufe9"), CancellationToken.None);
 
         var detail = result.Value;

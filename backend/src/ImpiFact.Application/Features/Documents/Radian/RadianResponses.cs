@@ -102,6 +102,14 @@ public sealed record ReceivedDocumentResponse
     [JsonPropertyName("payable_amount")]
     public required decimal PayableAmount { get; init; }
 
+    /// <summary>
+    /// Payment form of the invoice, read from its XML (cac:PaymentMeans/cbc:ID): 1 contado, 2 crédito. The buyer's events
+    /// only apply to a credit invoice (DIAN rule LGC62). Null when it is unknown (the XML is missing or does not say it)
+    /// and in the list, which does not read the XML.
+    /// </summary>
+    [JsonPropertyName("payment_form_id")]
+    public int? PaymentFormId { get; init; }
+
     [JsonPropertyName("created_at")]
     public required DateTimeOffset CreatedAt { get; init; }
 
@@ -258,7 +266,7 @@ internal static class RadianMapping
         };
     }
 
-    public static ReceivedDocumentResponse Received(ReceivedDocument row, IEnumerable<DocumentEvent> events) => new()
+    public static ReceivedDocumentResponse Received(ReceivedDocument row, IEnumerable<DocumentEvent> events, int? paymentFormId = null) => new()
     {
         Id = row.Id,
         SupplierIdentificationNumber = row.SupplierIdentificationNumber,
@@ -276,6 +284,7 @@ internal static class RadianMapping
         AllowanceTotalAmount = row.AllowanceTotalAmount,
         TaxAmount = row.TaxAmount,
         PayableAmount = row.PayableAmount,
+        PaymentFormId = paymentFormId,
         CreatedAt = row.CreatedAt,
         Events = Ordered(events).Select(Event).ToList(),
     };

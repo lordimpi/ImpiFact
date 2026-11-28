@@ -47,11 +47,15 @@ import { RadianTimelineComponent } from './radian-timeline.component';
           <ui-button
             variant="secondary"
             [label]="'documents.radian.actions.034' | transloco"
-            [disabled]="!!block() || busy()"
+            [disabled]="cashInvoice() || !!block() || busy()"
             [loading]="busy()"
             (pressed)="sendTacitAcceptance()"
           />
-          @if (block(); as block) {
+          @if (cashInvoice()) {
+            <p class="own-events__why" role="note">
+              {{ 'documents.radian.cashInvoice' | transloco }}
+            </p>
+          } @else if (block(); as block) {
             <p class="own-events__why">{{ blockText(block) }}</p>
           }
         </div>
@@ -95,6 +99,8 @@ export class OwnDocumentEventsComponent {
   readonly number = input('');
   /** Whether the session may send the 034 (`documents:write`). */
   readonly canSend = input(false, { transform: booleanAttribute });
+  /** A cash invoice takes no RADIAN event (DIAN rule LGC62): the 034 is disabled with its reason. */
+  readonly cashInvoice = input(false, { transform: booleanAttribute });
 
   protected readonly events = signal<readonly DocumentEventResponse[]>([]);
   protected readonly failed = signal(false);

@@ -563,6 +563,7 @@
       "033": "Aceptar",
       "034": "Aceptación tácita"
     },
+    "cashInvoice": "Los eventos RADIAN solo aplican a facturas a crédito. Esta factura es de contado, así que la DIAN los rechazaría.",
     "blocked": {
       "registered": "Ya está registrado.",
       "needs": "Requiere antes: {{ event }}.",
