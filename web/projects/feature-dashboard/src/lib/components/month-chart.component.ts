@@ -56,7 +56,13 @@ export interface MonthChartLabels {
     </div>
     <details class="chart-details">
       <summary>{{ labels().showTable }}</summary>
-      <div class="chart-table-scroll">
+      <!-- Focusable so keyboard users can scroll the table sideways when it is wider than the screen. -->
+      <div
+        class="chart-table-scroll"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="labels().tableCaption"
+      >
         <table class="chart-table">
           <caption>
             {{
@@ -154,9 +160,11 @@ export interface MonthChartLabels {
     }
     .chart-table-scroll {
       margin-block-start: var(--if-space-2);
-    }
-    .chart-table-scroll {
       overflow-x: auto;
+    }
+    .chart-table-scroll:focus-visible {
+      outline: 2px solid var(--if-color-primary);
+      outline-offset: 2px;
     }
     .chart-table thead th {
       color: var(--if-color-text-muted);
