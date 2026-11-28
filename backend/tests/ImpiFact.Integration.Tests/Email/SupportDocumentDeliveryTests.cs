@@ -77,7 +77,10 @@ public sealed class SupportDocumentDeliveryTests
             Assert.That(email.Message.To.Mailboxes.Select(mailbox => mailbox.Address), Is.EqualTo(new[] { SellerEmail }));
             Assert.That(email.Message.Subject,
                 Is.EqualTo($"{issuer.Nit};Company {issuer.Nit};{document.FullNumber};{typeCode};Company {issuer.Nit}"));
-            Assert.That(email.Message.HtmlBody, Does.Contain("Señor(es), PROVEEDOR NO OBLIGADO GOLDEN identificado con NIT 800000003"));
+            Assert.That(email.Message.HtmlBody, Does.Contain("Hola, PROVEEDOR NO OBLIGADO GOLDEN"));
+            Assert.That(email.Message.HtmlBody, Does.Contain(typeCode == "05"
+                ? "Le enviamos el documento soporte electrónico."
+                : "Le enviamos la nota de ajuste al documento soporte electrónico."));
             Assert.That(email.Message.Attachments.OfType<MimePart>().Single().FileName, Is.EqualTo(adName + ".zip"));
             Assert.That(stored.EmailStatus, Is.EqualTo(EmailStatus.Sent));
         });

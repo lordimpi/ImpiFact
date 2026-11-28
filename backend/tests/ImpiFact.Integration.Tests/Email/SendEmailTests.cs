@@ -4,6 +4,7 @@ using System.Text;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Messaging;
 using ImpiFact.Application.Abstractions.Protection;
+using ImpiFact.Application.Abstractions.Storage;
 using ImpiFact.Application.Features.Documents.Delivery;
 using ImpiFact.Application.Features.Documents.Email;
 using ImpiFact.Dian.Soap;
@@ -34,6 +35,10 @@ public sealed class SendEmailTests
 
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7 test");
     private static readonly byte[] AttachedXml = Encoding.UTF8.GetBytes("<AttachedDocument>signed</AttachedDocument>");
+    /// <summary>Content-ID of the inline logo (<c>DocumentEmailComposer.LogoContentId</c>).</summary>
+    private const string LogoContentId = "company-logo@impifact";
+
+    private static readonly byte[] Logo = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02];
 
     [Test]
     public async Task An_accepted_document_is_emailed_once_with_its_recipients_subject_and_zip()
@@ -59,8 +64,12 @@ public sealed class SendEmailTests
             Assert.That(email.Message.Cc, Is.Empty);
             Assert.That(email.Message.Bcc, Is.Empty, "Hidden copies never travel in the headers.");
             Assert.That(email.Message.Subject, Is.EqualTo($"{issuer.Nit};Company {issuer.Nit};{document.FullNumber};01;Company {issuer.Nit}"));
-            Assert.That(email.Message.HtmlBody, Does.Contain("Señor(es), Cliente SAS identificado con NIT 900111222"));
-            Assert.That(email.Message.HtmlBody, Does.Contain("119.00"));
+            Assert.That(email.Message.HtmlBody, Does.Contain("Hola, Cliente SAS"));
+            Assert.That(email.Message.HtmlBody, Does.Contain("Le enviamos su factura electrónica de venta."));
+            Assert.That(email.Message.HtmlBody, Does.Contain(">$ 119,00</td>"));
+            Assert.That(email.Message.HtmlBody, Does.Contain(">Calle 1 · Bogotá, D.c.</p>"), "The footer names the company municipality.");
+            Assert.That(email.Message.HtmlBody, Does.Contain($">3000000000 · company{issuer.Nit}@example.com</p>"));
+            Assert.That(email.Message.HtmlBody, Does.Not.Contain("<img"), "A company without a logo shows only its name.");
             Assert.That(email.Message.HtmlBody, Does.Contain("https://catalogo-vpfe-hab.dian.test/document/searchqr?documentkey=" + document.Cufe));
             Assert.That(email.Message.TextBody, Does.Contain(document.FullNumber));
             Assert.That(attachment.FileName, Is.EqualTo(adName + ".zip"));
@@ -71,6 +80,29 @@ public sealed class SendEmailTests
             // Métricas sin etiquetas: ni destinatarios ni servidor (Arquitectura detallada, sección 12).
             Assert.That(metrics.Of("impifact.emails.sent").Select(measurement => (measurement.Value, measurement.Tags.Count)), Is.EqualTo(new[] { (1d, 0) }));
             Assert.That(metrics.Of("impifact.emails.failed"), Is.Empty);
+        });
+    }
+
+    /// <summary>The company logo, the same the PDF shows, travels inline by Content-ID and the ZIP stays the only attachment.</summary>
+    [Test]
+    public async Task The_company_logo_travels_inline_by_content_id()
+    {
+        await using var host = await StartAsync();
+        var issuer = await host.CreateIssuerAsync();
+        await SetLogoAsync(host, issuer, Logo);
+        var document = await AcceptedDocumentAsync(host, issuer, """{ "sendmail": true }""");
+
+        await host.RunOutboxAsync();
+
+        var email = (await EmailEnvironment.EmailsAsync(document.FullNumber)).Single();
+        var logo = email.Message.BodyParts.OfType<MimePart>().Single(part => part.ContentType.MimeType == "image/png");
+        Assert.Multiple(() =>
+        {
+            Assert.That(logo.ContentId, Is.EqualTo(LogoContentId));
+            Assert.That(logo.IsAttachment, Is.False);
+            Assert.That(Bytes(logo), Is.EqualTo(Logo));
+            Assert.That(email.Message.HtmlBody, Does.Contain($"<img src=\"cid:{LogoContentId}\" alt=\"Company {issuer.Nit}\""));
+            Assert.That(email.Message.Attachments.OfType<MimePart>().Select(part => part.ContentType.MimeType), Is.EqualTo(new[] { "application/zip" }));
         });
     }
 
@@ -353,6 +385,28 @@ public sealed class SendEmailTests
             FromName = "Company billing",
         });
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>The company logo as the logo endpoint leaves it: the file in the store and its <c>company_logos</c> row.</summary>
+    private static async Task SetLogoAsync(DianSendHost host, TestIssuer issuer, byte[] png)
+    {
+        await using var scope = host.OpenScope();
+        var key = $"{issuer.CompanyId:N}/company/logo-test.png";
+        using (var content = new MemoryStream(png, writable: false))
+        {
+            await scope.ServiceProvider.GetRequiredService<IBlobStorage>().PutAsync(key, content, "image/png", CancellationToken.None);
+        }
+
+        var db = scope.ServiceProvider.GetRequiredService<ImpiFactDbContext>();
+        db.Add(new CompanyLogo { CompanyId = issuer.CompanyId, StorageKey = key, ContentType = "image/png" });
+        await db.SaveChangesAsync();
+    }
+
+    private static byte[] Bytes(MimePart part)
+    {
+        using var buffer = new MemoryStream();
+        part.Content!.DecodeTo(buffer);
+        return buffer.ToArray();
     }
 
     /// <summary>Un puerto local donde no escucha nadie: la conexión se rechaza de inmediato.</summary>
