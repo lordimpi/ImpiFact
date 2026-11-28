@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Email;
 using ImpiFact.Application.Abstractions.Messaging;
@@ -23,6 +24,11 @@ public sealed class EmailAttachmentsNotReadyException(string message) : Exceptio
 /// </summary>
 /// <remarks>
 /// <para>
+/// The body carries the issuer brand (<see cref="DocumentEmailComposer.Body"/>): the company logo of
+/// <see cref="ICompanyLogos"/>, the same one the PDF shows, travels as an inline image, and the footer names the company
+/// municipality from the DIAN catalog.
+/// </para>
+/// <para>
 /// Solo envía si la solicitud guardada lo pidió (<c>sendmail</c>) y con los destinatarios de
 /// <see cref="DocumentEmailRecipients"/>; sale con el servidor de la empresa o el de la plataforma
 /// (<see cref="MailServerSelector"/>). Si falta el PDF o el AttachedDocument lanza
@@ -41,6 +47,7 @@ internal sealed class SendEmailHandler(
     IDocumentFileReads files,
     IIssuerContextReads issuers,
     IDocumentCatalogs catalogs,
+    ICompanyLogos logos,
     IDianQrUrls qrUrls,
     MailServerSelector servers,
     IEmailSender sender,
@@ -92,32 +99,43 @@ internal sealed class SendEmailHandler(
             ?? throw new EmailAttachmentsNotReadyException($"Document {document.Id} has no PDF yet.");
         var sentZip = await files.ReadLatestAsync(companyId, document.Id, DocumentFileKind.SentZip, ct);
 
+        var company = issuer.Company;
         var typeKey = new CatalogKey(DianCatalog.DocumentType, document.DocumentTypeId);
-        var typeCode = (await catalogs.FindAsync([typeKey], ct)).TryGetValue(typeKey, out var type)
+        var municipalityKey = new CatalogKey(DianCatalog.Municipality, company.MunicipalityId);
+        var names = await catalogs.FindAsync([typeKey, municipalityKey], ct);
+        var typeCode = names.TryGetValue(typeKey, out var type)
             ? type.Code
             : throw new PermanentOutboxFailureException($"Document type {document.DocumentTypeId} does not exist.");
-        var company = issuer.Company;
+        var logo = await logos.FindAsync(companyId, ct);
         var name = DocumentEmailComposer.AttachedDocumentName(request.AttachedDocumentNamePrefix, sentZip, document.FullNumber);
         var (html, text) = DocumentEmailComposer.Body(
             new DocumentEmailContent(
                 company.Name,
                 document.CustomerSnapshot.Name,
-                document.CustomerSnapshot.IdentificationNumber,
-                document.Prefix,
-                document.Number,
+                typeCode,
                 document.FullNumber,
                 document.IssueDate,
-                document.IssueTime,
                 document.PayableAmount,
-                qrUrls.ForEnvironment(document.TypeEnvironmentId) + document.Cufe),
+                qrUrls.ForEnvironment(document.TypeEnvironmentId) + document.Cufe,
+                company.Address,
+                names.TryGetValue(municipalityKey, out var municipality) ? municipality.Name.Trim() : null,
+                company.Phone,
+                company.Email,
+                logo),
             request);
+        List<EmailAttachment> attachments = [DocumentEmailComposer.Attachment(name, attachedDocument, pdf)];
+        if (DocumentEmailComposer.InlineLogo(logo) is { } inlineLogo)
+        {
+            attachments.Add(inlineLogo);
+        }
+
         var email = new EmailMessage(
             recipients.To,
             recipients.Bcc,
             DocumentEmailComposer.Subject(company.IdentificationNumber, company.Name, document.FullNumber, typeCode),
             html,
             text,
-            [DocumentEmailComposer.Attachment(name, attachedDocument, pdf)]);
+            attachments);
 
         var server = await servers.SelectAsync(companyId, ct);
         await sender.SendAsync(server, email, ct);

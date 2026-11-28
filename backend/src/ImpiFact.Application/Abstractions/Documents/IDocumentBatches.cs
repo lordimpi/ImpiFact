@@ -18,6 +18,23 @@ public interface IDocumentBatches
 
     void Add(DocumentBatch batch);
 
+    /// <summary>
+    /// Claims a tracked batch for an addition, inside the transaction of the request: saves its row at once with a new
+    /// <c>row_version</c> and nothing else, so the row stays locked for this request until it ends. When another request
+    /// changed the batch after it was read (another addition, or a send), the claim reads the batch again and retries a
+    /// bounded number of times: one per document a batch can take and one more, so additions racing each other (at most
+    /// <see cref="DocumentBatch.MaxDocuments"/> of them can be saved) never run out of attempts. Afterwards the batch holds
+    /// the values stored now, and the caller checks again whether it can take the document. Additions to one batch then
+    /// wait for each other instead of failing (end-of-7a verification: six additions at once gave five 409), while a send
+    /// saved meanwhile still wins.
+    /// </summary>
+    /// <remarks>
+    /// Call it before anything else is added to the unit of work: the claim saves what is pending in it, and the numbering,
+    /// the document and its files come after it, once (a retried claim never numbers or signs again).
+    /// </remarks>
+    /// <returns>False when every attempt met another change.</returns>
+    Task<bool> ClaimAsync(DocumentBatch batch, CancellationToken ct);
+
     /// <summary>A page of the company's batches, newest first, without tracking.</summary>
     Task<IReadOnlyList<DocumentBatch>> ListAsync(Guid companyId, int skip, int take, CancellationToken ct);
 

@@ -39,6 +39,7 @@ internal static class OpenApiDocumentation
             options.AddSchemaTransformer((schema, context, _) =>
             {
                 DescribeLegacyScalar(schema, context);
+                DescribeHealthFields(schema, context);
                 SessionResponses.DescribeSchema(schema, context);
                 return Task.CompletedTask;
             });
@@ -152,6 +153,18 @@ internal static class OpenApiDocumentation
             schema.Type = JsonSchemaType.String | JsonSchemaType.Number | JsonSchemaType.Boolean
                 | (underlying is null ? 0 : JsonSchemaType.Null);
             schema.Description = "Texto, número o booleano: el contrato heredado acepta cualquiera de las tres formas.";
+        }
+    }
+
+    /// <summary>
+    /// <c>health_fields</c> belongs to the body schema that every issue route shares, but only the national invoice reads
+    /// it (<c>IssueSpec.HealthOf</c>); the others accept it and drop it, so its schema says so (end-of-7a verification).
+    /// </summary>
+    private static void DescribeHealthFields(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
+    {
+        if (context.JsonTypeInfo.Type == typeof(HealthFieldsBody))
+        {
+            schema.Description = Documents.DocumentIssueEndpoints.HealthOnlyInInvoice;
         }
     }
 

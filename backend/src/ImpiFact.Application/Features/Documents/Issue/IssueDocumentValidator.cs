@@ -54,7 +54,7 @@ internal static class IssueDocumentRules
         check.Decimal("calculationrate", body.CalculationRate);
         check.Date("calculationratedate", body.CalculationRateDate);
 
-        ValidateCustomer(spec, check, spec.PartyOf(body));
+        ValidateCustomer(spec, check, spec.PartyOf(body), operation ?? spec.DefaultOperationTypeId);
         ValidatePayment(check, body);
         ValidatePrepaidPayments(spec, check, body);
         ValidateAllowanceCharges(check, "allowance_charges", body.AllowanceCharges, isLine: false);
@@ -80,7 +80,12 @@ internal static class IssueDocumentRules
     /// identification type 4, 5, 6, 7, 8, 9 or 11 and <c>phone</c>, <c>address</c>, <c>merchant_registration</c> and a
     /// numeric <c>postal_zone_code</c> required.
     /// </summary>
-    private static void ValidateCustomer(IssueSpec spec, Checker check, CustomerBody? customer)
+    /// <remarks>
+    /// Deliberate difference from the PHP (php-rules 13.1, item 2): the DIAN rejects a seller residing in Colombia
+    /// (CustomizationID 10) without the city, department and country of its address (DSAJ09, DSAJ12, DSAJ14, DSAJ15,
+    /// DSAJ16a, DSAJ17a, DSAJ18a) and a NIT without its check digit (DSAJ24a), so both answer 422 before numbering.
+    /// </remarks>
+    private static void ValidateCustomer(IssueSpec spec, Checker check, CustomerBody? customer, long operationId)
     {
         var party = spec.PartyField;
         var isSeller = spec.IsSupportDocumentFamily;
@@ -123,7 +128,7 @@ internal static class IssueDocumentRules
                 check.Fail(Field("dv"), IssueMessages.InvalidDv);
             }
         }
-        else if (identificationType == 6 && spec.Kind == IssueKind.Invoice)
+        else if (identificationType == NitIdentificationType && (spec.Kind == IssueKind.Invoice || isSeller))
         {
             check.Fail(Field("dv"), IssueMessages.RequiredIf(Field("dv"), Field("type_document_identification_id"), "6"));
         }
@@ -135,6 +140,13 @@ internal static class IssueDocumentRules
         check.Integer(Field("language_id"), customer.LanguageId);
         check.Integer(Field("country_id"), customer.CountryId);
         check.Integer(Field("municipality_id"), customer.MunicipalityId);
+
+        // Without a municipality (0 counts as none, like the mapper) the seller's XML has no address block at all.
+        if (isSeller && operationId != NonResidentSellerOperation && customer.MunicipalityId is not { IsPhpEmpty: false })
+        {
+            check.Fail(Field("municipality_id"), IssueMessages.ResidentSellerMunicipality(Field("municipality_id")));
+        }
+
         check.RequiredText(Field("name"), customer.Name, 300);
         if (isSeller)
         {
@@ -171,6 +183,12 @@ internal static class IssueDocumentRules
 
     /// <summary>Identification types a support-document seller may have (<c>SupportDocumentRequest</c>, <c>Rule::in</c>).</summary>
     private static readonly int[] SellerIdentificationTypes = [4, 5, 6, 7, 8, 9, 11];
+
+    /// <summary>The NIT, the only identification type that carries a check digit (<c>dv</c>).</summary>
+    private const int NitIdentificationType = 6;
+
+    /// <summary>Operation of the seller that does not reside in Colombia (CustomizationID 11); the others are residents.</summary>
+    private const int NonResidentSellerOperation = 24;
 
     private static void ValidatePayment(Checker check, IssueDocumentBody body)
     {

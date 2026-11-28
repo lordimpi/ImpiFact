@@ -44,6 +44,10 @@
                     }}
                   </dt>
                   <dd class="note-total">{{ invoice.totals?.payable_amount | cop }}</dd>
+                  @if (adjustment() && storedPostalCode(); as postalCode) {
+                    <dt>{{ 'documents.note.sellerPostalCode' | transloco }}</dt>
+                    <dd>{{ postalCode }}</dd>
+                  }
                 </dl>
                 @if (notAccepted()) {
                   <p class="doc-error" role="status">
@@ -55,7 +59,7 @@
                     }}
                   </p>
                 }
-                @if (adjustment()) {
+                @if (adjustment() && !storedPostalCode()) {
                   <ui-field
                     [label]="'documents.note.sellerPostalCode' | transloco"
                     [hint]="'documents.note.sellerPostalCodeHint' | transloco"
@@ -220,6 +224,11 @@
                   <li>{{ detail }}</li>
                 }
               </ul>
+            }
+            @if (failure.resolutionsLink; as link) {
+              <p>
+                <a [routerLink]="link">{{ 'documents.issue.openResolutions' | transloco }}</a>
+              </p>
             }
           </div>
         }

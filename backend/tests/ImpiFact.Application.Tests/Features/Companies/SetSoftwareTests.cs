@@ -85,6 +85,71 @@ public sealed class SetSoftwareTests
     }
 
     [Test]
+    public async Task Support_document_test_set_goes_to_the_support_document_software_of_its_environment()
+    {
+        _companies.Stored.Add(new CompanyEnvironment { CompanyId = _own.Id, DocumentKind = DocumentKind.SupportDocument, TypeEnvironmentId = 2 });
+        var invoice = new CompanySoftware
+        {
+            CompanyId = _own.Id, DocumentKind = DocumentKind.Invoice, TypeEnvironmentId = 2,
+            SoftwareIdentifier = "soft-1", PinCipher = "cipher", DianUrl = FakeDianUrls.Habilitation, TestSetId = "invoice-set",
+        };
+        _companies.Stored.Add(invoice);
+
+        var result = await Handle(new SetSoftwareCommand
+        {
+            IdSupportDocument = "sd-1", PinSupportDocument = "54321", TestSetIdSupportDocument = "sd-set",
+        });
+
+        var support = _companies.AddedOf<CompanySoftware>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That((support.DocumentKind, support.TypeEnvironmentId, support.SoftwareIdentifier, support.TestSetId),
+                Is.EqualTo((DocumentKind.SupportDocument, 2, "sd-1", "sd-set")));
+            Assert.That(invoice.TestSetId, Is.EqualTo("invoice-set"), "The invoice test set is another one.");
+            Assert.That(System.Text.Json.JsonSerializer.Serialize(result.Value), Does.Not.Contain("54321"));
+        });
+    }
+
+    [Test]
+    public async Task Support_document_test_set_alone_updates_the_saved_support_document_software()
+    {
+        var support = new CompanySoftware
+        {
+            CompanyId = _own.Id, DocumentKind = DocumentKind.SupportDocument, TypeEnvironmentId = 2,
+            SoftwareIdentifier = "sd-1", PinCipher = "sd-cipher", DianUrl = FakeDianUrls.Habilitation,
+        };
+        _companies.Stored.Add(support);
+
+        var result = await Handle(new SetSoftwareCommand { TestSetIdSupportDocument = "sd-set" });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(_companies.AddedOf<CompanySoftware>(), Is.Empty);
+            Assert.That((support.SoftwareIdentifier, support.PinCipher, support.TestSetId), Is.EqualTo(("sd-1", "sd-cipher", "sd-set")));
+        });
+    }
+
+    [Test]
+    public async Task Support_document_test_set_without_support_document_software_asks_for_its_identifier()
+    {
+        var result = await Handle(new SetSoftwareCommand { TestSetIdSupportDocument = "sd-set" });
+
+        Assert.That(result.Error.Fields.Single(), Is.EqualTo(new FieldError("idsupportdocument", "El campo idsupportdocument es obligatorio.")));
+        Assert.That(_companies.Added, Is.Empty);
+    }
+
+    [Test]
+    public void Support_document_test_set_has_at_most_64_characters()
+    {
+        var result = new SetSoftwareValidator().Validate(new SetSoftwareCommand { TestSetIdSupportDocument = new string('a', 65) });
+
+        Assert.That(result.Errors.Single().PropertyName, Is.EqualTo("test_set_id_support_document"));
+        Assert.That(result.Errors.Single().ErrorMessage, Is.EqualTo("test set id support document no debe ser mayor que 64 caracteres."));
+    }
+
+    [Test]
     public async Task New_software_without_identifier_is_rejected()
     {
         var result = await Handle(new SetSoftwareCommand { TestSetId = "set-1" });

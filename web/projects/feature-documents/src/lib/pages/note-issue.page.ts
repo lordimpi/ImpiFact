@@ -29,6 +29,7 @@ import {
   HasUnsavedChanges,
   IDEMPOTENCY_KEY,
   SKIP_ERROR_TOAST,
+  SessionStore,
   ToastStore,
   catalogOptions,
 } from '@impifact/core';
@@ -68,10 +69,13 @@ import { documentKindOf, filesAvailable } from '../models/document-status';
 import { debouncedSearch } from '../state/debounced-search';
 import { PdfPreviewComponent } from '../components/pdf-preview.component';
 import { DocumentActions, previewProblem } from '../state/document-actions';
+import { IssueFailure, issueFailure } from '../state/issue-failure';
 import { serverTotals } from '../state/server-totals';
 
 /** Estados con la factura aceptada por la DIAN: los únicos que admite una nota. */
 const ACCEPTED_STATUSES = ['Accepted', 'AcceptedWithWarnings'];
+/** Operación del documento soporte a un proveedor no residente en Colombia. */
+const NON_RESIDENT_OPERATION = 24;
 const SEARCH_LIMIT = 10;
 /** Un número con o sin prefijo (`SETP990000001` o `990000001`); lo demás se busca como cliente. */
 const NUMBER_PATTERN = /^[A-Za-z]{0,4}\d+$/;
@@ -94,8 +98,10 @@ type OriginalState =
  *
  * La nota de ajuste (`/documentos/nota-ajuste`, `?soporte=<id>` desde el detalle) corrige un documento soporte
  * aceptado con el mismo formulario: busca entre los documentos soporte, sus conceptos son los cinco fijos de la DIAN,
- * pide el código postal del proveedor (el documento guardado no lo trae) y se emite con
- * `issueSupportDocumentAdjustmentNote` (el correo va al proveedor). El Api no tiene vista previa para ella.
+ * toma el código postal del proveedor del documento guardado (solo lo pide, con seis dígitos si el proveedor reside en
+ * Colombia, cuando el documento no lo trae) y se emite con `issueSupportDocumentAdjustmentNote` (el correo va al
+ * proveedor). El Api no tiene vista previa para ella. Si falta la resolución de la nota, el error enlaza a Empresa ›
+ * Resoluciones.
  */
 @Component({
   selector: 'feat-note-issue-page',
@@ -130,6 +136,7 @@ export class NoteIssuePage implements HasUnsavedChanges {
   private readonly transloco = inject(TranslocoService);
   private readonly catalogs = inject(CatalogsStore);
   private readonly actions = inject(DocumentActions);
+  private readonly session = inject(SessionStore);
 
   /** Tipo de nota, de los datos de la ruta. */
   readonly kind = input<NoteKind>('credit');
@@ -142,12 +149,19 @@ export class NoteIssuePage implements HasUnsavedChanges {
   private readonly idempotencyKey = crypto.randomUUID();
 
   private readonly model = signal<NoteModel>(emptyNote());
-  protected readonly noteForm = createNoteForm(this.model, () => this.kind());
+  protected readonly noteForm = createNoteForm(
+    this.model,
+    () => this.kind(),
+    () => ({
+      resident: this.residentSeller(),
+      postalCodeEditable: this.storedPostalCode() === null,
+    }),
+  );
   /** La nota de ajuste corrige un documento soporte; las demás, una factura. */
   protected readonly adjustment = computed(() => this.kind() === 'adjustment');
   protected readonly original = signal<OriginalState>({ status: 'none' });
   protected readonly submitting = signal(false);
-  protected readonly issueError = signal<{ message: string; details: string[] } | null>(null);
+  protected readonly issueError = signal<IssueFailure | null>(null);
   protected readonly previewing = signal(false);
   /** PDF de la vista previa abierto en el diálogo; `null` si está cerrado. */
   protected readonly previewPdf = signal<Blob | null>(null);
@@ -158,6 +172,18 @@ export class NoteIssuePage implements HasUnsavedChanges {
     const state = this.original();
     return state.status === 'ready' ? state.document : null;
   });
+  /**
+   * Código postal del proveedor guardado con el documento soporte; nulo si no lo trae (documentos emitidos antes de
+   * guardarlo), y entonces la persona lo escribe.
+   */
+  protected readonly storedPostalCode = computed(() => {
+    const code = this.originalDocument()?.customer?.postal_zone_code?.trim();
+    return code ? code : null;
+  });
+  /** El proveedor reside en Colombia salvo que el documento soporte sea de la operación 24 (no residente). */
+  protected readonly residentSeller = computed(
+    () => Number(this.originalDocument()?.type_operation_id) !== NON_RESIDENT_OPERATION,
+  );
   /** Correo del cliente de la factura, para explicar a dónde irá la nota (vacío si no tiene). */
   protected readonly customerEmail = computed(() => {
     const email = this.originalDocument()?.customer?.email;
@@ -267,9 +293,11 @@ export class NoteIssuePage implements HasUnsavedChanges {
     if (!state.touched() || state.errors().length === 0) {
       return null;
     }
+    const kind = state.errors()[0]?.kind;
+    if (kind === 'required') return this.text('supportDocument.errors.required');
     return this.text(
-      state.errors()[0]?.kind === 'required'
-        ? 'supportDocument.errors.required'
+      kind === 'colombianPostalCode'
+        ? 'note.sellerPostalCodeColombia'
         : 'note.sellerPostalCodeInvalid',
     );
   }
@@ -348,7 +376,7 @@ export class NoteIssuePage implements HasUnsavedChanges {
       // Todos los errores de la emisión se muestran junto al botón, también la factura no aceptada.
       this.issueError.set(
         error instanceof AppError
-          ? { message: error.message, details: Object.values(error.fieldErrors).flat() }
+          ? issueFailure(error, this.session)
           : { message: this.text('note.issueFailed'), details: [] },
       );
     } finally {
@@ -411,6 +439,8 @@ export class NoteIssuePage implements HasUnsavedChanges {
         return;
       }
       this.original.set({ status: 'ready', document });
+      // The stored postal code of the seller, or empty for the person to write it (never the one of another seller).
+      this.noteForm.sellerPostalCode().value.set(document.customer?.postal_zone_code?.trim() ?? '');
       this.noteForm
         .lines()
         .value.set(this.kind() === 'debit' ? [emptyLine()] : linesFromDocument(document));

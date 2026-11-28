@@ -13,6 +13,7 @@ export interface SetSoftwareCommand {
   pinpayroll?: any;
   pinsupportdocument?: any;
   test_set_id?: (string | null);
+  test_set_id_support_document?: (string | null);
   url?: (string | null);
   urleqdocs?: (string | null);
   urlpayroll?: (string | null);

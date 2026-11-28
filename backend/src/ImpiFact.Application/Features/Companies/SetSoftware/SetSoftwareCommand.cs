@@ -7,8 +7,8 @@ namespace ImpiFact.Application.Features.Companies.SetSoftware;
 /// <summary>
 /// Registra o actualiza el software de la empresa ante la DIAN (<c>PUT config/software</c>): identificador, PIN de
 /// 5 dígitos y URL del servicio por familia de documentos, con los nombres del PHP
-/// (<c>ConfigurationSoftwareRequest.php</c>). El software queda en el ambiente actual de cada familia. El PIN se
-/// guarda cifrado y nunca se devuelve ni se registra.
+/// (<c>ConfigurationSoftwareRequest.php</c>), y el set de pruebas de la factura y del documento soporte. El software
+/// queda en el ambiente actual de cada familia. El PIN se guarda cifrado y nunca se devuelve ni se registra.
 /// </summary>
 public sealed record SetSoftwareCommand : ICommand
 {
@@ -59,6 +59,14 @@ public sealed record SetSoftwareCommand : ICommand
     [JsonPropertyName("urlsupportdocument")]
     public string? UrlSupportDocument { get; init; }
 
+    /// <summary>
+    /// Set de pruebas de habilitación del documento soporte (<c>testSetId</c> que la DIAN da al asociar el software de
+    /// documento soporte). ImpiFact lo agrega: el PHP no lo guardaba. Va al software de documento soporte, como
+    /// <see cref="TestSetId"/> va al de la factura.
+    /// </summary>
+    [JsonPropertyName("test_set_id_support_document")]
+    public string? TestSetIdSupportDocument { get; init; }
+
     /// <summary>Otro nombre que el PHP acepta para <see cref="IdSupportDocument"/>.</summary>
     [JsonPropertyName("identifier_support_document")]
     public string? IdentifierSupportDocument { get; init; }
@@ -77,7 +85,8 @@ public sealed record SetSoftwareCommand : ICommand
             new(DocumentKind.Payroll, "idpayroll", IdPayroll, "pinpayroll", PinPayroll, "urlpayroll", UrlPayroll, null),
             new(DocumentKind.EquivalentDocument, "ideqdocs", IdEqdocs, "pineqdocs", PinEqdocs, "urleqdocs", UrlEqdocs, null),
             new(DocumentKind.SupportDocument, "idsupportdocument", IdSupportDocument ?? IdentifierSupportDocument,
-                "pinsupportdocument", PinSupportDocument ?? PinSupportDocumentAlias, "urlsupportdocument", UrlSupportDocument, null),
+                "pinsupportdocument", PinSupportDocument ?? PinSupportDocumentAlias, "urlsupportdocument", UrlSupportDocument,
+                TestSetIdSupportDocument),
         ];
         return all.Where(entry => entry.HasData).ToList();
     }

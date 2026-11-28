@@ -129,6 +129,14 @@ public sealed record DocumentDetailResponse : DocumentSummaryResponse
     [JsonPropertyName("accepted_at")]
     public DateTimeOffset? AcceptedAt { get; init; }
 
+    /// <summary>
+    /// Forma de pago de una factura aceptada, leída de su XML firmado (<c>cac:PaymentMeans/cbc:ID</c>): 1 contado,
+    /// 2 crédito. Los eventos RADIAN solo aplican a facturas a crédito (regla LGC62 de la DIAN). Nula si no se conoce o
+    /// si el documento no es una factura aceptada.
+    /// </summary>
+    [JsonPropertyName("payment_form_id")]
+    public int? PaymentFormId { get; init; }
+
     /// <summary>Totales por impuesto de la cabecera (en el XML, <c>TaxTotal</c>).</summary>
     [JsonPropertyName("taxes")]
     public IReadOnlyList<DocumentTaxResponse> Taxes { get; init; } = [];
@@ -193,6 +201,13 @@ public sealed record DocumentCustomerResponse
 
     [JsonPropertyName("merchant_registration")]
     public string? MerchantRegistration { get; init; }
+
+    /// <summary>
+    /// Código postal del proveedor (<c>seller.postal_zone_code</c>) de un documento soporte o de su nota de ajuste, como se
+    /// envió al emitirlo (en el XML, <c>cbc:PostalZone</c>); nulo en los demás documentos.
+    /// </summary>
+    [JsonPropertyName("postal_zone_code")]
+    public string? PostalZoneCode { get; init; }
 }
 
 /// <summary>Totales con los nombres de <c>legal_monetary_totals</c> del contrato de emisión.</summary>
@@ -338,6 +353,7 @@ internal static class DocumentMapping
             TypeRegimeId = document.Customer.TypeRegimeId,
             TypeLiabilityId = document.Customer.TypeLiabilityId,
             MerchantRegistration = document.Customer.MerchantRegistration,
+            PostalZoneCode = document.Customer.PostalZoneCode,
         },
         Totals = new DocumentTotalsResponse
         {

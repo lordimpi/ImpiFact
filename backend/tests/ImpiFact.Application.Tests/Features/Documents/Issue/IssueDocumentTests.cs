@@ -213,6 +213,10 @@ public sealed class IssueDocumentTests
 
         AssertValidation(otherPrefix, "type_document_id", "La resolución no está configurada.");
         AssertValidation(none, "type_document_id", "La resolución no está configurada.");
+        AssertValidation(otherPrefix, "type_document_id",
+            "Falta la resolución de «Factura de venta» (tipo 1) con el prefijo FE en el ambiente actual: créela en Empresa › Resoluciones.");
+        AssertValidation(none, "type_document_id",
+            "Falta la resolución de «Nota crédito» (tipo 4) con el prefijo NC en el ambiente actual: créela en Empresa › Resoluciones.");
     }
 
     [Test]

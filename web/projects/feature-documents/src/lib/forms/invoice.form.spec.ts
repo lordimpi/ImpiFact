@@ -6,6 +6,7 @@ import {
   emptyLine,
   lineFromProduct,
 } from './invoice.form';
+import { emptyHealth } from './health.form';
 
 const CUSTOMER = {
   id: 'cus-1',
@@ -188,6 +189,67 @@ describe('invoice form mapping', () => {
         duration_measure: 30,
       },
     ]);
+  });
+
+  describe('health sector', () => {
+    const HEALTH = {
+      ...emptyHealth(),
+      enabled: true,
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-14',
+      operationId: '5',
+    };
+
+    it('adds health_fields only when the health section is on', () => {
+      expect(buildInvoiceBody(model(), CUSTOMER, CALCULATION)).not.toHaveProperty('health_fields');
+      expect(buildInvoiceBody(model(), CUSTOMER, CALCULATION, emptyHealth())).not.toHaveProperty(
+        'health_fields',
+      );
+
+      const body = buildInvoiceBody(model(), CUSTOMER, CALCULATION, HEALTH);
+      expect(body.health_fields).toEqual({
+        invoice_period_start_date: '2026-11-01',
+        invoice_period_end_date: '2026-11-14',
+        health_type_operation_id: 5,
+      });
+      expect(body.type_document_id).toBe(1);
+      expect(body).not.toHaveProperty('prepaid_payment');
+      expect(body.legal_monetary_totals).toEqual(CALCULATION.legal_monetary_totals);
+    });
+
+    it('sends the copay as a prepaid payment with its concept and takes it off the payable amount (FAU14)', () => {
+      const body = buildInvoiceBody(model(), CUSTOMER, CALCULATION, {
+        ...HEALTH,
+        contributionConceptId: '1',
+        contributionAmount: 3300,
+        contributionDate: '2026-11-14',
+      });
+
+      expect(body.prepaid_payment).toEqual({
+        idpayment: '1',
+        paidamount: '3300.00',
+        receiveddate: '2026-11-14',
+        prepaid_payment_type_id: 1,
+      });
+      expect(body.legal_monetary_totals).toEqual({
+        ...CALCULATION.legal_monetary_totals,
+        pre_paid_amount: '3300.00',
+        payable_amount: '1781700.00',
+      });
+    });
+
+    it('sends no prepaid payment while the health section is off, even with a copay typed', () => {
+      const body = buildInvoiceBody(model(), CUSTOMER, CALCULATION, {
+        ...HEALTH,
+        enabled: false,
+        contributionConceptId: '1',
+        contributionAmount: 3300,
+        contributionDate: '2026-11-14',
+      });
+
+      expect(body).not.toHaveProperty('prepaid_payment');
+      expect(body.legal_monetary_totals).toEqual(CALCULATION.legal_monetary_totals);
+    });
   });
 
   describe('email to the customer', () => {

@@ -142,12 +142,15 @@ internal sealed class GetCompanySetupStatusHandler(
         var software = await companies.GetSoftwareAsync(company.Id, ct);
         var certificate = await companies.GetActiveCertificateAsync(company.Id, ct);
         var resolutions = await reads.ListResolutionsAsync(company.Id, ct);
-        var testSet = await reads.FindTestSetResultAsync(company.Id, ct);
+        var testSet = await reads.FindTestSetResultAsync(company.Id, type => Environments.KindOf(type) == DocumentKind.Invoice, ct);
+        var supportTestSet = await reads.FindTestSetResultAsync(
+            company.Id, type => Environments.KindOf(type) == DocumentKind.SupportDocument, ct);
 
         // La factura y sus notas comparten familia: el software y las resoluciones que cuentan son los de su ambiente actual.
         var invoiceEnvironment = Environments.CurrentFor(environments, DocumentKind.Invoice);
         var invoiceSoftware = software.FirstOrDefault(row => row.DocumentKind == DocumentKind.Invoice && row.TypeEnvironmentId == invoiceEnvironment);
         var supportEnvironment = Environments.CurrentFor(environments, DocumentKind.SupportDocument);
+        var supportSoftware = software.FirstOrDefault(row => row.DocumentKind == DocumentKind.SupportDocument && row.TypeEnvironmentId == supportEnvironment);
         return new CompanySetupStatusResponse
         {
             CompanyComplete = IsComplete(company) && liabilities.Count > 0,
@@ -169,7 +172,9 @@ internal sealed class GetCompanySetupStatusHandler(
             SupportDocument = new SupportDocumentReadiness
             {
                 TypeEnvironmentId = supportEnvironment,
-                SoftwareConfigured = software.Any(row => row.DocumentKind == DocumentKind.SupportDocument && row.TypeEnvironmentId == supportEnvironment),
+                SoftwareConfigured = supportSoftware is not null,
+                TestSetIdConfigured = !string.IsNullOrWhiteSpace(supportSoftware?.TestSetId),
+                TestSetAccepted = supportTestSet,
                 Resolutions = CompanyReads.SupportDocumentFamily
                     .Select(entry => new ResolutionReadiness
                     {

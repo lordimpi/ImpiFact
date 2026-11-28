@@ -5,5 +5,7 @@ import { ResolutionReadiness } from '../models/resolution-readiness';
 export interface SupportDocumentReadiness {
   resolutions?: Array<ResolutionReadiness>;
   software_configured?: boolean;
+  test_set_accepted?: (boolean | null);
+  test_set_id_configured?: boolean;
   type_environment_id?: (number | string);
 }

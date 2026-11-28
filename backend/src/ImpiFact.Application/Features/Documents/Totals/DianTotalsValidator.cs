@@ -35,8 +35,10 @@ namespace ImpiFact.Application.Features.Documents.Totals;
 /// <item>AU08: total de descuentos = suma de los descuentos de la cabecera.</item>
 /// <item>AU10: total de cargos = suma de los cargos de la cabecera.</item>
 /// <item>AU12 (no existe CAU12): total de anticipos = suma de los anticipos.</item>
-/// <item>AU14: valor a pagar = total con impuestos − total de descuentos + total de cargos. Los anticipos no
-/// entran en la fórmula.</item>
+/// <item>AU14: valor a pagar = total con impuestos − total de descuentos + total de cargos − total de anticipos,
+/// como lo espera la DIAN (habilitación real del 25 de noviembre de 2026: sin restar los anticipos, la DIAN aceptó
+/// la factura con la notificación FAU14). También se admite el valor sin restar los anticipos, que mandan los
+/// clientes que ya integraban y que la DIAN solo notifica.</item>
 /// <item>AS02 y AX02: valor de cada cac:TaxTotal (de la cabecera y de cada línea) = suma de sus subtotales.
 /// Con el contrato legado el cac:TaxTotal se arma sumando los subtotales sin redondear (php-rules, sección
 /// 3.2), así que solo falla si el redondeo a 2 decimales de muchos subtotales se acumula hasta medio peso.</item>
@@ -125,12 +127,7 @@ public static class DianTotalsValidator
                 received: Amount(prepaidTotal));
         }
 
-        context.Compare(
-            "AU14",
-            $"{totalsField}.payable_amount",
-            "el valor a pagar debe ser igual al total con impuestos menos los descuentos más los cargos",
-            expected: Amount(totals.TaxInclusiveAmount) - Amount(totals.AllowanceTotalAmount ?? 0m) + Amount(totals.ChargeTotalAmount ?? 0m),
-            received: Amount(totals.PayableAmount));
+        CheckPayableAmount(context, totals, totalsField);
 
         CheckTaxTotals(context, "AS02", headerTaxTotals, "tax_totals");
 
@@ -154,6 +151,41 @@ public static class DianTotalsValidator
     /// <see cref="DianRounding"/>, que fija los decimales con que se escribe cada valor en el XML.
     /// </summary>
     internal static decimal XPathRound(decimal value) => decimal.Floor(value + 0.5m);
+
+    /// <summary>
+    /// AU14. Sin anticipos (<c>pre_paid_amount</c> ausente o 0.00): valor a pagar = total con impuestos − descuentos +
+    /// cargos. Con anticipos se admiten dos lecturas: la que espera la DIAN, que además resta los anticipos (en la
+    /// habilitación, un valor a pagar sin restarlos se aceptó con la notificación FAU14), y la de los clientes que ya
+    /// integraban, que no los resta y que la DIAN solo notifica. El error nombra la lectura de la DIAN.
+    /// </summary>
+    private static void CheckPayableAmount(RuleContext context, MonetaryTotalsInput totals, string totalsField)
+    {
+        var field = $"{totalsField}.payable_amount";
+        var withoutPrepaid = Amount(totals.TaxInclusiveAmount) - Amount(totals.AllowanceTotalAmount ?? 0m) + Amount(totals.ChargeTotalAmount ?? 0m);
+        var received = Amount(totals.PayableAmount);
+        var prepaid = Amount(totals.PrepaidAmount ?? 0m);
+        if (prepaid == 0m)
+        {
+            context.Compare(
+                "AU14",
+                field,
+                "el valor a pagar debe ser igual al total con impuestos menos los descuentos más los cargos",
+                expected: withoutPrepaid,
+                received: received);
+            return;
+        }
+
+        var minusPrepaid = withoutPrepaid - prepaid;
+        if (XPathRound(received) != XPathRound(minusPrepaid) && XPathRound(received) != XPathRound(withoutPrepaid))
+        {
+            context.Add(
+                context.Code("AU14"),
+                field,
+                "el valor a pagar debe ser igual al total con impuestos menos los descuentos más los cargos menos los pagos anticipados",
+                XPathRound(minusPrepaid),
+                XPathRound(received));
+        }
+    }
 
     /// <summary>Un importe como queda escrito en el XML: con 2 decimales.</summary>
     private static decimal Amount(decimal value) => DianRounding.RoundAmount(value);

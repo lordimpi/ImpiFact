@@ -92,13 +92,15 @@ internal sealed class ModelGraph
     };
 
     /// <summary>Un documento mínimo de la empresa, sin cliente ni resolución.</summary>
-    public static Document NewDocument(Guid companyId, long number, string? cufe, Guid? resolutionId = null, Guid? customerId = null, JsonObject? extensions = null) => new()
+    public static Document NewDocument(
+        Guid companyId, long number, string? cufe, Guid? resolutionId = null, Guid? customerId = null, JsonObject? extensions = null,
+        int documentTypeId = Invoice) => new()
     {
         Id = Guid.CreateVersion7(),
         CompanyId = companyId,
         ResolutionId = resolutionId,
         CustomerId = customerId,
-        DocumentTypeId = Invoice,
+        DocumentTypeId = documentTypeId,
         TypeEnvironmentId = Habilitation,
         Prefix = "SETP",
         Number = number,

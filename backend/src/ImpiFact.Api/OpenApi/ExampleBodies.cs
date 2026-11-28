@@ -68,9 +68,10 @@ internal static class ExampleBodies
         new("documento-soporte", "Software de documento soporte", Parse("""
             {
               "idsupportdocument": "7c1e5a90-2b4d-4f3a-8e6c-1d9b0a2f3c58",
-              "pinsupportdocument": "54321"
+              "pinsupportdocument": "54321",
+              "test_set_id_support_document": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
             }
-            """), "Reemplace `idsupportdocument` y `pinsupportdocument` por los que le dio la DIAN al registrar el software de documento soporte."),
+            """), "Reemplace `idsupportdocument`, `pinsupportdocument` y `test_set_id_support_document` por los que le dio la DIAN al registrar el software de documento soporte."),
     ];
 
     public static RequestExample[] Certificate { get; } =

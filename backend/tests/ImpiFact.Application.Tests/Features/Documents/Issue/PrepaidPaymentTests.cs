@@ -8,7 +8,9 @@ namespace ImpiFact.Application.Tests.Features.Documents.Issue;
 /// <summary>
 /// Anticipos de la factura (<c>prepaid_payment</c> y <c>prepaid_payments</c>, como en <c>InvoiceController.php</c>):
 /// cada uno es un cac:PrepaidPayment del XML, su suma es <c>pre_paid_amount</c> (regla FAU12 del anexo técnico de la
-/// DIAN) y no cambian el valor a pagar ni el CUFE (código único de la factura electrónica).
+/// DIAN). El valor a pagar puede venir menos los anticipos, como lo espera la regla FAU14 de la DIAN, o sin restarlos,
+/// como lo mandan los clientes que ya integraban; el CUFE (código único de la factura electrónica) toma el valor a pagar
+/// que llegue.
 /// </summary>
 public sealed class PrepaidPaymentTests
 {
@@ -83,24 +85,65 @@ public sealed class PrepaidPaymentTests
         Assert.That(string.Join(" ", result.Error.Fields.Select(field => field.Message)), Does.Contain("FAU12"));
     }
 
-    // El ejemplo «Factura con anticipo» de la colección Postman resta el anticipo del valor a pagar; la regla FAU14 del
-    // anexo 1.9 no lo resta (total con impuestos − descuentos + cargos), así que la DIAN lo rechazaría.
+    // Habilitación real ante la DIAN (25 de noviembre de 2026, factura SETP990001008): con un copago de 3300.00 y el
+    // valor a pagar sin restarlo (1785000.00), la DIAN aceptó con la notificación FAU14; espera el valor a pagar menos
+    // los anticipos (1781700.00), así que ese valor se emite.
     [Test]
-    public async Task Subtracting_the_prepaid_amount_from_the_payable_amount_is_rejected_by_fau14_only()
+    public async Task Subtracting_the_prepaid_amount_from_the_payable_amount_is_accepted_like_the_dian_expects()
+    {
+        using var harness = IssueHarness.Create();
+        var input = WithPrepaid(json =>
+        {
+            json["prepaid_payment"] = JsonNode.Parse(Single.Replace("100000.00", "3300.00", StringComparison.Ordinal));
+            Totals(json)["pre_paid_amount"] = "3300.00";
+            Totals(json)["payable_amount"] = "1781700.00";
+        });
+
+        var result = await harness.IssueAsync("invoice", input);
+
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+        Assert.That(Unsigned(result), Does.Contain("<cbc:PayableAmount currencyID=\"COP\">1781700.00</cbc:PayableAmount>"));
+    }
+
+    // Los clientes que ya integraban mandan el valor a pagar sin restar el anticipo; la DIAN solo lo notifica.
+    [Test]
+    public async Task The_payable_amount_without_subtracting_the_prepaid_amount_is_still_accepted()
     {
         using var harness = IssueHarness.Create();
         var input = WithPrepaid(json =>
         {
             json["prepaid_payment"] = JsonNode.Parse(Single);
             Totals(json)["pre_paid_amount"] = "100000.00";
-            Totals(json)["payable_amount"] = "1685000.00";
+        });
+
+        var result = await harness.IssueAsync("invoice", input);
+
+        Assert.That(Totals(JsonNode.Parse(input)!.AsObject())["payable_amount"]!.GetValue<string>(), Is.EqualTo("1785000.00"));
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+    }
+
+    [Test]
+    public async Task A_payable_amount_matching_neither_reading_is_rejected_by_fau14_naming_the_prepaid_payments()
+    {
+        using var harness = IssueHarness.Create();
+        var input = WithPrepaid(json =>
+        {
+            json["prepaid_payment"] = JsonNode.Parse(Single.Replace("100000.00", "3300.00", StringComparison.Ordinal));
+            Totals(json)["pre_paid_amount"] = "3300.00";
+            Totals(json)["payable_amount"] = "1700000.00";
         });
 
         var result = await harness.IssueAsync("invoice", input);
 
         Assert.That(result.IsSuccess, Is.False);
-        Assert.That(result.Error.Fields.Select(field => field.Field), Is.EqualTo(new[] { "legal_monetary_totals.payable_amount" }), Describe(result));
-        Assert.That(result.Error.Fields.Single().Message, Does.Contain("FAU14"));
+        Assert.That(result.Error.Type, Is.EqualTo(ErrorType.Validation));
+        Assert.That(result.Error.Fields, Is.EqualTo(new[]
+        {
+            new FieldError(
+                "legal_monetary_totals.payable_amount",
+                "Regla FAU14 de la DIAN: el valor a pagar debe ser igual al total con impuestos menos los descuentos " +
+                "más los cargos menos los pagos anticipados. Redondeado a pesos se esperaba 1781700 y se recibió 1700000."),
+        }), Describe(result));
     }
 
     // php-rules 3.1, ítem 6: pre_paid_amount es obligatorio cuando llega prepaid_payment (required_with).

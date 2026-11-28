@@ -67,6 +67,22 @@ public static class ReceivedInvoiceReader
         return Read(() => SafeXml.Load(xml));
     }
 
+    /// <summary>
+    /// The payment form of an invoice (or of the invoice inside an AttachedDocument): its first cac:PaymentMeans/cbc:ID,
+    /// 1 contado or 2 crédito. The RADIAN events of the buyer only apply to a credit invoice (rule LGC62). Null when the
+    /// XML is not well formed, is not an invoice or carries no known payment form.
+    /// </summary>
+    public static int? PaymentFormOf(byte[] xml)
+    {
+        ArgumentNullException.ThrowIfNull(xml);
+        return Text(Child(InvoiceElement(() => SafeXml.Load(xml)), CacNs, "PaymentMeans"), "ID") switch
+        {
+            "1" => 1,
+            "2" => 2,
+            _ => null,
+        };
+    }
+
     /// <summary>The invoice XML inside an AttachedDocument, or the document itself when it is an invoice; null otherwise.</summary>
     public static string? InvoiceXmlOf(string xml)
     {
@@ -88,6 +104,24 @@ public static class ReceivedInvoiceReader
 
     private static ReceivedInvoice? Read(Func<XmlDocument> load)
     {
+        if (InvoiceElement(load) is not { } root)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Map(root);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The cac:Invoice root of the document, or of the invoice inside an AttachedDocument; null otherwise.</summary>
+    private static XmlElement? InvoiceElement(Func<XmlDocument> load)
+    {
         XmlElement? root;
         try
         {
@@ -102,19 +136,7 @@ public static class ReceivedInvoiceReader
             return null;
         }
 
-        if (root is not { LocalName: "Invoice", NamespaceURI: InvoiceNs })
-        {
-            return null;
-        }
-
-        try
-        {
-            return Map(root);
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
+        return root is { LocalName: "Invoice", NamespaceURI: InvoiceNs } ? root : null;
     }
 
     private static ReceivedInvoice? Map(XmlElement invoice)

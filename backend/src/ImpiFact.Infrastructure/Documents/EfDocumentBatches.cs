@@ -27,6 +27,37 @@ internal sealed class EfDocumentBatches(ImpiFactDbContext db, IBlobStorage stora
         db.Set<DocumentBatch>().Add(batch);
     }
 
+    /// <summary>Attempts of <see cref="ClaimAsync"/> (see the port).</summary>
+    internal const int MaxClaimAttempts = DocumentBatch.MaxDocuments + 1;
+
+    // Marking updated_at as changed puts the row in the UPDATE; the audit interceptor stamps updated_at and the next
+    // row_version, with the version read in the WHERE (like IDocumentDelivery.Claim). The context's own SaveChanges, not the
+    // unit of work: the atomic pending writes (if any) stay for the final save of the request. A conflict affects no row and
+    // raises no database error, so the transaction goes on in every engine; the batch is read again and claimed again.
+    public async Task<bool> ClaimAsync(DocumentBatch batch, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        TenantWriteCheck.EnsureCanWrite(tenant, batch.CompanyId, nameof(DocumentBatch));
+        var entry = db.Entry(batch);
+        for (var attempt = 1; ; attempt++)
+        {
+            entry.Property(nameof(DocumentBatch.UpdatedAt)).IsModified = true;
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await entry.ReloadAsync(ct);
+                if (attempt >= MaxClaimAttempts || entry.State == EntityState.Detached)
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
     public async Task<IReadOnlyList<DocumentBatch>> ListAsync(Guid companyId, int skip, int take, CancellationToken ct)
     {
         // The creation time orders the batches and the unique name breaks the ties of the same instant, in every engine.

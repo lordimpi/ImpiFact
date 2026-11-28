@@ -46,8 +46,10 @@ public sealed record SendDocumentToDianPayload(Guid DocumentId, string? TestSetI
 /// factura referenciada aceptada, número (el del cliente o el siguiente del consecutivo, revisado con
 /// <see cref="NumberingRange.Check"/>), XML UBL (Universal Business Language, el formato XML de la DIAN) con su
 /// CUFE o CUDE (códigos únicos de factura y de documento electrónico), firma, archivos, documento en
-/// <see cref="DocumentStatus.Queued"/> y mensaje <c>SendDocumentToDian</c>. El caso de uso nunca guarda: lo hace el
-/// decorador de transacción, que revierte todo (también el número) si algo falla.
+/// <see cref="DocumentStatus.Queued"/> y mensaje <c>SendDocumentToDian</c>. El caso de uso no guarda: lo hace el
+/// decorador de transacción, que revierte todo (también el número) si algo falla. La única excepción es la adición a un
+/// lote, que reclama la fila del lote dentro de esa misma transacción antes de numerar (ver
+/// <see cref="IDocumentBatches.ClaimAsync"/>).
 /// </summary>
 /// <remarks>
 /// Repetir una solicitud ya atendida (misma <c>Idempotency-Key</c>, o mismo número con el mismo cuerpo) responde con
@@ -107,7 +109,7 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
                 : IssueErrors.IdempotencyKeyReused;
         }
 
-        if (batch is not null && BatchChecks.RefuseAddition(batch, issuer.TypeEnvironmentId) is { } refusedAddition)
+        if (batch is not null && await AddToBatchFirstAsync(batch, issuer.TypeEnvironmentId, ct) is { } refusedAddition)
         {
             return refusedAddition;
         }
@@ -201,7 +203,8 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
         if (batch is not null)
         {
             // Phase 7a, T8: the document waits in the batch, signed and Queued, with no message of its own; the batch is
-            // sent whole with SendBillAsync. Counting it changes the batch row, so a send saved meanwhile makes this fail.
+            // sent whole with SendBillAsync. The batch row was claimed before numbering (AddToBatchFirstAsync), so counting
+            // it here never meets another addition.
             document.BatchId = batch.Id;
             batch.Add(document.TypeEnvironmentId);
         }
@@ -221,6 +224,26 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
             document.Id, document.DocumentTypeId, document.TypeEnvironmentId, document.ResolutionId, document.Prefix, document.Number,
             document.FullNumber, document.Status, uuid, document.UuidAlgorithm, requestHash, document.BatchId);
         return Respond(typeName, stored, issuer, batch, signedXml, unsignedXml, replayed: false);
+    }
+
+    /// <summary>
+    /// Why the batch cannot take the document, or null after claiming its row for this request (end-of-7a verification:
+    /// additions at the same time to one batch got 409 <c>persistence.conflict</c>). The claim
+    /// (<see cref="IDocumentBatches.ClaimAsync"/>) runs before the number is taken and the XML signed, with nothing else
+    /// pending in the unit of work, and retries only itself; then the rules are checked again on the batch as stored now, so
+    /// the 50-document limit, a send saved meanwhile (<c>batch.not_open</c>) and the environment still hold. This is the
+    /// only write of the issue before the decorator's save; a failure later rolls it back with the rest.
+    /// </summary>
+    private async Task<Error?> AddToBatchFirstAsync(DocumentBatch batch, int typeEnvironmentId, CancellationToken ct)
+    {
+        if (BatchChecks.RefuseAddition(batch, typeEnvironmentId) is { } refused)
+        {
+            return refused;
+        }
+
+        return await ports.Batches.ClaimAsync(batch, ct)
+            ? BatchChecks.RefuseAddition(batch, typeEnvironmentId)
+            : BatchErrors.Busy;
     }
 
     /// <summary>
@@ -494,19 +517,56 @@ internal static class IssueChecks
             candidates = candidates.Where(resolution => (resolution.ResolutionNumber ?? "") == number.Text).ToList();
         }
 
-        // A support-document resolution needs its number and validity (they go in sts:InvoiceControl) but never its
-        // technical key: the CUDS ignores it (php-rules 13.3, item 2).
-        if (candidates.Count == 0
-            || (spec.Kind == IssueKind.Invoice && candidates[0] is { ValidFrom: null } or { ValidTo: null })
-            || (spec.NeedsTechnicalKey && candidates[0] is { TechnicalKey: null })
-            || (spec.Kind == IssueKind.SupportDocument && candidates[0] is { ValidFrom: null } or { ValidTo: null } or { ResolutionNumber: null or "" }))
+        if (candidates.Count == 0)
         {
-            return Error.Validation([new FieldError("type_document_id", IssueMessages.ResolutionNotConfigured)]);
+            return NotConfigured(IssueMessages.ResolutionMissing(spec.ResolutionTypeId, body.Prefix?.Text));
+        }
+
+        if (MissingParts(spec, candidates[0]) is { Count: > 0 } missing)
+        {
+            return NotConfigured(IssueMessages.ResolutionIncomplete(spec.ResolutionTypeId, missing));
         }
 
         return candidates.Count == 1
             ? candidates[0]
             : Error.Validation([new FieldError("resolution_number", IssueMessages.Required("resolution_number"))]);
+    }
+
+    /// <summary>
+    /// The PHP message first, unchanged for the clients that compare it, and then which resolution is missing and where
+    /// to fix it.
+    /// </summary>
+    public static Error NotConfigured(string detail) => Error.Validation(
+    [
+        new FieldError("type_document_id", IssueMessages.ResolutionNotConfigured),
+        new FieldError("type_document_id", detail),
+    ]);
+
+    /// <summary>
+    /// What the chosen resolution lacks to issue this document: an invoice needs its validity (and the CUFE its technical
+    /// key); a support-document resolution needs its validity and number (they go in sts:InvoiceControl) but never its
+    /// technical key, which the CUDS ignores (php-rules 13.3, item 2).
+    /// </summary>
+    private static List<string> MissingParts(IssueSpec spec, IssuerResolution resolution)
+    {
+        var missing = new List<string>();
+        var needsValidity = spec.Kind is IssueKind.Invoice or IssueKind.SupportDocument;
+        if (needsValidity && (resolution.ValidFrom is null || resolution.ValidTo is null))
+        {
+            missing.Add("vigencia (fechas desde y hasta)");
+        }
+
+        if (spec.Kind == IssueKind.SupportDocument && string.IsNullOrEmpty(resolution.ResolutionNumber))
+        {
+            missing.Add("número de resolución");
+        }
+
+        if (spec.NeedsTechnicalKey && resolution.TechnicalKey is null)
+        {
+            missing.Add("clave técnica");
+        }
+
+        return missing;
     }
 
     /// <summary>

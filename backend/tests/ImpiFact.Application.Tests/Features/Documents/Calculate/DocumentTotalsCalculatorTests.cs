@@ -90,7 +90,7 @@ public sealed class DocumentTotalsCalculatorTests
     }
 
     [Test]
-    public void Prepaid_payments_are_totalled_but_do_not_reduce_the_payable_amount()
+    public void Prepaid_payments_are_totalled_and_subtracted_from_the_payable_amount_like_the_dian_expects()
     {
         var draft = Draft(Line(1m, 1000m, Percent(Iva, 19m))) with
         {
@@ -101,9 +101,39 @@ public sealed class DocumentTotalsCalculatorTests
 
         Assert.Multiple(() =>
         {
+            Assert.That(totals.TaxInclusiveAmount, Is.EqualTo(1190.00m));
             Assert.That(totals.PrepaidAmount, Is.EqualTo(350.25m));
+            Assert.That(totals.PayableAmount, Is.EqualTo(839.75m));
+        });
+    }
+
+    [Test]
+    public void Without_prepaid_payments_the_payable_amount_is_the_total_with_taxes_minus_discounts_plus_charges()
+    {
+        var totals = Calculate(Draft(Line(1m, 1000m, Percent(Iva, 19m)))).LegalMonetaryTotals;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(totals.PrepaidAmount, Is.EqualTo(0.00m));
             Assert.That(totals.PayableAmount, Is.EqualTo(1190.00m));
         });
+    }
+
+    [Test]
+    public void Prepaid_payments_above_the_payable_amount_are_rejected()
+    {
+        var draft = Draft(Line(1m, 100m, Percent(Iva, 19m))) with
+        {
+            PrepaidPayments = [new CalculationPrepaidPaymentRequest { PaidAmount = 119.01m }],
+        };
+
+        var result = DocumentTotalsCalculator.Calculate(draft);
+
+        Assert.That(result.IsSuccess, Is.False);
+        Assert.That(result.Error.Fields.Select(field => (field.Field, field.Message)), Is.EqualTo(new[]
+        {
+            ("prepaid_payments", "Los anticipos no pueden superar el total con impuestos menos los descuentos más los cargos globales."),
+        }));
     }
 
     [Test]
@@ -242,7 +272,12 @@ public sealed class DocumentTotalsCalculatorTests
             var result = DocumentTotalsCalculator.Calculate(draft);
             if (!result.IsSuccess)
             {
-                failures.Add($"sample {sample}: {Describe(result)}");
+                // Anticipos al azar que superan el valor a pagar dejarían un valor negativo (regla VLR01): se rechazan.
+                if (!PrepaidAboveThePayableAmount(draft, result))
+                {
+                    failures.Add($"sample {sample}: {Describe(result)}");
+                }
+
                 continue;
             }
 
@@ -288,6 +323,15 @@ public sealed class DocumentTotalsCalculatorTests
         {
             ("allowance_charges", "Los descuentos globales no pueden superar el total con impuestos más los cargos globales."),
         }));
+    }
+
+    private static bool PrepaidAboveThePayableAmount(
+        CalculateDocumentTotalsRequest draft, ImpiFact.Application.Abstractions.Results.Result<DocumentTotalsCalculation> result)
+    {
+        var withoutPrepaid = DocumentTotalsCalculator.Calculate(draft with { PrepaidPayments = [] });
+        return withoutPrepaid.IsSuccess
+            && result.Error.Fields.Select(field => field.Field).SequenceEqual(["prepaid_payments"])
+            && draft.PrepaidPayments.Sum(payment => payment.PaidAmount!.Value) > withoutPrepaid.Value.LegalMonetaryTotals.PayableAmount;
     }
 
     private static DocumentTotalsCalculation Calculate(CalculateDocumentTotalsRequest draft)

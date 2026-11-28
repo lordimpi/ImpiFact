@@ -31,6 +31,7 @@ import {
   isSupportDocumentFamily,
   kindKey,
 } from '../models/document-status';
+import { isCashInvoice } from '../models/radian-events';
 import { DocumentActions, DocumentFileKind } from '../state/document-actions';
 import { pageVisibility, pollWhilePending } from '../state/document-polling';
 
@@ -86,6 +87,8 @@ export class DocumentDetailPage {
 
   protected readonly pending = computed(() => isPendingStatus(this.document()?.status));
   protected readonly accepted = computed(() => filesAvailable(this.document()?.status));
+  /** Paid «de contado»: the RADIAN events do not apply (DIAN rule LGC62). */
+  protected readonly cashInvoice = computed(() => isCashInvoice(this.document()?.payment_form_id));
   protected readonly canWrite = computed(() => this.session.hasScope(ISSUE_SCOPE));
   /** El XML firmado existe desde que el documento quedó en cola. */
   protected readonly signed = computed(() => {

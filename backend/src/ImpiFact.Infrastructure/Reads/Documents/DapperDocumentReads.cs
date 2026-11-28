@@ -41,7 +41,7 @@ internal sealed class DapperDocumentReads(IReadConnectionFactory connections, IS
         d.line_extension_amount as LineExtensionAmount, d.tax_exclusive_amount as TaxExclusiveAmount,
         d.tax_inclusive_amount as TaxInclusiveAmount, d.allowance_total_amount as AllowanceTotalAmount,
         d.charge_total_amount as ChargeTotalAmount, d.prepaid_amount as PrepaidAmount, d.payable_amount as PayableAmount,
-        d.email_status as EmailStatus
+        d.email_status as EmailStatus, {dialect.JsonText("d.extensions", "postal_zone_code")} as PostalZoneCode
         """;
 
     /// <summary>Columnas que solo trae el detalle.</summary>
@@ -383,7 +383,8 @@ internal sealed class DapperDocumentReads(IReadConnectionFactory connections, IS
                 customer.TypeOrganizationId,
                 customer.TypeRegimeId,
                 customer.TypeLiabilityId,
-                customer.MerchantRegistration),
+                customer.MerchantRegistration,
+                row.PostalZoneCode),
             new DocumentTotals(
                 row.LineExtensionAmount,
                 row.TaxExclusiveAmount,
@@ -464,6 +465,9 @@ internal sealed class DapperDocumentReads(IReadConnectionFactory connections, IS
         public decimal PayableAmount { get; init; }
 
         public short EmailStatus { get; init; }
+
+        /// <summary>Código postal del proveedor de un documento soporte o de su nota de ajuste, guardado en <c>extensions</c>.</summary>
+        public string? PostalZoneCode { get; init; }
 
         public string? UuidAlgorithm { get; init; }
 

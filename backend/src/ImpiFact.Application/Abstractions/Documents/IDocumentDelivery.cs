@@ -67,6 +67,21 @@ public interface IDocumentDelivery
     Task<IReadOnlyList<LiveDianSend>> LiveSendsAsync(Guid companyId, IReadOnlyCollection<Guid> documentIds, CancellationToken ct);
 
     /// <summary>
+    /// Whether another <c>SendDocumentToDian</c> message is sending the document right now: an attempt of the document has
+    /// no result saved yet (<c>finished_at</c> null) and another message of the document runs (<c>Processing</c>) with a
+    /// lock that has not expired at <paramref name="now"/>. A claim saves the document and its attempt in one transaction,
+    /// so a message that read the claimed version also sees that attempt (M1 residual: a message that started after
+    /// another one's claim, while that one waited for the DIAN, called SendBillSync again).
+    /// </summary>
+    /// <remarks>
+    /// A process that stopped in the middle of a call leaves an attempt without result, but the lock of its message expires:
+    /// that attempt is no longer in flight, and the next send counts it as a possible arrival
+    /// (<see cref="FirstPossibleArrivalAsync"/>).
+    /// </remarks>
+    /// <param name="messageId">The message asking, which is not counted.</param>
+    Task<bool> SendInFlightElsewhereAsync(Guid companyId, Guid documentId, Guid messageId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
     /// Makes a waiting <c>SendDocumentToDian</c> message due at <paramref name="now"/>; one already due, running or ended is
     /// left as it is.
     /// </summary>
