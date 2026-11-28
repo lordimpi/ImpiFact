@@ -12,6 +12,9 @@ public static class BatchReplies
 {
     public const string InProcessDescription = "Batch en proceso de validación.";
 
+    /// <summary>GetStatusZip of a company the DIAN has not authorized to send batches (observed in habilitación).</summary>
+    public const string NotAuthorizedDescription = "Empresa emisora con NIT 900000000 no se encuentra autorizada para enviar documentos por los lotes.";
+
     public static string SendBillAsync(string zipKey, params (string File, string Message)[] errors) =>
         UploadAnswer($"<b:ZipKey>{zipKey}</b:ZipKey>", errors);
 

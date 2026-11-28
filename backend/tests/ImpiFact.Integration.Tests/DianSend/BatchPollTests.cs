@@ -93,6 +93,39 @@ public sealed class BatchPollTests
         });
     }
 
+    [Test]
+    public async Task An_answer_that_the_company_may_not_send_batches_fails_the_documents_and_stops_asking()
+    {
+        await using var host = await DianSendHost.StartAsync();
+        var issuer = await host.CreateIssuerAsync();
+        var (batch, documents) = await SentBatchAsync(host, issuer);
+        host.Dian.Reply(BatchReplies.GetStatusZip(new BatchVerdict(null, null, false, "2") { Description = BatchReplies.NotAuthorizedDescription }));
+
+        await host.RunOutboxAsync();
+
+        var stored = await BatchAsync(host, batch.Id);
+        var notice = (await host.NotificationsAsync(issuer.CompanyId)).Single();
+        Assert.Multiple(async () =>
+        {
+            Assert.That((stored.Status, stored.DianStatusCode, stored.DianStatusDescription),
+                Is.EqualTo((DocumentBatchStatus.Completed, (string?)"2", (string?)BatchReplies.NotAuthorizedDescription)));
+            Assert.That(stored.CompletedAt, Is.EqualTo(host.Clock.UtcNow));
+            Assert.That(stored.ResponseFileKey, Is.Not.Null.And.Not.EqualTo("send-bill-async.xml"), "The GetStatusZip body is kept.");
+            foreach (var document in documents)
+            {
+                var failed = await host.DocumentAsync(document.Id);
+                Assert.That((failed.Status, failed.DianStatusCode, failed.DianStatusDescription),
+                    Is.EqualTo((DocumentStatus.Failed, (string?)"2", (string?)BatchReplies.NotAuthorizedDescription)), "Failed, never a DIAN verdict.");
+            }
+
+            Assert.That((await host.MessagesAsync(issuer.CompanyId, OutboxMessageTypes.PollDocumentBatchStatus)).Select(poll => poll.Status),
+                Is.EqualTo(new[] { OutboxStatus.Done }), "GetStatusZip is not asked again.");
+            Assert.That(notice.Type, Is.EqualTo(BatchNotificationTypes.Failed));
+            Assert.That(notice.Body, Does.Contain("Envíos por lote asíncrono"));
+            Assert.That(host.Logs.Entries, Has.Some.StartsWith("Warning").And.Contains($"Batch {batch.Id} was refused by the DIAN: the company is not authorized to send batches"));
+        });
+    }
+
     /// <summary>A batch SendBillAsync already took (its ZipKey kept) with two documents waiting in Sent and its first GetStatusZip queued.</summary>
     private static async Task<(DocumentBatch Batch, List<Document> Documents)> SentBatchAsync(DianSendHost host, TestIssuer issuer)
     {

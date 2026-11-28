@@ -30,6 +30,12 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
         "Un lote reúne hasta 50 documentos (facturas y notas, que pueden ir mezcladas, como permite el anexo técnico 1.9, " +
         "sección 6.8) que se envían a la DIAN en un solo ZIP con SendBillAsync.";
 
+    // DIAN, «Nuevo Diseño del Sistema de Facturación Electrónica», p. 6; the answer is recognized by BatchDelivery.IsBatchNotAuthorizedAnswer.
+    private const string Authorization =
+        " Enviar por lotes requiere que la empresa solicite en el portal de la DIAN la habilitación «Envíos por lote " +
+        "asíncrono»; sin ella, la DIAN responde que la empresa no se encuentra autorizada para enviar documentos por lotes y " +
+        "los documentos del lote quedan como fallidos (`Failed`) con ese mensaje.";
+
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var read = endpoints.MapGroup("/api/v1/documents/batches").WithTags(ApiTags.Batches).RequireAuthorization(ApiScopes.DocumentsRead);
@@ -58,7 +64,8 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
             .WithSummary("Crear un lote")
             .WithDescription(
                 BatchText + " Crea un lote abierto (`Open`): 201 con el lote. `name` es opcional (letras, números, `-` y `_`, " +
-                "hasta 50; único en la empresa: uno repetido responde 409 `batch.name_in_use`); sin él, ImpiFact le pone uno.");
+                "hasta 50; único en la empresa: uno repetido responde 409 `batch.name_in_use`); sin él, ImpiFact le pone uno." +
+                Authorization);
         DocumentIssueEndpoints.Issue(write.MapPost("/{id:guid}/documents/{type}", Add), OpenApiExamples.BatchDocuments)
             .WithOperationId("addDocumentToBatch")
             .WithSummary("Agregar un documento a un lote")
@@ -83,7 +90,8 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
                 "consumo del plan, como un documento enviado solo) o rechazado (con sus reglas y un aviso). Un lote se envía una " +
                 "sola vez: si ya se envió, 409 (`batch.not_open`); dos envíos al mismo tiempo dejan uno solo (el otro responde " +
                 "409). Un lote sin documentos responde 422. Revisa la empresa activa (403 `company.inactive`) y su certificado " +
-                "(422 `certificate.missing` o `certificate.expired`); el plan se revisó al agregar cada documento." + Isolation);
+                "(422 `certificate.missing` o `certificate.expired`); el plan se revisó al agregar cada documento." + Authorization +
+                Isolation);
     }
 
     private static async Task<IResult> List(
