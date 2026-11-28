@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace ImpiFact.Application.Features.Documents.Issue;
@@ -106,11 +107,55 @@ internal static partial class IssueMessages
         $"El campo {Attribute(field)} es obligatorio cuando idcurrency es {currency} y no {localCurrency}: indique la fecha de la tasa " +
         "de cambio (Y-m-d).";
 
+    /// <summary>
+    /// The resident seller of the support document and its adjustment note (CustomizationID 10): the DIAN needs the city
+    /// and department of its address (rules DSAJ09, DSAJ12, DSAJ14 and DSAJ15), which come from the municipality.
+    /// </summary>
+    public static string ResidentSellerMunicipality(string field) =>
+        $"El campo {Attribute(field)} es obligatorio cuando el vendedor reside en Colombia (type operation id distinto de 24): la " +
+        "DIAN exige la ciudad y el departamento de su dirección.";
+
     /// <summary>Regla <c>dian_dv</c> del PHP (<c>AppServiceProvider.php</c>).</summary>
     public const string InvalidDv = "Error, el digito de verificacion no es valido para este NIT.";
 
     /// <summary>Mensaje de la regla <c>ResolutionSetting</c> del PHP.</summary>
     public const string ResolutionNotConfigured = "La resolución no está configurada.";
+
+    /// <summary>
+    /// Second message of <c>type_document_id</c>, after <see cref="ResolutionNotConfigured"/> (which stays first and
+    /// unchanged for PHP clients): no active resolution of that type in the current environment, with the prefix the
+    /// request sent if any, and where to create it.
+    /// </summary>
+    public static string ResolutionMissing(int resolutionTypeId, string? prefix) =>
+        $"Falta la resolución de {ResolutionTypeName(resolutionTypeId)}" +
+        (string.IsNullOrEmpty(prefix) ? "" : $" con el prefijo {prefix}") +
+        " en el ambiente actual: créela en Empresa › Resoluciones.";
+
+    /// <summary>
+    /// Second message of <c>type_document_id</c> when the resolution exists but lacks what the document needs (its
+    /// validity, its number or the technical key), each part in <paramref name="missing"/>.
+    /// </summary>
+    public static string ResolutionIncomplete(int resolutionTypeId, IReadOnlyList<string> missing) =>
+        $"La resolución de {ResolutionTypeName(resolutionTypeId)} del ambiente actual no tiene {string.Join(" ni ", missing)}: " +
+        "complétela en Empresa › Resoluciones.";
+
+    /// <summary>The resolution type as the panel names it in Empresa › Resoluciones, with its DIAN id.</summary>
+    private static string ResolutionTypeName(int resolutionTypeId)
+    {
+        var name = resolutionTypeId switch
+        {
+            1 => "Factura de venta",
+            2 => "Factura de exportación",
+            3 => "Factura de contingencia",
+            4 => "Nota crédito",
+            5 => "Nota débito",
+            11 => "Documento soporte",
+            13 => "Nota de ajuste al documento soporte",
+            _ => null,
+        };
+        var id = resolutionTypeId.ToString(CultureInfo.InvariantCulture);
+        return name is null ? $"tipo {id}" : $"«{name}» (tipo {id})";
+    }
 
     /// <summary>Correo como lo acepta la regla <c>email</c> de Laravel, sin pretender validar todo el estándar.</summary>
     public static bool IsEmail(string value) => EmailPattern().IsMatch(value);

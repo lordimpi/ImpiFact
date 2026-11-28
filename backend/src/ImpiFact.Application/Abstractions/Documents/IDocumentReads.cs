@@ -96,6 +96,10 @@ public sealed record DocumentListFilter(
 }
 
 /// <summary>Adquiriente tal como quedó copiado en el documento al emitirlo.</summary>
+/// <param name="PostalZoneCode">
+/// Código postal del proveedor de un documento soporte o de su nota de ajuste (<c>documents.extensions</c>); nulo en los
+/// demás documentos.
+/// </param>
 public sealed record DocumentCustomer(
     int TypeDocumentIdentificationId,
     string IdentificationNumber,
@@ -108,7 +112,8 @@ public sealed record DocumentCustomer(
     int? TypeOrganizationId,
     int? TypeRegimeId,
     int? TypeLiabilityId,
-    string? MerchantRegistration);
+    string? MerchantRegistration,
+    string? PostalZoneCode = null);
 
 /// <summary>Totales monetarios de la cabecera (en el XML, <c>LegalMonetaryTotal</c>).</summary>
 public sealed record DocumentTotals(

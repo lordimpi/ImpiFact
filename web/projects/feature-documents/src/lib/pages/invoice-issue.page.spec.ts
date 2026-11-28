@@ -293,6 +293,216 @@ describe('InvoiceIssuePage', () => {
     });
   });
 
+  describe('health sector', () => {
+    async function readyToIssue() {
+      const rendered = await renderDocumentsRoute('/documentos/nuevo');
+      await chooseCustomer(rendered.http);
+      await addProduct(rendered.http);
+      (await waitFor(() => rendered.http.expectOne(isCalculate))).flush(CALCULATION);
+      await screen.findByTestId('payable');
+      return rendered;
+    }
+
+    function typeDate(label: RegExp, value: string): void {
+      const input = screen.getByRole('combobox', { name: label });
+      fireEvent.keyDown(input, { key: '1' });
+      fireEvent.input(input, { target: { value } });
+    }
+
+    /** Turns the section on and fills the period, the operation and the shared Collection. */
+    async function fillHealth(operation: string): Promise<void> {
+      // The health card is a deferred block: it appears once its chunk loads.
+      fireEvent.click(
+        await screen.findByRole('checkbox', { name: 'Es una factura del sector salud' }),
+      );
+      await screen.findByRole('combobox', { name: /^Inicio del periodo facturado/ });
+      typeDate(/^Inicio del periodo facturado/, '01/11/2026');
+      typeDate(/^Fin del periodo facturado/, '14/11/2026');
+      await choose(/^Tipo de operación del sector salud/, operation);
+    }
+
+    async function fillCollection(): Promise<void> {
+      fireEvent.input(await screen.findByLabelText(/^Código del prestador/), {
+        target: { value: '1100100001' },
+      });
+      await choose(/^Modalidad de pago/, 'Pago por evento');
+      await choose(
+        /^Cobertura o plan de beneficios/,
+        'Plan de beneficios en salud financiado con UPC, régimen contributivo',
+      );
+      fireEvent.input(screen.getByLabelText(/^Número del contrato/), {
+        target: { value: 'CUCON-0001' },
+      });
+    }
+
+    const submitButton = () =>
+      screen.getByRole('button', { name: 'Emitir factura' }) as HTMLButtonElement;
+
+    it(
+      'shows its fields only when turned on and sends health_fields with the shared data',
+      async () => {
+        const { http } = await readyToIssue();
+        expect(screen.queryByText(/Inicio del periodo facturado/)).toBeNull();
+
+        await fillHealth('SS-CUFE: aporte del usuario soportado con factura electrónica');
+        expect(submitButton().disabled).toBe(true);
+        await fillCollection();
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar usuario' }));
+        const patient = await screen.findByRole('group', { name: 'Usuario 1' });
+        fireEvent.input(within(patient).getByLabelText(/Número de documento/), {
+          target: { value: '1010' },
+        });
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices'));
+        expect(issue.request.body.health_fields).toEqual({
+          invoice_period_start_date: '2026-11-01',
+          invoice_period_end_date: '2026-11-14',
+          health_type_operation_id: 1,
+          users_info: [
+            {
+              provider_code: '1100100001',
+              health_contracting_payment_method_id: 4,
+              health_coverage_id: 16,
+              contract_number: 'CUCON-0001',
+              identification_number: '1010',
+            },
+          ],
+        });
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'hides the provider and the users for SS-Recaudo and sends only the period and the operation',
+      async () => {
+        const { http } = await readyToIssue();
+        await fillHealth('SS-Recaudo: cobro al usuario del copago o la cuota moderadora');
+
+        expect(
+          await screen.findByText(
+            'Esta operación no lleva los datos del prestador ni de los usuarios.',
+          ),
+        ).toBeTruthy();
+        expect(screen.queryByLabelText(/^Código del prestador/)).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Agregar usuario' })).toBeNull();
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices'));
+        expect(issue.request.body.health_fields).toEqual({
+          invoice_period_start_date: '2026-11-01',
+          invoice_period_end_date: '2026-11-14',
+          health_type_operation_id: 5,
+        });
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'takes the copay off the payable amount it shows and sends it as a prepaid payment (FAU14)',
+      async () => {
+        const { http } = await readyToIssue();
+        await fillHealth('SS-CUFE: aporte del usuario soportado con factura electrónica');
+        await fillCollection();
+
+        await choose(/^Concepto del aporte/, 'Copago');
+        fireEvent.input(await screen.findByLabelText(/^Valor recibido/), {
+          target: { value: '1785000.01' },
+        });
+        typeDate(/^Fecha en que se recibió/, '14/11/2026');
+        expect(
+          await screen.findByText(
+            'El aporte del usuario no puede superar el valor a pagar de la factura.',
+          ),
+        ).toBeTruthy();
+        expect(submitButton().disabled).toBe(true);
+
+        fireEvent.input(screen.getByLabelText(/^Valor recibido/), { target: { value: '3300' } });
+        await waitFor(() =>
+          expect(screen.getByTestId('payable').textContent).toMatch(/1\.781\.700,00/),
+        );
+        expect(screen.getByText('Anticipos')).toBeTruthy();
+        // The calculation the server makes does not change: the panel never asks it twice for the copay.
+        http.expectNone(isCalculate);
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices'));
+        expect(issue.request.body.prepaid_payment).toEqual({
+          idpayment: '1',
+          paidamount: '3300.00',
+          receiveddate: '2026-11-14',
+          prepaid_payment_type_id: 1,
+        });
+        expect(issue.request.body.legal_monetary_totals).toEqual({
+          ...CALCULATION.legal_monetary_totals,
+          pre_paid_amount: '3300.00',
+          payable_amount: '1781700.00',
+        });
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'explains a missing required field after the person leaves it',
+      async () => {
+        await readyToIssue();
+        await fillHealth(
+          'SS-CUDE: aporte del usuario soportado con documento equivalente electrónico',
+        );
+
+        const provider = await screen.findByLabelText(/^Código del prestador/);
+        fireEvent.blur(provider);
+
+        expect(await screen.findByText('Escriba el código del prestador.')).toBeTruthy();
+        expect(provider.getAttribute('aria-invalid')).toBe('true');
+        expect(submitButton().disabled).toBe(true);
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'shows a 422 on a health field next to that field',
+      async () => {
+        const { http } = await readyToIssue();
+        await fillHealth('SS-CUFE: aporte del usuario soportado con factura electrónica');
+        await fillCollection();
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+
+        fireEvent.click(submitButton());
+        (await waitFor(() => http.expectOne('/api/v1/documents/invoices'))).flush(
+          {
+            code: 'validation.failed',
+            message: 'La solicitud tiene errores de validación.',
+            errors: {
+              'health_fields.users_info.0.provider_code': ['El código del prestador no existe.'],
+              'invoice_lines.0.code': ['El código de la línea es inválido.'],
+            },
+          },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
+
+        const provider = screen.getByLabelText(/^Código del prestador/);
+        const field = provider.closest('.ui-field') as HTMLElement;
+        expect(await within(field).findByText('El código del prestador no existe.')).toBeTruthy();
+        expect(provider.getAttribute('aria-invalid')).toBe('true');
+        // What has no field of its own stays in the general notice, without repeating the placed one.
+        const notice = screen.getByRole('alert');
+        expect(within(notice).getByText('El código de la línea es inválido.')).toBeTruthy();
+        expect(within(notice).queryByText('El código del prestador no existe.')).toBeNull();
+
+        // Fixing the field clears the server error.
+        fireEvent.input(provider, { target: { value: '1100100002' } });
+        await waitFor(() =>
+          expect(within(field).queryByText('El código del prestador no existe.')).toBeNull(),
+        );
+      },
+      LONG_FLOW_MS,
+    );
+  });
+
   it('is not reachable without the documents:write scope', async () => {
     const { router } = await renderDocumentsRoute('/documentos/nuevo', {
       scopes: ['documents:read'],

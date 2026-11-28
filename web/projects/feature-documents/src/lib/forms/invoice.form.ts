@@ -16,6 +16,12 @@ import {
   IssueInvoice$Params,
   ProductResponse,
 } from '@impifact/api';
+import {
+  HealthModel,
+  buildContributionPayment,
+  buildHealthFields,
+  contributionTotals,
+} from './health.form';
 
 /*
  * Formulario de emisión de factura con Signal Forms (`@angular/forms/signals`). Aquí no se calcula ningún valor
@@ -276,12 +282,14 @@ export function paymentEntry(model: PaymentModel): Record<string, number | strin
 
 /**
  * Cuerpo de `issueInvoice`: los datos del formulario y del cliente con los totales, impuestos y valores de línea
- * que calculó el servidor (`calculation`, la respuesta a `buildCalculationRequest(model)`).
+ * que calculó el servidor (`calculation`, la respuesta a `buildCalculationRequest(model)`). Con la sección del sector
+ * salud activa (`health`), agrega `health_fields`.
  */
 export function buildInvoiceBody(
   model: InvoiceModel,
   customer: CustomerResponse,
   calculation: DocumentTotalsCalculation,
+  health?: HealthModel,
 ): IssueBody {
   const buyer = buyerOf(customer);
 
@@ -295,6 +303,18 @@ export function buildInvoiceBody(
   };
   if (model.notes.trim()) {
     body.notes = model.notes.trim();
+  }
+  const healthFields = health && buildHealthFields(health);
+  if (health && healthFields) {
+    body.health_fields = healthFields;
+    // The user's contribution (copago…) is a prepaid payment that lowers the payable amount (DIAN rule FAU14). The
+    // page does not issue while it exceeds the payable amount (`contributionTotals` is `null` then).
+    const prepaid = buildContributionPayment(health);
+    const totals = contributionTotals(calculation.legal_monetary_totals, health);
+    if (prepaid && totals) {
+      body.prepaid_payment = prepaid;
+      body.legal_monetary_totals = totals;
+    }
   }
   return { ...body, ...emailRequest(model.sendEmail, customer) };
 }

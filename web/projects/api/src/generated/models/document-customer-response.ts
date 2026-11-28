@@ -10,6 +10,7 @@ export interface DocumentCustomerResponse {
   municipality_id?: (number | string | null);
   name?: string;
   phone?: (string | null);
+  postal_zone_code?: (string | null);
   type_document_identification_id?: (number | string);
   type_liability_id?: (number | string | null);
   type_organization_id?: (number | string | null);

@@ -63,6 +63,36 @@ async function fillSeller(): Promise<void> {
   type(/^Código postal/, '630001');
 }
 
+const DEPARTMENTS = [
+  { id: 4, code: '11', name: 'Bogotá', country_id: 46 },
+  { id: 12, code: '19', name: 'Cauca', country_id: 46 },
+];
+const POPAYAN = { id: 750, code: '19001', name: 'Popayán', department_id: 12 };
+
+const isMunicipalities = (r: { url: string }) => r.url === '/api/v1/catalogs/municipalities';
+
+/** Answers every pending municipality search with Popayán (once at least one arrived). */
+function answerMunicipalities(http: Http) {
+  return waitFor(() => {
+    const pending = http.match(isMunicipalities);
+    expect(pending.length).toBeGreaterThan(0);
+    for (const request of pending) {
+      request.flush({ name: 'municipalities', version: 'v1', next_cursor: null, items: [POPAYAN] });
+    }
+  });
+}
+
+/** Chooses Cauca and then Popayán in the resident seller's department and city comboboxes. */
+async function pickResidentCity(http: Http): Promise<void> {
+  fireEvent.click(screen.getByRole('combobox', { name: /^Departamento/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Cauca' }));
+  await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
+  await answerMunicipalities(http);
+  fireEvent.click(screen.getByRole('combobox', { name: /^Ciudad/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Popayán' }));
+  await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
+}
+
 async function fillLine(): Promise<void> {
   const line = await screen.findByRole('group', { name: 'Línea 1' });
   type(/Código/, 'SERV01', line);
@@ -99,7 +129,13 @@ describe('SupportDocumentIssuePage', () => {
       await answerIdentificationTypes(http);
       expect(screen.getByRole('heading', { name: 'Proveedor (sujeto no obligado)' })).toBeTruthy();
 
-      // Only the identification types the API accepts for a seller (4, 5, 6, 7, 8, 9 and 11).
+      // Only the identification types the API accepts for a seller (4, 5, 6, 7, 8, 9 and 11): no Cédula de
+      // ciudadanía, so the field says that a Colombian person goes as NIT with the cédula number.
+      expect(
+        screen.getByText(
+          'La DIAN no acepta cédula de ciudadanía en el documento soporte: si el proveedor es una persona natural colombiana, elija NIT y escriba su número de cédula.',
+        ),
+      ).toBeTruthy();
       fireEvent.click(screen.getByRole('combobox', { name: /^Tipo de identificación/ }));
       const options = (await screen.findAllByRole('option')).map((o) => o.textContent?.trim());
       expect(options).toEqual(['Cédula de extranjería', 'NIT', 'Pasaporte']);
@@ -107,7 +143,9 @@ describe('SupportDocumentIssuePage', () => {
         key: 'Escape',
       });
 
+      await answerCatalog(http, 'departments', DEPARTMENTS);
       await fillSeller();
+      await pickResidentCity(http);
       await fillLine();
       expect(
         screen.getByText('Se enviará a proveedor@example.com, con el PDF y el XML.'),
@@ -146,6 +184,7 @@ describe('SupportDocumentIssuePage', () => {
         email: 'proveedor@example.com',
         merchant_registration: '0000-00',
         postal_zone_code: '630001',
+        municipality_id: 750,
       });
       expect(body.payment_form).toEqual([{ payment_form_id: 1, payment_method_id: 10 }]);
       // The email goes to the seller once the DIAN accepts the document (box checked by default).
@@ -184,6 +223,9 @@ describe('SupportDocumentIssuePage', () => {
       expect(screen.queryByRole('combobox', { name: /^País/ })).toBeNull();
 
       await choose(/^Operación/, 'No residente');
+      // The department and city of a resident give way to the written ones of a seller abroad.
+      expect(screen.queryByRole('combobox', { name: /^Departamento/ })).toBeNull();
+      expect(screen.queryByRole('combobox', { name: /^Ciudad/ })).toBeNull();
       await answerCatalog(http, 'countries', [
         { id: 46, code: 'CO', name: 'Colombia' },
         { id: 249, code: 'US', name: 'Estados Unidos' },
@@ -206,6 +248,7 @@ describe('SupportDocumentIssuePage', () => {
           municipality_name: 'Miami',
         }),
       );
+      expect(issue.request.body.seller.municipality_id).toBeUndefined();
     },
     LONG_FLOW_MS,
   );
@@ -216,6 +259,7 @@ describe('SupportDocumentIssuePage', () => {
       const { http } = await renderDocumentsRoute('/documentos/documento-soporte');
       await screen.findByRole('heading', { level: 1, name: 'Emitir documento soporte' });
       await answerIdentificationTypes(http);
+      await answerCatalog(http, 'departments', DEPARTMENTS);
       await fillLine();
       (await waitFor(() => http.expectOne(isCalculate))).flush(CALCULATION);
       await screen.findByTestId('payable');
@@ -228,6 +272,7 @@ describe('SupportDocumentIssuePage', () => {
       expect(screen.getByText(/Para emitir complete los datos del proveedor/)).toBeTruthy();
 
       await fillSeller();
+      await pickResidentCity(http);
       type(/^Código postal/, '63-0001');
       fireEvent.blur(screen.getByLabelText(/^Código postal/));
       expect(await screen.findByText('El código postal solo lleva dígitos.')).toBeTruthy();
@@ -247,6 +292,106 @@ describe('SupportDocumentIssuePage', () => {
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('La empresa no tiene software de documento soporte.');
       expect(alert.textContent).toContain('Configure el software de documento soporte.');
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    'links to the company resolutions when the API says the support document resolution is missing',
+    async () => {
+      const { http } = await renderDocumentsRoute('/documentos/documento-soporte');
+      await screen.findByRole('heading', { level: 1, name: 'Emitir documento soporte' });
+      await answerIdentificationTypes(http);
+      await answerCatalog(http, 'departments', DEPARTMENTS);
+      await fillSeller();
+      await pickResidentCity(http);
+      await fillLine();
+      (await waitFor(() => http.expectOne(isCalculate))).flush(CALCULATION);
+      await screen.findByTestId('payable');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Emitir documento soporte' }));
+      (await waitFor(() => http.expectOne(ISSUE_URL))).flush(
+        {
+          status: 422,
+          code: 'validation.failed',
+          message: 'La solicitud tiene datos inválidos.',
+          errors: {
+            type_document_id: [
+              'La resolución no está configurada.',
+              'Falta la resolución de «Documento soporte» (tipo 11) en el ambiente actual: créela en Empresa › Resoluciones.',
+            ],
+          },
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('(tipo 11) en el ambiente actual');
+      const link = within(alert).getByRole('link', { name: 'Ir a Empresa › Resoluciones' });
+      expect(link.getAttribute('href')).toBe('/empresas/company-1/resoluciones');
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    'asks the department and city of a resident seller, the city only after the department',
+    async () => {
+      const { http } = await renderDocumentsRoute('/documentos/documento-soporte');
+      await screen.findByRole('heading', { level: 1, name: 'Emitir documento soporte' });
+      await answerIdentificationTypes(http);
+      await answerCatalog(http, 'departments', DEPARTMENTS);
+
+      const city = screen.getByRole('combobox', { name: /^Ciudad/ });
+      expect(city.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getByText('Seleccione primero el departamento.')).toBeTruthy();
+      http.expectNone(isMunicipalities);
+
+      fireEvent.click(screen.getByRole('combobox', { name: /^Departamento/ }));
+      fireEvent.click(await screen.findByRole('option', { name: 'Cauca' }));
+      const search = await waitFor(() => http.expectOne(isMunicipalities));
+      expect(search.request.params.get('department_id')).toBe('12');
+      search.flush({ name: 'municipalities', version: 'v1', next_cursor: null, items: [POPAYAN] });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: /^Ciudad/ }).getAttribute('aria-disabled'),
+        ).toBe('false'),
+      );
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    'computes the check digit of a NIT, lets the person change it and flags a wrong one',
+    async () => {
+      const { http } = await renderDocumentsRoute('/documentos/documento-soporte');
+      await screen.findByRole('heading', { level: 1, name: 'Emitir documento soporte' });
+      await answerIdentificationTypes(http);
+      const dv = () => screen.getByLabelText(/^Dígito de verificación/) as HTMLInputElement;
+
+      // Another identification type: the check digit stays optional and empty.
+      await choose(/^Tipo de identificación/, 'Cédula de extranjería');
+      type(/^Número de identificación/, '1020304050');
+      expect(dv().value).toBe('');
+      expect(screen.getByText('Opcional. Si lo escribe, el Api lo revisa.')).toBeTruthy();
+
+      await choose(/^Tipo de identificación/, 'NIT');
+      await waitFor(() => expect(dv().value).toBe('8'));
+      expect(
+        screen.getByText(
+          'Se calcula a partir del NIT. Revíselo contra el RUT del proveedor; la DIAN rechaza el documento si no corresponde.',
+        ),
+      ).toBeTruthy();
+
+      type(/^Dígito de verificación/, '1');
+      fireEvent.blur(dv());
+      expect(
+        await screen.findByText('El dígito de verificación no corresponde a este NIT.'),
+      ).toBeTruthy();
+      expect(dv().value).toBe('1');
+
+      type(/^Número de identificación/, '800000003');
+      await waitFor(() => expect(dv().value).toBe('4'));
+      expect(screen.queryByText('El dígito de verificación no corresponde a este NIT.')).toBeNull();
     },
     LONG_FLOW_MS,
   );

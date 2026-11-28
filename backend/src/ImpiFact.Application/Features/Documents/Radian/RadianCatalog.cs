@@ -140,6 +140,15 @@ public static class RadianErrors
         $"prestación del servicio): no antes del {firstDay:yyyy-MM-dd}, sin contar los festivos, que valida la DIAN.",
         ErrorType.Validation);
 
+    /// <summary>
+    /// DIAN rule LGC62 («La factura referenciada no es de tipo crédito»): the buyer's events only apply to an invoice on
+    /// credit (cac:PaymentMeans/cbc:ID 2).
+    /// </summary>
+    public static readonly Error NotACreditInvoice = new(
+        "radian.not_a_credit_invoice",
+        "Los eventos RADIAN solo aplican a facturas a crédito. Esta factura es de contado, así que la DIAN los rechazaría (regla LGC62).",
+        ErrorType.Validation);
+
     /// <summary>Only accepted invoices of the company can be referenced by a 034.</summary>
     public static readonly Error OwnInvoiceNotAccepted = new(
         "radian.invoice_not_accepted",

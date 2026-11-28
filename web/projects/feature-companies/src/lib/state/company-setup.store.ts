@@ -70,6 +70,8 @@ interface CompanySetupState {
   testSetId: string;
   /** Última factura de prueba enviada desde el asistente, con su estado en la DIAN. */
   testDocument: DocumentDetailResponse | null;
+  /** Último documento soporte de prueba enviado desde el asistente, con su estado en la DIAN. */
+  supportTestDocument: DocumentDetailResponse | null;
 }
 
 const EMPTY: Omit<CompanySetupState, 'company'> = {
@@ -87,6 +89,7 @@ const EMPTY: Omit<CompanySetupState, 'company'> = {
   certificatesStatus: 'idle',
   testSetId: '',
   testDocument: null,
+  supportTestDocument: null,
 };
 
 /** Campos del estado que guardan el estado de una lectura. */
@@ -142,6 +145,8 @@ export const CompanySetupStore = signalStore(
     effectiveTestSetId: computed(
       () => store.testSetId().trim() || store.invoiceSoftware()?.test_set_id?.trim() || '',
     ),
+    /** Set de pruebas del documento soporte: el guardado con su software (no se escribe en el asistente). */
+    supportTestSetId: computed(() => store.supportSoftware()?.test_set_id?.trim() || ''),
   })),
   withMethods((store, api = inject(Api), directory = inject(MyCompaniesStore)) => {
     const current = () => {
@@ -383,6 +388,10 @@ export const CompanySetupStore = signalStore(
 
       setTestDocument(testDocument: DocumentDetailResponse | null): void {
         patchState(store, { testDocument });
+      },
+
+      setSupportTestDocument(supportTestDocument: DocumentDetailResponse | null): void {
+        patchState(store, { supportTestDocument });
       },
     };
   }),

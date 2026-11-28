@@ -30,11 +30,13 @@ namespace ImpiFact.Application.Features.Documents.Calculate;
 /// <item>Valor bruto = suma del valor de las líneas (AU02); base gravable = suma del valor de las líneas con algún
 /// impuesto; total con impuestos = valor bruto + impuestos (AU06).</item>
 /// <item>Descuentos y cargos globales sobre el valor bruto; no cambian los impuestos (AU08, AU10). Anticipos sumados
-/// (AU12). Valor a pagar = total con impuestos − descuentos + cargos, sin restar los anticipos (AU14).</item>
+/// (AU12). Valor a pagar = total con impuestos − descuentos + cargos − anticipos, como lo espera la DIAN (AU14); si los
+/// anticipos superan el resto, el valor quedaría negativo y se rechaza.</item>
 /// </list>
 /// <para>
 /// Recibe una solicitud ya validada por <see cref="CalculateDocumentTotalsValidator"/>. Solo rechaza lo que da negativo
-/// (regla VLR01): una línea con más descuentos que valor o un documento con más descuentos globales que total.
+/// (regla VLR01): una línea con más descuentos que valor, un documento con más descuentos globales que total o con más
+/// anticipos que valor a pagar.
 /// </para>
 /// </remarks>
 internal static class DocumentTotalsCalculator
@@ -74,6 +76,13 @@ internal static class DocumentTotalsCalculator
                 "Los descuentos globales no pueden superar el total con impuestos más los cargos globales.")]);
         }
 
+        var prepaid = (request.PrepaidPayments ?? []).Sum(payment => Money(payment.PaidAmount!.Value));
+        if (prepaid > payable)
+        {
+            return Error.Validation([new FieldError("prepaid_payments",
+                "Los anticipos no pueden superar el total con impuestos menos los descuentos más los cargos globales.")]);
+        }
+
         return new DocumentTotalsCalculation
         {
             Lines = lines,
@@ -86,8 +95,8 @@ internal static class DocumentTotalsCalculator
                 TaxInclusiveAmount = Money(taxInclusive),
                 AllowanceTotalAmount = Money(allowanceTotal),
                 ChargeTotalAmount = Money(chargeTotal),
-                PrepaidAmount = Money((request.PrepaidPayments ?? []).Sum(payment => Money(payment.PaidAmount!.Value))),
-                PayableAmount = Money(payable),
+                PrepaidAmount = Money(prepaid),
+                PayableAmount = Money(payable - prepaid),
             },
         };
     }

@@ -193,7 +193,9 @@ test('the software screen never shows the PIN and keeps it when left empty', asy
   await expect(page.getByRole('textbox', { name: 'PIN del software' })).toHaveValue('');
   expect(await seriousViolations(page)).toEqual([]);
 
-  await page.getByRole('textbox', { name: /Identificador del set de pruebas/ }).fill('set-new');
+  await page
+    .getByRole('textbox', { name: 'Identificador del set de pruebas (TestSetId)' })
+    .fill('set-new');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
   await expect(page.getByText('Los cambios se guardaron.')).toBeVisible();

@@ -137,6 +137,9 @@ internal abstract class RadianEventHandlerBase(RadianPorts ports, IDocumentReads
     /// <summary>Invoice types an own 034 may reference: national, export, contingency and type 04.</summary>
     private static readonly int[] InvoiceTypes = [1, 2, 3, 12];
 
+    /// <summary>cac:PaymentMeans/cbc:ID of an invoice paid «de contado».</summary>
+    private const int CashPaymentForm = 1;
+
     private const string DianName = "Unidad Administrativa Especial Dirección de Impuestos y Aduanas Nacionales";
 
     protected RadianPorts Ports => ports;
@@ -146,6 +149,12 @@ internal abstract class RadianEventHandlerBase(RadianPorts ports, IDocumentReads
     protected async Task<Result<RadianEventResponse>> SendOnReceivedAsync(
         ReceivedDocument document, EventRequest request, IssuerContext? knownIssuer, CancellationToken ct)
     {
+        // LGC62: the DIAN rejects any event of the buyer on an invoice that is not on credit; it is refused before sending.
+        if (await ReceivedXml.PaymentFormAsync(ports.Store, CompanyId, document, ct) == CashPaymentForm)
+        {
+            return RadianErrors.NotACreditInvoice;
+        }
+
         var issuer = knownIssuer;
         if (issuer is null)
         {

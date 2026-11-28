@@ -67,6 +67,11 @@
             [title]="'documents.radian.actions.title' | transloco"
             [subtitle]="'documents.radian.actions.help' | transloco"
           >
+            @if (cashInvoice()) {
+              <p class="radian-actions__notice" role="note">
+                {{ 'documents.radian.cashInvoice' | transloco }}
+              </p>
+            }
             <ul class="radian-actions">
               @for (action of eventActions(); track action.code) {
                 <li class="radian-actions__item">
@@ -74,10 +79,10 @@
                     block
                     [variant]="action.code === suggested() ? 'primary' : 'secondary'"
                     [label]="'documents.radian.actions.' + action.code | transloco"
-                    [disabled]="!!action.block || busy()"
+                    [disabled]="cashInvoice() || !!action.block || busy()"
                     (pressed)="openEvent(action.code)"
                   />
-                  @if (action.block; as block) {
+                  @if (!cashInvoice() && action.block; as block) {
                     <p class="radian-actions__why">{{ blockText(block) }}</p>
                   }
                 </li>

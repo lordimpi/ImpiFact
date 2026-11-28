@@ -23,6 +23,9 @@ public sealed class SetSoftwareValidator : AbstractValidator<SetSoftwareCommand>
         RuleFor(command => command.TestSetId)
             .MaximumLength(64).WithMessage(PhpMessages.MaxLength("test_set_id", 64))
             .OverridePropertyName("test_set_id");
+        RuleFor(command => command.TestSetIdSupportDocument)
+            .MaximumLength(64).WithMessage(PhpMessages.MaxLength("test_set_id_support_document", 64))
+            .OverridePropertyName("test_set_id_support_document");
     }
 
     private static void Check(ValidationContext<SetSoftwareCommand> context, SoftwareEntry entry)

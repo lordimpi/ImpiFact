@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FieldState, FormField } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -15,8 +16,12 @@ import {
   CatalogsStore,
   HasUnsavedChanges,
   IDEMPOTENCY_KEY,
+  SessionStore,
   ToastStore,
   catalogOptions,
+  isNitType,
+  municipalityPicker,
+  nitCheckDigit,
 } from '@impifact/core';
 import {
   ButtonComponent,
@@ -24,6 +29,8 @@ import {
   CheckboxComponent,
   CardActionsDirective,
   CardComponent,
+  ComboboxComponent,
+  ComboboxLabels,
   DatePickerComponent,
   FieldComponent,
   InputDirective,
@@ -54,9 +61,17 @@ import {
   emptySupportDocument,
   emptySupportLine,
 } from '../forms/support-document.form';
+import { IssueFailure, issueFailure } from '../state/issue-failure';
 import { serverTotals } from '../state/server-totals';
 
 type SellerField = keyof SellerModel;
+
+/** Texto de los errores propios de una regla, sea cual sea el campo (`supportDocument.errors.*`). */
+const KIND_ERRORS: Record<string, string> = {
+  checkDigit: 'dvMismatch',
+  nitDigits: 'nitDigits',
+  colombianPostalCode: 'postalColombia',
+};
 
 /** Texto del error de formato de cada campo del proveedor (`supportDocument.errors.*`). */
 const FORMAT_ERRORS: Partial<Record<SellerField, string>> = {
@@ -84,6 +99,7 @@ const FORMAT_ERRORS: Partial<Record<SellerField, string>> = {
     CheckboxComponent,
     CardComponent,
     CardActionsDirective,
+    ComboboxComponent,
     DatePickerComponent,
     FieldComponent,
     InputDirective,
@@ -104,6 +120,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
   private readonly toasts = inject(ToastStore);
   private readonly transloco = inject(TranslocoService);
   private readonly catalogs = inject(CatalogsStore);
+  private readonly session = inject(SessionStore);
 
   /** Una llave por formulario abierto: un reintento del mismo envío devuelve el mismo documento. */
   private readonly idempotencyKey = crypto.randomUUID();
@@ -114,7 +131,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
   });
   protected readonly supportForm = createSupportDocumentForm(this.model);
   protected readonly submitting = signal(false);
-  protected readonly issueError = signal<{ message: string; details: string[] } | null>(null);
+  protected readonly issueError = signal<IssueFailure | null>(null);
   private issued = false;
 
   /** Correo del proveedor, para explicar a dónde irá el documento (vacío si no tiene). */
@@ -154,6 +171,39 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
     catalogOptions('countries', this.catalogs.entries()['countries']?.items ?? []),
   );
 
+  /** Departamento y municipio del proveedor residente, como en el formulario de la empresa. */
+  protected readonly location = municipalityPicker({
+    current: () => this.model().seller.municipalityId,
+    otherName: (id) => this.text('supportDocument.otherMunicipality', { id: String(id) }),
+    clear: () =>
+      this.model.update((current) => ({
+        ...current,
+        seller: { ...current.seller, municipalityId: '' },
+      })),
+  });
+  protected readonly municipalities = this.location.municipalities;
+  protected readonly departmentLabels: ComboboxLabels = {
+    placeholder: this.text('supportDocument.departmentPlaceholder'),
+    loading: this.text('supportDocument.catalogLoading'),
+    error: this.text('supportDocument.catalogError'),
+    empty: this.text('supportDocument.departmentNone'),
+    retry: this.text('supportDocument.catalogRetry'),
+  };
+  protected readonly municipalityLabels: ComboboxLabels = {
+    placeholder: this.text('supportDocument.municipalityPlaceholder'),
+    idle: this.text('supportDocument.municipalityIdle'),
+    loading: this.text('supportDocument.catalogLoading'),
+    error: this.text('supportDocument.catalogError'),
+    empty: this.text('supportDocument.municipalityNone'),
+    retry: this.text('supportDocument.catalogRetry'),
+  };
+
+  /** El NIT del proveedor (sin espacios a los lados) mientras su tipo es NIT; `null` con otro tipo. */
+  protected readonly sellerNit = computed(() => {
+    const seller = this.model().seller;
+    return isNitType(seller.identificationTypeId) ? seller.identificationNumber.trim() : null;
+  });
+
   /** Totales e impuestos del servidor para las líneas de este momento. */
   protected readonly totals = serverTotals(
     computed(() => buildLinesCalculation(this.supportForm().value().lines)),
@@ -166,6 +216,17 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
 
   constructor() {
     void this.catalogs.load('identification-types');
+    // With NIT the check digit follows the number (modulo 11); it stays editable until the number changes again.
+    effect(() => {
+      const nit = this.sellerNit();
+      if (nit === null) return;
+      const dv = nitCheckDigit(nit) ?? '';
+      untracked(() => {
+        if (this.model().seller.dv !== dv) {
+          this.model.update((current) => ({ ...current, seller: { ...current.seller, dv } }));
+        }
+      });
+    });
     // The country list is only needed for a seller outside Colombia.
     effect(() => {
       if (this.nonResident()) void this.catalogs.load('countries');
@@ -233,10 +294,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
     } catch (error) {
       // Los errores sin detalle por campo ya los avisa core; los de validación se muestran aquí.
       if (error instanceof AppError && error.hasFieldErrors) {
-        this.issueError.set({
-          message: error.message,
-          details: Object.values(error.fieldErrors).flat(),
-        });
+        this.issueError.set(issueFailure(error, this.session));
       }
     } finally {
       this.submitting.set(false);
@@ -251,6 +309,7 @@ export class SupportDocumentIssuePage implements HasUnsavedChanges {
     const kind = errors[0]?.kind;
     if (kind === 'required') return this.text('supportDocument.errors.required');
     if (kind === 'maxLength') return this.text('supportDocument.errors.tooLong');
+    if (kind && KIND_ERRORS[kind]) return this.text(`supportDocument.errors.${KIND_ERRORS[kind]}`);
     return this.text(`supportDocument.errors.${formatKey ?? 'required'}`);
   }
 

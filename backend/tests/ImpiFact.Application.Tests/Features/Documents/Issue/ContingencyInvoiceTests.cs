@@ -360,6 +360,9 @@ public sealed class ContingencyInvoiceTests
         public Task<IReadOnlyList<LiveDianSend>> LiveSendsAsync(Guid companyId, IReadOnlyCollection<Guid> documentIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<LiveDianSend>>(Live.Where(send => documentIds.Contains(send.DocumentId)).ToList());
 
+        public Task<bool> SendInFlightElsewhereAsync(
+            Guid companyId, Guid documentId, Guid messageId, DateTimeOffset now, CancellationToken ct) => throw new NotSupportedException();
+
         public Task ExpediteSendAsync(Guid messageId, DateTimeOffset now, CancellationToken ct)
         {
             Expedited.Add((messageId, now));

@@ -98,6 +98,40 @@
                     }
                   }
                 }
+                @case ('supportDocument') {
+                  @if (supportTestOffered()) {
+                    <div class="companies-actions companies-actions--start">
+                      @if (step.status === 'done') {
+                        <ui-badge tone="success">{{
+                          'companies.wizard.steps.supportDocument.setAccepted' | transloco
+                        }}</ui-badge>
+                      } @else {
+                        <ui-button
+                          [label]="'companies.wizard.steps.supportDocument.send' | transloco"
+                          [disabled]="!canSendSupportTest()"
+                          [loading]="supportSending()"
+                          (pressed)="sendTestSupportDocument()"
+                        />
+                      }
+                    </div>
+                    <div role="status" aria-live="polite">
+                      @if (supportSending() && !supportTestDocument()) {
+                        <p>{{ 'companies.wizard.steps.supportDocument.sending' | transloco }}</p>
+                      }
+                      @if (supportTestDocument(); as test) {
+                        <p>{{ test.result }}</p>
+                        @if (test.dian) {
+                          <p>{{ test.dian }}</p>
+                        }
+                      }
+                    </div>
+                    @if (supportTestError(); as message) {
+                      <p class="companies-message companies-message--error" role="alert">
+                        {{ message }}
+                      </p>
+                    }
+                  }
+                }
                 @case ('production') {
                   @if (step.status !== 'locked') {
                     <ul class="wizard-kinds">

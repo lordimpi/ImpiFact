@@ -1,5 +1,5 @@
 import { WritableSignal, signal } from '@angular/core';
-import { FieldTree, applyEach, form, pattern, required } from '@angular/forms/signals';
+import { FieldTree, applyEach, form, pattern, required, validate } from '@angular/forms/signals';
 import {
   DocumentDetailResponse,
   DocumentTotalsCalculation,
@@ -17,6 +17,7 @@ import {
   taxEntry,
   emailRequest,
 } from './invoice.form';
+import { POSTAL_CODE, colombianPostalCodeError } from './support-document.form';
 
 /*
  * Formulario de las notas crédito y débito con Signal Forms. Una nota corrige una factura aceptada por la DIAN
@@ -34,9 +35,6 @@ const NOTE_DOCUMENT_TYPE: Record<NoteKind, number> = { credit: 4, debit: 5, adju
 /** Conceptos de la nota de ajuste al documento soporte (catálogo de la DIAN, del 1 al 5); el Api no los publica. */
 export const ADJUSTMENT_CONCEPTS = ['1', '2', '3', '4', '5'] as const;
 
-/** Código postal: solo dígitos, como pide el Api para el proveedor. */
-const POSTAL_CODE = /^\d{1,10}$/;
-
 export interface NoteModel {
   /** Concepto de corrección (id del catálogo de discrepancias), como texto de la lista desplegable. */
   discrepancyCode: string;
@@ -44,8 +42,8 @@ export interface NoteModel {
   /** Pedir al Api que envíe la nota por correo al cliente cuando la DIAN la acepte (`sendmail`). */
   sendEmail: boolean;
   /**
-   * Código postal del proveedor (solo la nota de ajuste): el Api lo exige y el documento soporte guardado no lo
-   * devuelve, así que la persona lo escribe.
+   * Código postal del proveedor (solo la nota de ajuste): el Api lo exige. Sale del documento soporte guardado
+   * (`customer.postal_zone_code`); si no lo trae (documentos emitidos antes de guardarlo), la persona lo escribe.
    */
   sellerPostalCode: string;
   lines: InvoiceLineModel[];
@@ -57,15 +55,32 @@ export function emptyNote(): NoteModel {
   return { discrepancyCode: '', notes: '', sendEmail: true, sellerPostalCode: '', lines: [] };
 }
 
+/**
+ * Proveedor de la nota de ajuste: si reside en Colombia (operación distinta de 24) y si la persona escribe el código
+ * postal (el documento guardado no lo trae).
+ */
+export interface NoteSeller {
+  resident: boolean;
+  postalCodeEditable: boolean;
+}
+
 /** Crea el formulario; debe llamarse en un contexto de inyección (inicializador de un campo del componente). */
 export function createNoteForm(
   model: WritableSignal<NoteModel> = signal(emptyNote()),
   kind: () => NoteKind = () => 'credit',
+  seller: () => NoteSeller = () => ({ resident: true, postalCodeEditable: true }),
 ): NoteForm {
   return form(model, (path) => {
     required(path.discrepancyCode);
     required(path.sellerPostalCode, { when: () => kind() === 'adjustment' });
     pattern(path.sellerPostalCode, POSTAL_CODE);
+    // The six digits are checked only on what the person types: a stored code was already accepted by the DIAN.
+    validate(path.sellerPostalCode, ({ value }) => {
+      const { resident, postalCodeEditable } = seller();
+      return kind() === 'adjustment' && resident && postalCodeEditable
+        ? colombianPostalCodeError(value())
+        : undefined;
+    });
     applyEach(path.lines, lineRules);
   });
 }
@@ -115,7 +130,8 @@ type AdjustmentNoteBody = IssueSupportDocumentAdjustmentNote$Params['body'];
  * Cuerpo de `issueCreditNote` o `issueDebitNote`: la referencia a la factura (número, CUFE y fecha), el concepto, el
  * comprador de la factura y las líneas con los totales que calculó el servidor (`calculation`). La débito lleva los
  * totales en `requested_monetary_totals`, como el contrato de ApiDian. La de ajuste lleva al proveedor del documento
- * soporte (`seller`, con el código postal que escribió la persona); su correo va al del proveedor.
+ * soporte (`seller`, con el código postal guardado o el que escribió la persona) y su operación; su correo va al del
+ * proveedor.
  */
 export function buildNoteBody(
   kind: NoteKind,
@@ -140,6 +156,12 @@ export function buildNoteBody(
   }
   if (kind === 'adjustment') {
     body.seller = { ...party, postal_zone_code: model.sellerPostalCode.trim() };
+    // The operation of the support document (23 resident, 24 non-resident): the Api asks a resident seller for its
+    // municipality, and without it a note to a non-resident would go as a resident one (operation 10).
+    const operation = Number(original.type_operation_id);
+    if (operation === 23 || operation === 24) {
+      body.type_operation_id = operation;
+    }
     body.legal_monetary_totals = calculation.legal_monetary_totals;
     body.credit_note_lines = lines;
     return { ...body, ...emailRequest(model.sendEmail, original.customer) };

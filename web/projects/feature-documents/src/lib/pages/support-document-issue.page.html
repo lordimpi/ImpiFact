@@ -15,6 +15,7 @@
         <div class="issue-grid">
           <ui-field
             [label]="'documents.supportDocument.identificationType' | transloco"
+            [hint]="'documents.supportDocument.identificationTypeHint' | transloco"
             [error]="sellerError('identificationTypeId')"
             required
           >
@@ -41,8 +42,14 @@
           </ui-field>
           <ui-field
             [label]="'documents.supportDocument.dv' | transloco"
-            [hint]="'documents.supportDocument.dvHint' | transloco"
+            [hint]="
+              (sellerNit() === null
+                ? 'documents.supportDocument.dvHint'
+                : 'documents.supportDocument.dvNitHint'
+              ) | transloco
+            "
             [error]="sellerError('dv')"
+            [required]="sellerNit() !== null"
           >
             <input
               uiInput
@@ -205,6 +212,38 @@
                 [formField]="supportForm.seller.municipalityName"
               />
             </ui-field>
+          } @else {
+            <ui-field
+              [label]="'documents.supportDocument.department' | transloco"
+              [hint]="'documents.supportDocument.departmentHint' | transloco"
+              required
+            >
+              <ui-combobox
+                [value]="location.department()"
+                (valueChange)="location.selectDepartment($event)"
+                [options]="location.departmentOptions()"
+                [labels]="departmentLabels"
+                (termChange)="location.searchDepartments($event)"
+              />
+            </ui-field>
+            <ui-field
+              [label]="'documents.supportDocument.municipality' | transloco"
+              [hint]="'documents.supportDocument.municipalityHint' | transloco"
+              [error]="sellerError('municipalityId')"
+              required
+            >
+              <ui-combobox
+                [formField]="supportForm.seller.municipalityId"
+                [options]="municipalities.options()"
+                [status]="municipalities.state().status"
+                [hasMore]="municipalities.hasMore()"
+                [labels]="municipalityLabels"
+                (termChange)="municipalities.search($event)"
+                (loadMore)="municipalities.loadMore()"
+                (retry)="municipalities.retry()"
+                [locked]="location.municipalityLocked()"
+              />
+            </ui-field>
           }
         </div>
       </ui-card>
@@ -313,6 +352,11 @@
                   <li>{{ detail }}</li>
                 }
               </ul>
+            }
+            @if (failure.resolutionsLink; as link) {
+              <p>
+                <a [routerLink]="link">{{ 'documents.issue.openResolutions' | transloco }}</a>
+              </p>
             }
           </div>
         }

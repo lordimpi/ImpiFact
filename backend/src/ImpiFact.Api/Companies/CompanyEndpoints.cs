@@ -88,8 +88,10 @@ internal sealed class CompanyEndpoints : IEndpointModule
                 "familias usan sus propios campos (`idpayroll`, `ideqdocs`, `idsupportdocument`…). El software queda en el " +
                 "ambiente actual de cada familia. El del documento soporte (`idsupportdocument` y `pinsupportdocument`, o " +
                 "`identifier_support_document` y `pin_support_document`) es el que firman y envían el documento soporte y su " +
-                "nota de ajuste; es la misma operación que `PUT /api/ubl2.1/config/softwaresupportdocument` del PHP. El PIN " +
-                "se guarda cifrado y nunca se devuelve." + OwnNit);
+                "nota de ajuste; es la misma operación que `PUT /api/ubl2.1/config/softwaresupportdocument` del PHP. Su set de " +
+                "pruebas va en `test_set_id_support_document` (hasta 64 caracteres; el PHP no lo guardaba): queda en el software " +
+                "de documento soporte, aparte del `test_set_id` de la factura. El PIN se guarda cifrado y nunca se devuelve." +
+                OwnNit);
 
         canonical.MapPut("/{nit}/certificate", UploadCertificate).RequireAuthorization(ApiScopes.ConfigWrite)
             .Produces<CertificateSavedResponse>()
@@ -206,8 +208,11 @@ internal sealed class CompanyEndpoints : IEndpointModule
                 "cada familia) y `resolutions` (para factura, nota crédito y nota débito, `valid` si hay una resolución activa " +
                 "en el ambiente actual, vigente hoy y con números por usar; la de factura además con clave técnica) y " +
                 "`support_document` (la familia del documento soporte: `type_environment_id`, su ambiente actual; " +
-                "`software_configured`, software de documento soporte en ese ambiente; y `resolutions` del documento soporte, con " +
-                "número y vigencia, y de su nota de ajuste)." + OwnNit);
+                "`software_configured`, software de documento soporte en ese ambiente; `test_set_id_configured`, ese software " +
+                "con su set de pruebas (`test_set_id_support_document`); `test_set_accepted`, el set de pruebas del documento " +
+                "soporte leído como el de la factura pero solo con las respuestas a documentos soporte y sus notas de ajuste; y " +
+                "`resolutions` del documento soporte, con número y vigencia, y de su nota de ajuste). El `test_set_accepted` de " +
+                "la factura no cuenta las respuestas a documentos soporte." + OwnNit);
 
         // Logo del PDF: multipart con el campo «logo». Sin protección antifalsificación de formularios: la credencial
         // viaja en el encabezado Authorization, que un formulario de otro sitio no puede poner.
@@ -305,8 +310,9 @@ internal sealed class CompanyEndpoints : IEndpointModule
             .WithSummary("Desactivar una empresa")
             .WithDescription(
                 "Deja inactiva la empresa del NIT (`is_active` falso) en una sola transacción: revoca para siempre sus API " +
-                "keys y cierra las sesiones del panel de sus usuarios (deben volver a iniciar sesión; la empresa les aparece " +
-                "deshabilitada y no pueden elegirla). Desde ese momento no emite nada: facturas, notas, documento soporte, " +
+                "keys, y sus usuarios pierden el acceso a ella: no pueden iniciar sesión ni renovar la sesión en ella " +
+                "(403 `identity.company_inactive`), les aparece deshabilitada y no pueden elegirla, pero sus sesiones en " +
+                "otras empresas siguen abiertas. Desde ese momento no emite nada: facturas, notas, documento soporte, " +
                 "eventos RADIAN, lotes y contingencia responden 403 (`company.inactive`) antes de numerar o llamar a la DIAN. " +
                 "Los documentos y archivos guardados se conservan y la plataforma sigue viendo la empresa, su plan y sus " +
                 "usuarios; el Worker sigue " +

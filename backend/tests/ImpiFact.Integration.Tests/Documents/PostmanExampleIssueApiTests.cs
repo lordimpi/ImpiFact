@@ -16,8 +16,10 @@ namespace ImpiFact.Integration.Tests.DocumentIssue;
 /// <c>PostmanExamples/issue-examples.json</c> when the Postman replay was retired (phase 7a, T9b2; S2, item 7), issued
 /// through <c>/api/v1/documents</c>. Each body goes as the collection has it, except what belonged to the installation
 /// that recorded it: the number (the sequence of the resolution assigns it; the PHP accepted repeated numbers and
-/// ImpiFact does not) and, in the notes, the invoice they reference (an accepted invoice of this company). The four
-/// examples the replay recorded as known deviations answer 422 on the field that explains the decision.
+/// ImpiFact does not) and, in the notes, the invoice they reference (an accepted invoice of this company). The three
+/// examples the replay recorded as known deviations answer 422 on the field that explains the decision. «Factura con
+/// anticipo (pago previo)» was the fourth: it subtracts the prepaid amount from the payable amount, which is what the DIAN
+/// expects under rule FAU14 (confirmed in habilitación on 25-nov), so it is now issued.
 /// </summary>
 [Category("Integration")]
 public sealed class PostmanExampleIssueApiTests

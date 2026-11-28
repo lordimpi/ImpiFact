@@ -13,10 +13,16 @@ export interface UiConfirmOptions {
   /** Title of the dialog; it is also its accessible name. */
   header: string;
   message: string;
-  /** The action that goes ahead (for example «Salir sin guardar»); it looks like a dangerous action. */
+  /** The action that goes ahead (for example «Salir sin guardar»); `tone` sets how it looks. */
   acceptLabel: string;
   /** The safe choice (for example «Seguir editando»); it gets the focus, and Escape picks it. */
   rejectLabel: string;
+  /**
+   * How the accept choice looks: `danger` (the default, red) for an action that loses or removes something, such as
+   * leaving without saving or deactivating a company; `primary` for an action that only goes ahead, such as sending
+   * an event to the DIAN.
+   */
+  tone?: 'danger' | 'primary';
 }
 
 /** What `UiConfirm` needs from the lazily loaded dialog component. */

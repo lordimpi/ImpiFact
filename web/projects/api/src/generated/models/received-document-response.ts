@@ -12,6 +12,7 @@ export interface ReceivedDocumentResponse {
   line_extension_amount: (number | string);
   number: string;
   payable_amount: (number | string);
+  payment_form_id?: (number | string | null);
   prefix: string;
   supplier_dv: string;
   supplier_email?: (string | null);

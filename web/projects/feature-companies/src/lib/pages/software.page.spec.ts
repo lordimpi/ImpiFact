@@ -41,7 +41,7 @@ describe('SoftwarePage', () => {
     expect(field(/^Identificador del software/).placeholder).toBe(
       'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
     );
-    expect(field(/^Identificador del set de pruebas/).placeholder).toBe(
+    expect(field(/^Identificador del set de pruebas \(TestSetId\)/).placeholder).toBe(
       'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
     );
     expect(await screen.findByText('La empresa aún no tiene software registrado.')).toBeTruthy();
@@ -59,12 +59,12 @@ describe('SoftwarePage', () => {
       'PIN configurado',
     ]);
     await waitFor(() => expect(field(/^Identificador del software/).value).toBe('soft-123'));
-    expect(field(/^Identificador del set de pruebas/).value).toBe('set-abc');
+    expect(field(/^Identificador del set de pruebas \(TestSetId\)/).value).toBe('set-abc');
     expect(field(/^PIN del software/).value).toBe('');
     expect(field(/^PIN del software/).getAttribute('aria-required')).not.toBe('true');
     expect(screen.getByText(/Déjelo vacío para conservar el PIN guardado/)).toBeTruthy();
 
-    type(/^Identificador del set de pruebas/, 'set-new');
+    type(/^Identificador del set de pruebas \(TestSetId\)/, 'set-new');
     save();
 
     const request = await expectRequest(http, isSave);
@@ -100,7 +100,7 @@ describe('SoftwarePage', () => {
     const { http } = await open();
     type(/^Identificador del software/, 'soft-123');
     type(/^PIN del software/, '12345');
-    type(/^Identificador del set de pruebas/, 'set-abc');
+    type(/^Identificador del set de pruebas \(TestSetId\)/, 'set-abc');
 
     save();
     const request = await expectRequest(http, isSave);
@@ -203,6 +203,70 @@ describe('SoftwarePage', () => {
       saveSupport();
 
       expect(await screen.findByText('Este campo es obligatorio.')).toBeTruthy();
+      http.expectNone(isSave);
+    });
+
+    it('has its own test set id field, like the invoice one', async () => {
+      await open([INVOICE_SOFTWARE, { ...SUPPORT_SOFTWARE, test_set_id: 'sd-set' }]);
+
+      const testSet = field(/^Identificador del set de pruebas \(documento soporte\)/);
+      expect(testSet.placeholder).toBe('a1b2c3d4-e5f6-7890-abcd-ef1234567890');
+      expect(
+        screen.getByText(/Lo da la DIAN al asociar el software de documento soporte/),
+      ).toBeTruthy();
+      await waitFor(() => expect(testSet.value).toBe('sd-set'));
+      expect(field(/^Identificador del set de pruebas \(TestSetId\)/).value).toBe('set-abc');
+    });
+
+    it('saves the support document test set id with its software', async () => {
+      const { http } = await open();
+      type(/^Identificador \(documento soporte\)/, 'sd-123');
+      type(/^PIN \(documento soporte\)/, '54321');
+      type(/^Identificador del set de pruebas \(documento soporte\)/, ' sd-set ');
+
+      saveSupport();
+      const request = await expectRequest(http, isSave);
+      expect(request.request.body).toEqual({
+        idsupportdocument: 'sd-123',
+        pinsupportdocument: '54321',
+        test_set_id_support_document: 'sd-set',
+      });
+      request.flush({ success: true, software: [{ ...SUPPORT_SOFTWARE, test_set_id: 'sd-set' }] });
+      await respond(http, URL, { software: [{ ...SUPPORT_SOFTWARE, test_set_id: 'sd-set' }] });
+
+      const table = await screen.findByRole('table', { name: 'Software registrado' });
+      expect(cells(table)).toEqual([
+        'Documento soporte',
+        'Habilitación (pruebas)',
+        'sd-123',
+        'sd-set',
+        'PIN configurado',
+      ]);
+    });
+
+    it('saves only the test set id when the saved PIN is kept', async () => {
+      const { http } = await open([SUPPORT_SOFTWARE]);
+      await waitFor(() =>
+        expect(field(/^Identificador \(documento soporte\)/).value).toBe('sd-123'),
+      );
+      type(/^Identificador del set de pruebas \(documento soporte\)/, 'sd-set');
+
+      saveSupport();
+      const request = await expectRequest(http, isSave);
+      expect(request.request.body).toEqual({ test_set_id_support_document: 'sd-set' });
+      request.flush({ success: true, software: [{ ...SUPPORT_SOFTWARE, test_set_id: 'sd-set' }] });
+      await respond(http, URL, { software: [{ ...SUPPORT_SOFTWARE, test_set_id: 'sd-set' }] });
+      const table = await screen.findByRole('table', { name: 'Software registrado' });
+      await waitFor(() => expect(cells(table)[3]).toBe('sd-set'));
+    });
+
+    it('checks the length of the support document test set id before calling the API', async () => {
+      const { http } = await open([SUPPORT_SOFTWARE]);
+      type(/^Identificador del set de pruebas \(documento soporte\)/, 'a'.repeat(65));
+
+      saveSupport();
+
+      expect(await screen.findByText('Escriba como máximo 64 caracteres.')).toBeTruthy();
       http.expectNone(isSave);
     });
 

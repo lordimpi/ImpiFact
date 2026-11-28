@@ -93,13 +93,26 @@ export function createResolutionForm(
   });
 }
 
+/**
+ * Document types whose code uses the resolution's technical key (the invoice CUFE): sale, export and contingency
+ * invoices. Notes and the support document sign with the software PIN, so they never carry one.
+ */
+const TECHNICAL_KEY_TYPES: readonly string[] = ['1', '2', '3'];
+
+/** Whether the resolution of this document type carries a technical key. */
+export function usesTechnicalKey(typeDocumentId: string): boolean {
+  return TECHNICAL_KEY_TYPES.includes(typeDocumentId);
+}
+
 export function resolutionCommand(model: ResolutionModel): UpsertResolutionCommand {
   return {
     type_document_id: Number(model.type_document_id),
     prefix: optionalText(model.prefix),
     resolution: optionalText(model.resolution),
     resolution_date: optionalText(model.resolution_date),
-    technical_key: optionalText(model.technical_key),
+    technical_key: usesTechnicalKey(model.type_document_id)
+      ? optionalText(model.technical_key)
+      : null,
     from: Number(model.from),
     to: Number(model.to),
     date_from: optionalText(model.date_from),

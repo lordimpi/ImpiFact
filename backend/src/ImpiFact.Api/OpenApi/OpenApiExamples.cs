@@ -65,10 +65,12 @@ internal static class OpenApiExamples
                 { "idpayment": "1", "prepaid_payment_type_id": 1, "paidamount": "3300.00", "receiveddate": "2026-11-14" }
                 """);
             body["legal_monetary_totals"]!["pre_paid_amount"] = "3300.00";
+            body["legal_monetary_totals"]!["payable_amount"] = "1781700.00";
         }) with
         {
             Description = "Parte de la factura simple (`single-line-iva19`) sin `number`. Reemplace `provider_code` por el código " +
-                "REPS del prestador y `contract_number` por el CUCON del contrato; el copago va como anticipo con concepto 1.",
+                "REPS del prestador y `contract_number` por el CUCON del contrato; el copago va como anticipo con concepto 1 y " +
+                "se resta de `payable_amount`, como lo espera la regla FAU14 de la DIAN.",
         },
     ];
 

@@ -59,6 +59,103 @@ const step = (title: string) => {
 };
 const badge = (title: string) =>
   step(title).querySelector('.wizard-step__status')?.textContent?.trim();
+const SUPPORT = 'Documento soporte (opcional)';
+const SUPPORT_TEST_SET = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+const SUPPORT_SOFTWARE = {
+  document_kind: 4,
+  type_environment_id: 2,
+  identifier: 'sd-123',
+  url: 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc',
+  test_set_id: SUPPORT_TEST_SET,
+  has_pin: true,
+};
+/** Support-document family ready for its test set in habilitation: software, type 11 resolution and test set id. */
+const SUPPORT_READY = {
+  type_environment_id: 2,
+  software_configured: true,
+  test_set_id_configured: true,
+  test_set_accepted: null,
+  resolutions: [
+    { kind: 'support_document', type_document_id: 11, valid: true },
+    { kind: 'support_document_adjustment_note', type_document_id: 13, valid: false },
+  ],
+};
+const supportButton = () =>
+  within(step(SUPPORT)).queryByRole('button', {
+    name: 'Enviar documento soporte de prueba',
+  }) as HTMLButtonElement | null;
+
+/** Answers the sample support document: its totals, its issue to the test set and its first DIAN status. */
+async function sendSupportDocument(
+  http: Awaited<ReturnType<typeof open>>['http'],
+  detail: Record<string, unknown>,
+) {
+  fireEvent.click(supportButton()!);
+  const calculation = await expectRequest(http, '/api/v1/documents/calculate');
+  expect(calculation.request.body).toEqual({
+    lines: [
+      { quantity: 1, unit_price: 10000, free_of_charge: false, taxes: [{ tax_id: 1, percent: 0 }] },
+    ],
+  });
+  const subtotal = { tax_id: 1, percent: '0.00', taxable_amount: '10000.00', tax_amount: '0.00' };
+  calculation.flush({
+    allowance_charges: [],
+    lines: [
+      { allowance_charges: [], line_extension_amount: '10000.00', tax_subtotals: [subtotal] },
+    ],
+    tax_totals: [{ tax_id: 1, tax_amount: '0.00', tax_subtotals: [subtotal] }],
+    legal_monetary_totals: {
+      line_extension_amount: '10000.00',
+      tax_exclusive_amount: '10000.00',
+      tax_inclusive_amount: '10000.00',
+      payable_amount: '10000.00',
+    },
+  });
+  const issue = await expectRequest(
+    http,
+    `/api/v1/documents/support-documents/test-set/${SUPPORT_TEST_SET}`,
+  );
+  expect(issue.request.method).toBe('POST');
+  expect(issue.request.context.get(IDEMPOTENCY_KEY)).toMatch(/^[0-9a-f-]{36}$/);
+  const body = issue.request.body as Record<string, unknown>;
+  expect(body['type_document_id']).toBe(11);
+  expect(body['type_operation_id']).toBe(23);
+  expect(body['seller']).toEqual(
+    expect.objectContaining({
+      type_document_identification_id: 6,
+      identification_number: '800000003',
+      dv: '4',
+      // A resident seller needs its city (DIAN rules DSAJ09 to DSAJ18a): Bogotá D.C. in the municipality catalog.
+      municipality_id: 149,
+    }),
+  );
+  expect(body['customer']).toBeUndefined();
+  expect(body['legal_monetary_totals']).toEqual(
+    expect.objectContaining({ payable_amount: '10000.00' }),
+  );
+  const line = (body['invoice_lines'] as Record<string, unknown>[])[0];
+  expect(line).toEqual(
+    expect.objectContaining({
+      price_amount: 10000,
+      type_generation_transmition_id: 1,
+      start_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    }),
+  );
+  issue.flush({
+    message: 'Documento recibido.',
+    QRStr: '',
+    urlinvoiceattached: '',
+    urlinvoicepdf: '',
+    urlinvoicexml: '',
+    document: { id: 'sd-doc-1', full_number: 'SEDS984000001', status: 'Queued' },
+  });
+  (await expectRequest(http, '/api/v1/documents/sd-doc-1')).flush({
+    id: 'sd-doc-1',
+    full_number: 'SEDS984000001',
+    ...detail,
+  });
+}
+
 const sendButton = () =>
   within(step('Set de pruebas de la DIAN')).getByRole('button', {
     name: 'Enviar factura de prueba',
@@ -122,12 +219,12 @@ describe('ProductionWizardPage', () => {
     ).toBe('/empresas/company-1/software');
   });
 
-  it('marks the support document family complete with its software and a valid resolution', async () => {
+  it('marks the support document family complete in production with its software and a valid resolution', async () => {
     await open({
       readiness: {
         ...READY,
         support_document: {
-          type_environment_id: 2,
+          type_environment_id: 1,
           software_configured: true,
           resolutions: [
             { kind: 'support_document', type_document_id: 11, valid: true },
@@ -141,9 +238,126 @@ describe('ProductionWizardPage', () => {
     expect(badge(support)).toBe('Completo');
     expect(
       within(step(support)).getByText(
-        'El documento soporte tiene software y una resolución vigente en habilitación.',
+        'El documento soporte tiene software y una resolución vigente en producción.',
       ),
     ).toBeTruthy();
+    expect(supportButton()).toBeNull();
+  });
+
+  it('asks for the support document test set id in habilitation before offering the test send', async () => {
+    await open({
+      readiness: {
+        ...READY,
+        support_document: { ...SUPPORT_READY, test_set_id_configured: false },
+      },
+      software: [{ ...SUPPORT_SOFTWARE, test_set_id: null }],
+    });
+
+    expect(badge(SUPPORT)).toBe('Pendiente');
+    expect(
+      within(step(SUPPORT)).getByText(
+        /Falta el identificador del set de pruebas del documento soporte/,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(step(SUPPORT)).getByRole('link', { name: 'Ir a Software' }).getAttribute('href'),
+    ).toBe('/empresas/company-1/software');
+    expect(supportButton()).toBeNull();
+  });
+
+  it('sends the sample support document to its test set and completes the step once the set is accepted', async () => {
+    const { http } = await open({
+      readiness: { ...READY, support_document: SUPPORT_READY },
+      software: [SUPPORT_SOFTWARE],
+    });
+    expect(badge(SUPPORT)).toBe('Pendiente');
+    expect(
+      within(step(SUPPORT)).getByText(
+        /La DIAN indica en su portal cuántos documentos pide el set de pruebas/,
+      ),
+    ).toBeTruthy();
+    expect(supportButton()?.disabled).toBe(false);
+
+    await sendSupportDocument(http, {
+      status: 'Accepted',
+      dian_status_code: '00',
+      dian_status_description: 'Procesado Correctamente.',
+    });
+
+    const result = within(step(SUPPORT));
+    expect(await result.findByText('Documento soporte SEDS984000001: Aceptado')).toBeTruthy();
+    expect(result.getByText('Respuesta de la DIAN: 00 Procesado Correctamente.')).toBeTruthy();
+    // The invoice test set step is another one: it keeps its own state.
+    expect(within(step('Set de pruebas de la DIAN')).queryByText(/SEDS984000001/)).toBeNull();
+
+    await respond(http, STATUS_URL, {
+      ...READY,
+      support_document: { ...SUPPORT_READY, test_set_accepted: true },
+    });
+    await waitFor(() => expect(badge(SUPPORT)).toBe('Completo'));
+    const accepted = within(step(SUPPORT)).getByText(
+      'La DIAN ya aprobó el set de pruebas del documento soporte.',
+    );
+    expect(accepted.closest('ui-badge')).toBeTruthy();
+    expect(supportButton()).toBeNull();
+    expect(badge('Set de pruebas de la DIAN')).toBe('Pendiente');
+  });
+
+  it('completes the support document step when the DIAN answers that its set is already accepted', async () => {
+    const { http } = await open({
+      readiness: { ...READY, support_document: SUPPORT_READY },
+      software: [SUPPORT_SOFTWARE],
+    });
+
+    const description = `Set de prueba con identificador ${SUPPORT_TEST_SET} se encuentra Aceptado`;
+    await sendSupportDocument(http, {
+      status: 'Rejected',
+      dian_status_code: '2',
+      dian_status_description: description,
+    });
+
+    const result = within(step(SUPPORT));
+    // The DIAN does not validate documents of a set it already approved: that is not a rejection.
+    expect(
+      await result.findByText(
+        'Documento soporte SEDS984000001: no se validó porque la DIAN ya había aprobado el set de pruebas',
+      ),
+    ).toBeTruthy();
+    expect(result.queryByText(/Rechazado/)).toBeNull();
+    expect(result.getByText(`Respuesta de la DIAN: 2 ${description}`)).toBeTruthy();
+    await respond(http, STATUS_URL, {
+      ...READY,
+      support_document: { ...SUPPORT_READY, test_set_accepted: true },
+    });
+    await waitFor(() => expect(badge(SUPPORT)).toBe('Completo'));
+  });
+
+  it('tells when the DIAN rejected the support document test set and lets it be sent again', async () => {
+    await open({
+      readiness: { ...READY, support_document: { ...SUPPORT_READY, test_set_accepted: false } },
+      software: [SUPPORT_SOFTWARE],
+    });
+
+    expect(badge(SUPPORT)).toBe('Pendiente');
+    expect(
+      within(step(SUPPORT)).getByText(/La DIAN rechazó el set de pruebas del documento soporte/),
+    ).toBeTruthy();
+    expect(supportButton()?.disabled).toBe(false);
+  });
+
+  it('keeps the support document test send disabled without a valid certificate', async () => {
+    await open({
+      readiness: {
+        ...EMPTY_READINESS,
+        certificate_valid: false,
+        support_document: SUPPORT_READY,
+      },
+      certificates: [],
+      software: [SUPPORT_SOFTWARE],
+    });
+
+    expect(supportButton()?.disabled).toBe(true);
+    expect(badge('Set de pruebas de la DIAN')).toBe('Bloqueado');
   });
 
   it('asks for the support document resolution once its software is saved', async () => {

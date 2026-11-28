@@ -67,21 +67,27 @@ internal sealed class EfCompanyConfigurationReads(ImpiFactDbContext db) : ICompa
             .ToList();
     }
 
-    public async Task<bool?> FindTestSetResultAsync(Guid companyId, CancellationToken ct)
+    public async Task<bool?> FindTestSetResultAsync(Guid companyId, Func<int, bool> includesDocumentType, CancellationToken ct)
     {
         // Solo las respuestas de GetStatusZip con veredicto: un envío sin respuesta todavía no dice nada, y tampoco las
         // que dicen que la DIAN sigue procesando («Batch en proceso de validación.», «se encuentra en proceso»), aunque
         // lleguen con IsValid falso. Un documento validado, o la descripción «Set de prueba con identificador … se
-        // encuentra Aceptado» (la DIAN ya aprobó el set y no valida más documentos), dicen que el set está aceptado. Las
-        // descripciones se comparan en memoria, igual en todos los motores.
+        // encuentra Aceptado» (la DIAN ya aprobó el set y no valida más documentos), dicen que el set está aceptado. Solo
+        // cuentan los documentos de la familia pedida (cada una tiene su set). Las descripciones y los tipos se comparan
+        // en memoria, igual en todos los motores.
         var verdicts = await db.Set<DianSubmission>().AsNoTracking()
             .IgnoreQueryFilters([QueryFilters.Tenant])
             .Where(submission => submission.CompanyId == companyId
                 && submission.Operation == DianOperation.GetStatusZip
                 && submission.IsValid != null)
-            .Select(submission => new { IsValid = submission.IsValid!.Value, submission.DianStatusDescription })
+            .Join(
+                db.Set<Document>().AsNoTracking().IgnoreQueryFilters([QueryFilters.Tenant]).Where(document => document.CompanyId == companyId),
+                submission => submission.DocumentId,
+                document => document.Id,
+                (submission, document) => new { document.DocumentTypeId, IsValid = submission.IsValid!.Value, submission.DianStatusDescription })
             .Distinct()
             .ToListAsync(ct);
+        verdicts.RemoveAll(verdict => !includesDocumentType(verdict.DocumentTypeId));
         verdicts.RemoveAll(verdict => !verdict.IsValid
             && !DianTestSetAnswers.IsAlreadyAccepted(verdict.DianStatusDescription)
             && DianTestSetAnswers.IsInProcess(verdict.DianStatusDescription));

@@ -58,7 +58,12 @@ public sealed record EmailMessage(
     IReadOnlyList<EmailAttachment> Attachments);
 
 /// <summary>Archivo adjunto de un correo.</summary>
-public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);
+/// <param name="ContentId">
+/// When set, the file travels inline (a linked resource of a <c>multipart/related</c> body) instead of as a file to
+/// download, and the HTML shows it with <c>src="cid:{ContentId}"</c>, for example the company logo. Null (the default)
+/// keeps it an ordinary attachment.
+/// </param>
+public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content, string? ContentId = null);
 
 /// <summary>
 /// El servidor de correo no recibió el mensaje (no respondió, rechazó la autenticación o algún destinatario). Es una

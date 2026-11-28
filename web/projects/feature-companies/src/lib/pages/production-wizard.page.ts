@@ -9,7 +9,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Api, calculateDocumentTotals, getDocument, issueTestSetInvoice } from '@impifact/api';
+import {
+  Api,
+  DocumentDetailResponse,
+  calculateDocumentTotals,
+  getDocument,
+  issueTestSetInvoice,
+  issueTestSetSupportDocument,
+} from '@impifact/api';
 import { IDEMPOTENCY_KEY, SKIP_ERROR_TOAST, ToastStore } from '@impifact/core';
 import {
   BadgeComponent,
@@ -39,9 +46,14 @@ import {
   isPendingStatus,
   kindKey,
   statusKey,
+  isSetAlreadyAcceptedAnswer,
 } from '../models/dian';
 import { dianErrorText } from '../models/dian-errors';
 import { TEST_INVOICE_CALCULATION, buildTestInvoiceBody } from '../models/test-invoice';
+import {
+  TEST_SUPPORT_DOCUMENT_CALCULATION,
+  buildTestSupportDocumentBody,
+} from '../models/test-support-document';
 import { CompanySetupStore } from '../state/company-setup.store';
 import { pageVisibility, pollWhilePending } from '../state/polling';
 
@@ -78,7 +90,8 @@ const silent = () => new HttpContext().set(SKIP_ERROR_TOAST, true);
 /**
  * Asistente de paso a producción (`/empresas/:id/produccion`, sección 8.2 de la arquitectura del frontend): empresa,
  * certificado, resolución, software y set de pruebas, envío al set de pruebas, la familia del documento soporte
- * (opcional: su software y su resolución, del bloque `support_document`) y producción por familia de documentos.
+ * (opcional: su software, su resolución y, en habilitación, el envío de un documento soporte de ejemplo a su propio
+ * set de pruebas, del bloque `support_document`) y producción por familia de documentos.
  *
  * El estado de cada paso sale de `getCompanySetupStatus`, que el Api calcula con lo guardado; el certificado y el
  * software se leen además para mostrar sus datos. El estado se vuelve a pedir después de cada guardado, al terminar
@@ -123,6 +136,8 @@ export class ProductionWizardPage {
   protected readonly switching = signal(false);
   protected readonly switchError = signal<string | null>(null);
   protected readonly confirming = signal(false);
+  protected readonly supportSending = signal(false);
+  protected readonly supportTestError = signal<string | null>(null);
 
   private readonly certificateStep = computed<Pick<Step, 'status' | 'detail'>>(() => {
     if (!this.setup.readiness()?.certificate_valid) {
@@ -143,26 +158,13 @@ export class ProductionWizardPage {
   /** Los pasos que mandan documentos a la DIAN necesitan un certificado vigente. */
   protected readonly unlocked = computed(() => this.certificateStep().status === 'done');
 
-  protected readonly testDocument = computed(() => {
-    const document = this.setup.testDocument();
-    if (!document) {
-      return null;
-    }
-    const code = document.dian_status_code ?? '';
-    const description = document.dian_status_description ?? '';
-    return {
-      result: this.text('wizard.steps.testSet.result', {
-        number: document.full_number ?? '',
-        status: this.text(statusKey(document.status)),
-      }),
-      dian:
-        code || description
-          ? this.text('wizard.steps.testSet.dian', { code, description }).trim()
-          : null,
-      accepted: isAcceptedStatus(document.status),
-      pending: isPendingStatus(document.status),
-    };
-  });
+  protected readonly testDocument = computed(() =>
+    this.testResult(this.setup.testDocument(), 'testSet'),
+  );
+
+  protected readonly supportTestDocument = computed(() =>
+    this.testResult(this.setup.supportTestDocument(), 'supportDocument'),
+  );
 
   protected readonly canSendTest = computed(
     () => this.unlocked() && !!this.setup.effectiveTestSetId() && !this.sending(),
@@ -177,13 +179,42 @@ export class ProductionWizardPage {
     })),
   );
 
-  /** Familia del documento soporte (opcional): su software y una resolución vigente en su ambiente actual. */
+  /**
+   * En habilitación, con el software del documento soporte, una resolución tipo 11 vigente y su set de pruebas, el
+   * paso ofrece enviar un documento soporte de ejemplo a ese set.
+   */
+  protected readonly supportTestOffered = computed(() => {
+    const support = this.setup.readiness()?.support_document;
+    return (
+      !!support &&
+      Number(support.type_environment_id) !== PRODUCTION &&
+      support.software_configured === true &&
+      support.test_set_id_configured === true &&
+      this.hasSupportResolution()
+    );
+  });
+
+  protected readonly canSendSupportTest = computed(
+    () => this.unlocked() && !!this.setup.supportTestSetId() && !this.supportSending(),
+  );
+
+  private readonly hasSupportResolution = computed(
+    () =>
+      !!this.setup
+        .readiness()
+        ?.support_document?.resolutions?.some(
+          (entry) => Number(entry.type_document_id) === SUPPORT_DOCUMENT_TYPE && entry.valid,
+        ),
+  );
+
+  /**
+   * Familia del documento soporte (opcional): su software y una resolución vigente en su ambiente actual; en
+   * habilitación, además, su set de pruebas guardado y aprobado por la DIAN.
+   */
   private readonly supportDocumentStep = computed<Step>(() => {
     const support = this.setup.readiness()?.support_document;
     const software = support?.software_configured === true;
-    const resolution = !!support?.resolutions?.some(
-      (entry) => Number(entry.type_document_id) === SUPPORT_DOCUMENT_TYPE && entry.valid,
-    );
+    const resolution = this.hasSupportResolution();
     const section = (path: string, label: string) => ({
       path: `../${path}`,
       label: this.text('wizard.open', { section: this.text(`layout.tabs.${label}`) }),
@@ -192,14 +223,45 @@ export class ProductionWizardPage {
       id: 'supportDocument',
       title: this.text('wizard.steps.supportDocument.title'),
     } as const;
-    if (software && resolution) {
-      const environment = Number(support?.type_environment_id) === PRODUCTION ? 1 : 2;
+    if (software && resolution && Number(support?.type_environment_id) === PRODUCTION) {
       return {
         ...base,
         status: 'done',
         detail: this.text('wizard.steps.supportDocument.done', {
-          environment: this.text(`wizard.steps.supportDocument.environments.${environment}`),
+          environment: this.text(`wizard.steps.supportDocument.environments.${PRODUCTION}`),
         }),
+      };
+    }
+    if (software && resolution) {
+      // Habilitación: the step is done once the DIAN approves the support-document test set.
+      if (support?.test_set_id_configured !== true) {
+        return {
+          ...base,
+          status: 'missing',
+          detail: this.text('wizard.steps.supportDocument.missingTestSet'),
+          section: section('software', 'software'),
+        };
+      }
+      const accepted = support.test_set_accepted ?? null;
+      if (accepted === true) {
+        return {
+          ...base,
+          status: 'done',
+          detail: this.text('wizard.steps.supportDocument.accepted'),
+        };
+      }
+      return {
+        ...base,
+        status:
+          this.supportSending() || this.supportTestDocument()?.pending ? 'inProgress' : 'missing',
+        detail: this.text('wizard.steps.supportDocument.testSet'),
+        note: this.text(
+          !this.unlocked()
+            ? 'wizard.steps.supportDocument.needsCertificate'
+            : accepted === null
+              ? 'wizard.steps.supportDocument.noResult'
+              : 'wizard.steps.supportDocument.setRejected',
+        ),
       };
     }
     return software
@@ -395,6 +457,66 @@ export class ProductionWizardPage {
       });
   }
 
+  /**
+   * Envía el documento soporte de ejemplo al set de pruebas del documento soporte, como la factura de prueba: pide
+   * los totales al Api, lo emite por la ruta del set de pruebas con una `Idempotency-Key` nueva y sigue su estado en
+   * la DIAN hasta una respuesta final; con ella vuelve a pedir el estado del paso a producción.
+   */
+  protected async sendTestSupportDocument(): Promise<void> {
+    const testSetId = this.setup.supportTestSetId();
+    if (!testSetId) {
+      return;
+    }
+    this.supportTestError.set(null);
+    this.supportSending.set(true);
+    let documentId: string;
+    try {
+      const calculation = await firstValueFrom(
+        this.api.invoke(
+          calculateDocumentTotals,
+          { body: TEST_SUPPORT_DOCUMENT_CALCULATION },
+          silent(),
+        ),
+      );
+      const issued = await firstValueFrom(
+        this.api.invoke(
+          issueTestSetSupportDocument,
+          { testSetId, body: buildTestSupportDocumentBody(calculation) },
+          silent().set(IDEMPOTENCY_KEY, crypto.randomUUID()),
+        ),
+      );
+      documentId = issued.document.id ?? '';
+      this.setup.setSupportTestDocument({
+        id: documentId,
+        full_number: issued.document.full_number,
+        status: issued.document.status,
+      });
+    } catch (error) {
+      this.supportTestError.set(dianErrorText(error, this.text));
+      this.supportSending.set(false);
+      return;
+    }
+
+    pollWhilePending(
+      () => this.api.invoke(getDocument, { id: documentId }, silent()),
+      (document) => isPendingStatus(document.status),
+      this.visible,
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (document) => this.setup.setSupportTestDocument(document),
+        error: (error: unknown) => {
+          this.supportTestError.set(dianErrorText(error, this.text));
+          this.supportSending.set(false);
+        },
+        complete: () => {
+          this.supportSending.set(false);
+          // With the final DIAN answer (also «se encuentra Aceptado»), the set result may have changed.
+          void this.setup.loadReadiness();
+        },
+      });
+  }
+
   protected askProduction(kind: number): void {
     this.switchError.set(null);
     this.switchingKind.set(kind);
@@ -423,6 +545,31 @@ export class ProductionWizardPage {
       this.switching.set(false);
       this.confirming.set(false);
     }
+  }
+
+  /** Resultado de un documento de prueba (la factura o el documento soporte) con la respuesta de la DIAN. */
+  private testResult(document: DocumentDetailResponse | null, step: 'testSet' | 'supportDocument') {
+    if (!document) {
+      return null;
+    }
+    const code = document.dian_status_code ?? '';
+    const description = document.dian_status_description ?? '';
+    return {
+      result: this.text(`wizard.steps.${step}.result`, {
+        number: document.full_number ?? '',
+        status: this.text(
+          isSetAlreadyAcceptedAnswer(code, description)
+            ? `wizard.steps.${step}.statuses.AlreadyAccepted`
+            : statusKey(document.status, step),
+        ),
+      }),
+      dian:
+        code || description
+          ? this.text('wizard.steps.testSet.dian', { code, description }).trim()
+          : null,
+      accepted: isAcceptedStatus(document.status),
+      pending: isPendingStatus(document.status),
+    };
   }
 
   protected readonly text = (key: string, params?: Record<string, unknown>): string =>

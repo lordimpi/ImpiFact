@@ -51,16 +51,24 @@
 
   <form novalidate (submit)="onSubmit($event)" [attr.aria-busy]="submitting() || null">
     <ui-card [headingLevel]="3" [title]="'companies.resolutions.form' | transloco">
-      <ui-button
-        uiCardActions
-        variant="secondary"
-        size="small"
-        [label]="'companies.resolutions.habilitationExample' | transloco"
-        (pressed)="useExample()"
-      />
+      @if (invoiceType()) {
+        <ui-button
+          uiCardActions
+          variant="secondary"
+          size="small"
+          [label]="'companies.resolutions.habilitationExample' | transloco"
+          (pressed)="useExample()"
+        />
+      }
       <div class="companies-grid">
         <p class="companies-message">
-          {{ 'companies.resolutions.habilitationExampleHint' | transloco }}
+          @if (invoiceType()) {
+            {{ 'companies.resolutions.habilitationExampleHint' | transloco }}
+          } @else if (supportDocumentType()) {
+            {{ 'companies.resolutions.supportDocumentHint' | transloco }}
+          } @else {
+            {{ 'companies.resolutions.noteHint' | transloco }}
+          }
         </p>
         @if (generalError(); as message) {
           <p class="companies-message companies-message--error" role="alert">{{ message }}</p>
@@ -108,20 +116,22 @@
             [formField]="resolutionForm.resolution_date"
           />
         </ui-field>
-        <ui-field
-          class="companies-wide"
-          [label]="'companies.resolutions.technicalKey' | transloco"
-          [hint]="'companies.resolutions.technicalKeyHint' | transloco"
-          [error]="errors().technical_key"
-        >
-          <input
-            uiInput
-            type="text"
-            autocomplete="off"
-            [placeholder]="'companies.resolutions.placeholders.technicalKey' | transloco"
-            [formField]="resolutionForm.technical_key"
-          />
-        </ui-field>
+        @if (invoiceType()) {
+          <ui-field
+            class="companies-wide"
+            [label]="'companies.resolutions.technicalKey' | transloco"
+            [hint]="'companies.resolutions.technicalKeyHint' | transloco"
+            [error]="errors().technical_key"
+          >
+            <input
+              uiInput
+              type="text"
+              autocomplete="off"
+              [placeholder]="'companies.resolutions.placeholders.technicalKey' | transloco"
+              [formField]="resolutionForm.technical_key"
+            />
+          </ui-field>
+        }
         <ui-field
           [label]="'companies.resolutions.from' | transloco"
           [error]="errors().from"

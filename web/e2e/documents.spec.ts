@@ -558,6 +558,77 @@ test('previews the invoice PDF in a dialog and explains when the PDF service is 
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test('issues a health-sector invoice with its period, provider data and the copay off the payable amount', async ({
+  page,
+}) => {
+  const api = await mockDocuments(page);
+  await logIn(page);
+  await page.goto('/documentos/nuevo');
+  await page.getByLabel('Buscar cliente').fill('golden');
+  await page.getByRole('button', { name: /Elegir CLIENTE DE PRUEBA GOLDEN SAS/ }).click();
+  await page.getByLabel('Agregar un producto').fill('serv');
+  await page.getByRole('button', { name: /Agregar Servicio de consultoría/ }).click();
+  await expect(page.getByTestId('payable')).toContainText('1.785.000,00');
+
+  await expect(page.getByRole('combobox', { name: /^Inicio del periodo facturado/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole('checkbox', { name: 'Es una factura del sector salud' }).check();
+  await typeDate(
+    page.getByRole('combobox', { name: /^Inicio del periodo facturado/ }),
+    '2026-11-01',
+  );
+  await typeDate(page.getByRole('combobox', { name: /^Fin del periodo facturado/ }), '2026-11-14');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^Tipo de operación del sector salud/ }),
+    'SS-CUFE: aporte del usuario soportado con factura electrónica',
+  );
+  await page.getByRole('textbox', { name: 'Código del prestador' }).fill('1100100001');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^Modalidad de pago/ }),
+    'Pago por evento',
+  );
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^Cobertura o plan de beneficios/ }),
+    'Plan de beneficios en salud financiado con UPC, régimen contributivo',
+  );
+  await page.getByRole('textbox', { name: 'Número del contrato' }).fill('CUCON-EJEMPLO-0001');
+  await pickOption(page, page.getByRole('combobox', { name: /^Concepto del aporte/ }), 'Copago');
+  await page.getByRole('spinbutton', { name: 'Valor recibido' }).fill('3300');
+  await typeDate(page.getByRole('combobox', { name: /^Fecha en que se recibió/ }), '2026-11-14');
+
+  await expect(page.getByTestId('payable')).toContainText('1.781.700,00');
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+
+  await expect(page).toHaveURL('/documentos/doc-9');
+  const body = api.issueRequests[0]!.postDataJSON();
+  expect(body.health_fields).toEqual({
+    invoice_period_start_date: '2026-11-01',
+    invoice_period_end_date: '2026-11-14',
+    health_type_operation_id: 1,
+    users_info: [
+      {
+        provider_code: '1100100001',
+        health_contracting_payment_method_id: 4,
+        health_coverage_id: 16,
+        contract_number: 'CUCON-EJEMPLO-0001',
+      },
+    ],
+  });
+  expect(body.prepaid_payment).toEqual({
+    idpayment: '1',
+    paidamount: '3300.00',
+    receiveddate: '2026-11-14',
+    prepaid_payment_type_id: 1,
+  });
+  expect(body.legal_monetary_totals.pre_paid_amount).toBe('3300.00');
+  expect(body.legal_monetary_totals.payable_amount).toBe('1781700.00');
+});
+
 // Flujo crítico 4 de 5: desde el detalle de una factura aceptada, nota crédito con sus líneas y totales del servidor.
 test('issues a credit note from an accepted invoice with its lines', CRITICAL, async ({ page }) => {
   const api = await mockDocuments(page);

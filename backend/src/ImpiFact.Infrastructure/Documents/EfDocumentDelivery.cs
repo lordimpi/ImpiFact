@@ -143,6 +143,32 @@ internal sealed class EfDocumentDelivery(ImpiFactDbContext db, ITenantContext te
         ];
     }
 
+    public async Task<bool> SendInFlightElsewhereAsync(
+        Guid companyId, Guid documentId, Guid messageId, DateTimeOffset now, CancellationToken ct)
+    {
+        var unfinished = await db.Set<DianSubmission>()
+            .IgnoreQueryFilters([QueryFilters.Tenant])
+            .AsNoTracking()
+            .AnyAsync(submission => submission.CompanyId == companyId && submission.DocumentId == documentId
+                && submission.FinishedAt == null, ct);
+        if (!unfinished)
+        {
+            return false;
+        }
+
+        // Read like LiveSendsAsync: the payload is JSON converted by EF, so the company's running sends are matched in memory.
+        var running = await db.Set<OutboxMessage>()
+            .AsNoTracking()
+            .Where(message => message.CompanyId == companyId
+                && message.Type == OutboxMessageTypes.SendDocumentToDian
+                && message.Status == OutboxStatus.Processing
+                && message.Id != messageId
+                && message.LockedUntil != null && message.LockedUntil > now)
+            .Select(message => message.Payload)
+            .ToListAsync(ct);
+        return running.Any(payload => DocumentIdOf(payload) == documentId);
+    }
+
     public Task ExpediteSendAsync(Guid messageId, DateTimeOffset now, CancellationToken ct) =>
         db.Set<OutboxMessage>()
             .Where(message => message.Id == messageId && message.Status == OutboxStatus.Pending && message.NextAttemptAt > now)

@@ -53,6 +53,11 @@
   color: var(--if-color-text-muted);
 }
 
+.radian-actions__notice {
+  margin: 0 0 var(--if-space-3);
+  font-size: var(--if-font-size-sm);
+}
+
 .received-totals {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

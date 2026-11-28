@@ -237,6 +237,43 @@ public sealed class CompanyConfigurationReadTests
         Assert.That(accepted.ValueKind == JsonValueKind.Null ? (bool?)null : accepted.GetBoolean(), Is.EqualTo(expected));
     }
 
+    // The support document has its own test set (another testSetId, another software): its DIAN answers are read with the
+    // same rules as the invoice ones, but each family only reads the answers to its own documents.
+    [TestCase("Set de prueba con identificador 00000000-0000-0000-0000-000000000000 se encuentra Aceptado", true)]
+    [TestCase("Set de prueba con identificador 00000000-0000-0000-0000-000000000000 se encuentra en proceso", null)]
+    [TestCase("Batch en proceso de validación.", null)]
+    [TestCase("Documento con errores en campos mandatorios.", false)]
+    public async Task Setup_status_reads_the_support_document_test_set_apart_from_the_invoice_one(string description, bool? expected)
+    {
+        var (company, nit) = await CreateCompanyAsync();
+        await AddTestSetAnswersAsync(nit, SupportDocumentType, (false, "Batch en proceso de validación."), (false, description));
+
+        using var status = await Json(await company.GetAsync($"/api/v1/companies/{nit}/setup-status"));
+
+        var support = status.RootElement.GetProperty("support_document").GetProperty("test_set_accepted");
+        Assert.Multiple(() =>
+        {
+            Assert.That(support.ValueKind == JsonValueKind.Null ? (bool?)null : support.GetBoolean(), Is.EqualTo(expected));
+            Assert.That(status.RootElement.GetProperty("test_set_accepted").ValueKind, Is.EqualTo(JsonValueKind.Null),
+                "An answer to a support document says nothing about the invoice test set.");
+        });
+    }
+
+    [Test]
+    public async Task Setup_status_does_not_read_the_invoice_test_set_as_the_support_document_one()
+    {
+        var (company, nit) = await CreateCompanyAsync();
+        await AddTestSetAnswersAsync(nit, true);
+
+        using var status = await Json(await company.GetAsync($"/api/v1/companies/{nit}/setup-status"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(status.RootElement.GetProperty("test_set_accepted").GetBoolean(), Is.True);
+            Assert.That(status.RootElement.GetProperty("support_document").GetProperty("test_set_accepted").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        });
+    }
+
     [Test]
     public async Task Reads_of_another_nit_answer_the_same_403_whether_it_exists_or_not()
     {
@@ -295,18 +332,26 @@ public sealed class CompanyConfigurationReadTests
         ["date_from"] = "2019-01-19", ["date_to"] = "2030-01-19",
     };
 
+    private const int InvoiceType = 1;
+
+    private const int SupportDocumentType = 11;
+
     /// <summary>Guarda respuestas de la DIAN al set de pruebas (GetStatusZip), una por documento, como las deja el envío.</summary>
     private static Task AddTestSetAnswersAsync(string nit, params bool[] isValid) =>
         AddTestSetAnswersAsync(nit, [.. isValid.Select(valid => (valid, (string?)null))]);
 
-    private static async Task AddTestSetAnswersAsync(string nit, params (bool Valid, string? Description)[] answers)
+    private static Task AddTestSetAnswersAsync(string nit, params (bool Valid, string? Description)[] answers) =>
+        AddTestSetAnswersAsync(nit, InvoiceType, answers);
+
+    /// <summary>The same, for documents of <paramref name="documentTypeId"/> (11 for the support document).</summary>
+    private static async Task AddTestSetAnswersAsync(string nit, int documentTypeId, params (bool Valid, string? Description)[] answers)
     {
         await using var scope = Api.OpenScope(null, null, ActorType.System);
         var companyId = await CompanyIdAsync(scope.Db, nit);
         var number = 990000100L;
         foreach (var (valid, description) in answers)
         {
-            var document = ModelGraph.NewDocument(companyId, number++, cufe: null);
+            var document = ModelGraph.NewDocument(companyId, number++, cufe: null, documentTypeId: documentTypeId);
             scope.Db.Add(document);
             scope.Db.Add(new DianSubmission
             {

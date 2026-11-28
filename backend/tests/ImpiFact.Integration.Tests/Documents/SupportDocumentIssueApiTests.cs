@@ -35,6 +35,8 @@ public sealed class SupportDocumentIssueApiTests
 
     private const string SupportSoftwarePin = "54321";
 
+    private const string SupportTestSetId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+
     private static int planSequence = 1300;
 
     private static CompanyApiFactory Api => DocumentIssueHost.Api;
@@ -148,6 +150,37 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(numbers, Is.EqualTo(new[] { "SEDS984000000", "SEDS984000001" }));
     }
 
+    // php-rules 13.1, item 2: the DIAN rejected SEDS984000001, a resident seller with NIT but neither municipality nor
+    // check digit (DSAJ09 to DSAJ24b), so the API answers 422 for each field before taking a number.
+    [Test]
+    public async Task A_resident_nit_seller_without_municipality_and_check_digit_answers_422_and_takes_no_number()
+    {
+        using var issuer = await NewIssuerAsync();
+        var body = Edited("resident-seller", json =>
+        {
+            json.Remove("number");
+            var seller = json["seller"]!.AsObject();
+            seller.Remove("municipality_id");
+            seller.Remove("dv");
+            seller["identification_number"] = "1020304050";
+        });
+
+        using var refused = await PostAsync(issuer.Client, Route, body);
+        using var issued = await PostAsync(issuer.Client, Route, Edited("resident-seller", json => json.Remove("number")));
+
+        var text = await refused.Content.ReadAsStringAsync();
+        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        using var json = JsonDocument.Parse(text);
+        var errors = json.RootElement.GetProperty("errors");
+        Assert.That(errors.GetProperty("seller.municipality_id")[0].GetString(), Is.EqualTo(
+            "El campo seller.municipality id es obligatorio cuando el vendedor reside en Colombia (type operation id distinto de 24): " +
+            "la DIAN exige la ciudad y el departamento de su dirección."));
+        Assert.That(errors.GetProperty("seller.dv")[0].GetString(),
+            Is.EqualTo("El campo seller.dv es obligatorio cuando seller.type document identification id es 6."));
+        Assert.That(issued.StatusCode, Is.EqualTo(HttpStatusCode.OK), await issued.Content.ReadAsStringAsync());
+        Assert.That((await SingleDocumentAsync(issuer)).FullNumber, Is.EqualTo("SEDS984000000"));
+    }
+
     // php-rules 13.1, item 7: the support document consumes qty_docs_ds; the invoice quota does not limit it.
     [Test]
     public async Task An_exhausted_support_document_quota_refuses_it_but_not_the_invoice_nor_the_test_set()
@@ -243,6 +276,56 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(one.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
+    // The adjustment note needs the seller's postal code (seller.postal_zone_code): the detail returns the one the support
+    // document was issued with, so the panel does not ask for it again; other documents have none.
+    [Test]
+    public async Task The_document_detail_returns_the_seller_postal_code_of_the_support_document()
+    {
+        using var issuer = await NewIssuerAsync();
+        var (_, id) = await AcceptedSupportDocumentAsync(issuer);
+        Guid invoiceId;
+        using (var invoice = await PostAsync(issuer.Client, "/api/v1/documents/invoices", Body(Path.Combine("..", "invoice", "single-line-iva19"))))
+        {
+            Assert.That(invoice.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            using var issued = JsonDocument.Parse(await invoice.Content.ReadAsStringAsync());
+            invoiceId = issued.RootElement.GetProperty("document").GetProperty("id").GetGuid();
+        }
+
+        using var support = await issuer.Client.GetAsync($"/api/v1/documents/{id}");
+        using var other = await issuer.Client.GetAsync($"/api/v1/documents/{invoiceId}");
+
+        var text = await support.Content.ReadAsStringAsync();
+        Assert.That(support.StatusCode, Is.EqualTo(HttpStatusCode.OK), text);
+        using var json = JsonDocument.Parse(text);
+        Assert.That(json.RootElement.GetProperty("customer").GetProperty("postal_zone_code").GetString(), Is.EqualTo("630001"));
+        using var invoiceJson = JsonDocument.Parse(await other.Content.ReadAsStringAsync());
+        Assert.That(invoiceJson.RootElement.GetProperty("customer").GetProperty("postal_zone_code").ValueKind, Is.EqualTo(JsonValueKind.Null));
+    }
+
+    // php-rules 3.1, item 1: the PHP message stays first in errors.type_document_id; the second one says which resolution is
+    // missing and where to create it (habilitación, 23-nov: a company with SEDS but no type 13 resolution).
+    [Test]
+    public async Task Without_the_adjustment_note_resolution_the_422_names_it_after_the_php_message()
+    {
+        using var issuer = await NewIssuerAsync(resolutions: Resolutions[..^1]);
+        var (cuds, _) = await AcceptedSupportDocumentAsync(issuer);
+        var body = JsonNode.Parse(Note(cuds))!.AsObject();
+        body.Remove("prefix");
+
+        using var response = await PostAsync(issuer.Client, NoteRoute, Encoding.UTF8.GetBytes(body.ToJsonString()));
+
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        using var json = JsonDocument.Parse(text);
+        Assert.That(json.RootElement.GetProperty("code").GetString(), Is.EqualTo("validation.failed"));
+        var messages = json.RootElement.GetProperty("errors").GetProperty("type_document_id").EnumerateArray().Select(item => item.GetString());
+        Assert.That(messages, Is.EqualTo(new[]
+        {
+            "La resolución no está configurada.",
+            "Falta la resolución de «Nota de ajuste al documento soporte» (tipo 13) en el ambiente actual: créela en Empresa › Resoluciones.",
+        }));
+    }
+
     [Test]
     public async Task The_setup_status_reports_the_support_document_family()
     {
@@ -257,6 +340,52 @@ public sealed class SupportDocumentIssueApiTests
         Assert.That(Readiness(ready), Is.EqualTo(new[] { ("support_document", 11, true), ("support_document_adjustment_note", 13, true) }));
         Assert.That(missing.GetProperty("software_configured").GetBoolean(), Is.False);
         Assert.That(Readiness(missing), Is.EqualTo(new[] { ("support_document", 11, false), ("support_document_adjustment_note", 13, false) }));
+    }
+
+    [Test]
+    public async Task The_support_document_test_set_id_is_stored_with_its_software_and_never_with_the_pin()
+    {
+        using var issuer = await NewIssuerAsync();
+        var before = await SupportStatusAsync(issuer);
+
+        using var saved = await issuer.Client.PutAsJsonAsync($"/api/v1/companies/{issuer.Nit}/software",
+            new { idsupportdocument = SupportSoftwareId, pinsupportdocument = SupportSoftwarePin, test_set_id_support_document = SupportTestSetId });
+        var savedText = await saved.Content.ReadAsStringAsync();
+        using var read = await issuer.Client.GetAsync($"/api/v1/companies/{issuer.Nit}/software");
+        var readText = await read.Content.ReadAsStringAsync();
+        var after = await SupportStatusAsync(issuer);
+        using var status = await issuer.Client.GetAsync($"/api/v1/companies/{issuer.Nit}/setup-status");
+        using var invoiceStatus = JsonDocument.Parse(await status.Content.ReadAsStringAsync());
+
+        Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK), savedText);
+        Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), readText);
+        var software = JsonDocument.Parse(readText).RootElement.GetProperty("software").EnumerateArray()
+            .Select(row => (row.GetProperty("document_kind").GetInt32(), row.GetProperty("type_environment_id").GetInt32(),
+                row.GetProperty("test_set_id").GetString()))
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(software, Is.EqualTo(new[] { (1, 2, (string?)null), (4, 2, SupportTestSetId) }), "Each family keeps its own test set.");
+            Assert.That(savedText + readText, Does.Not.Contain(SupportSoftwarePin).And.Not.Contain("\"pin\""));
+            Assert.That(before.GetProperty("test_set_id_configured").GetBoolean(), Is.False);
+            Assert.That(after.GetProperty("test_set_id_configured").GetBoolean(), Is.True);
+            Assert.That(after.GetProperty("test_set_accepted").ValueKind, Is.EqualTo(JsonValueKind.Null), "No DIAN answer is stored yet.");
+            Assert.That(invoiceStatus.RootElement.GetProperty("test_set_id_configured").GetBoolean(), Is.False,
+                "The support-document test set is not the invoice one.");
+        });
+    }
+
+    [Test]
+    public async Task A_support_document_test_set_id_longer_than_64_characters_is_refused()
+    {
+        using var issuer = await NewIssuerAsync();
+
+        using var response = await issuer.Client.PutAsJsonAsync($"/api/v1/companies/{issuer.Nit}/software",
+            new { test_set_id_support_document = new string('a', 65) });
+
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), text);
+        Assert.That(text, Does.Contain("test_set_id_support_document"));
     }
 
     private static async Task<JsonElement> SupportStatusAsync(Issuer issuer)
