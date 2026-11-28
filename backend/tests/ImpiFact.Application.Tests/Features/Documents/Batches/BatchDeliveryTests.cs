@@ -43,6 +43,24 @@ public sealed class BatchDeliveryTests
         Assert.That(BatchDelivery.UnmatchedResults([unknownCode, named, unknownFile], documents, batch), Is.EqualTo(new[] { unknownCode, unknownFile }));
     }
 
+    [TestCase("Empresa emisora con NIT 900000000 no se encuentra autorizada para enviar documentos por los lotes.")]
+    [TestCase("EMPRESA EMISORA CON NIT 900000000 NO SE ENCUENTRA AUTORIZADA PARA ENVIAR DOCUMENTOS POR LOS LOTES.")]
+    [TestCase("  Empresa emisora con NIT 1 no  se\tencuentra\nautorizada para enviar   documentos por los lotes ")]
+    public void The_answer_that_the_company_may_not_send_batches_is_recognized_by_its_description(string description)
+    {
+        Assert.That(BatchDelivery.IsBatchNotAuthorizedAnswer(Result(null, null, description)), Is.True);
+    }
+
+    [TestCase(InProcess)]
+    [TestCase("Validación contiene errores en campos mandatorios.")]
+    [TestCase("Procesado Correctamente.")]
+    [TestCase("Set de prueba con identificador 00000000-0000-0000-0000-000000000000 se encuentra Aceptado")]
+    [TestCase("")]
+    public void Other_answers_are_not_the_batch_authorization_answer(string description)
+    {
+        Assert.That(BatchDelivery.IsBatchNotAuthorizedAnswer(Result(null, null, description)), Is.False);
+    }
+
     private static (DocumentBatch Batch, List<Document> Documents) Batch()
     {
         var documents = new List<Document> { Document("cufe-one"), Document("cufe-two") };
