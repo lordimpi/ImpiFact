@@ -411,9 +411,8 @@ test('issues a support document, finds it in the list and adjusts it with a note
   ).toBeVisible();
 });
 
-test('the dashboard counts support documents and adjustment notes in each month', async ({
-  page,
-}) => {
+/** Opens the dashboard month table with a year of counts and checks its last row and accessibility. */
+async function checkMonthTable(page: Page) {
   const months = Array.from({ length: 12 }, (_, index) => {
     const month = new Date(Date.UTC(2025, 11 + index, 1)).toISOString().slice(0, 7);
     const last = index === 11;
@@ -451,4 +450,20 @@ test('the dashboard counts support documents and adjustment notes in each month'
     /nov\.? 2026\s*30\s*2\s*1\s*6\s*1\s*2\s*42/,
   );
   expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+}
+
+test('the dashboard counts support documents and adjustment notes in each month', async ({
+  page,
+}) => {
+  await checkMonthTable(page);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the dashboard month table scrolls sideways and the keyboard can reach it', async ({
+    page,
+  }) => {
+    await checkMonthTable(page);
+  });
 });
