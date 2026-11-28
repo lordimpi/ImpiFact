@@ -212,6 +212,73 @@ public sealed class ContingencyDeliveryApiTests
         });
     }
 
+    // M1 residual: the claim only caught messages that read the same row version. A message that started after another
+    // one claimed the document, while that one still waited for the DIAN, read the new version and called SendBillSync
+    // again. Now the claimed send stays in flight (its attempt has no result yet and its message runs): the later message
+    // calls nothing, is retried, and ends once the document was decided.
+    [Test]
+    public async Task A_message_that_starts_while_another_one_waits_for_the_dian_does_not_send_again()
+    {
+        await using var worker = await WorkerAsync();
+        using var issuer = await NewIssuerAsync();
+        await SendFirstOfTheYearAsync(worker, issuer);
+        var before = worker.Dian.Requests.Count;
+        var document = await IssueType04Async(issuer, numberOffset: 1);
+        using (await issuer.Client.PostAsync(SendPendingRoute, null))
+        {
+        }
+
+        var secondRan = 0;
+        worker.Dian.ReplyAfter(
+            async () =>
+            {
+                // The first message claimed the document and is inside SendBillSync: a second message starts now.
+                await worker.EnqueueSendAsync(document);
+                secondRan = await worker.RunOutboxAsync();
+            },
+            DianReplies.SendBillSync(true, "00"));
+        worker.Dian.Reply(DianReplies.SendBillSync(true, "00"));
+
+        await worker.RunOutboxAsync();
+        worker.Clock.Advance(TimeSpan.FromMinutes(1));
+        await worker.RunOutboxAsync();
+
+        var messages = await worker.MessagesAsync(issuer.CompanyId, OutboxMessageTypes.SendDocumentToDian);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(secondRan, Is.EqualTo(1), "The second message ran while the first one waited for the DIAN.");
+            Assert.That(worker.Dian.Requests.Skip(before).Select(request => request.Operation), Is.EqualTo(new[] { "SendBillSync" }));
+            Assert.That((await worker.DocumentAsync(document.Id)).Status, Is.EqualTo(DocumentStatus.Accepted));
+            Assert.That((await worker.SubmissionsAsync(document.Id)).Select(submission => submission.Attempt), Is.EqualTo(new[] { 1 }));
+            Assert.That(messages.Select(message => message.Status), Is.All.EqualTo(OutboxStatus.Done));
+        });
+    }
+
+    // M1 residual, the other side: a SOAP call that provably did not reach the DIAN ends its attempt, so the retry of the
+    // message still sends the document.
+    [Test]
+    public async Task A_send_that_did_not_reach_the_dian_is_still_sent_by_the_retry()
+    {
+        await using var worker = await WorkerAsync();
+        using var issuer = await NewIssuerAsync();
+        await SendFirstOfTheYearAsync(worker, issuer);
+        var document = await IssueType04Async(issuer, numberOffset: 1);
+        worker.Dian.Otherwise = () => throw new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused");
+        using (await issuer.Client.PostAsync(SendPendingRoute, null))
+        {
+        }
+
+        await worker.RunOutboxAsync();
+        Assert.That((await worker.DocumentAsync(document.Id)).Status, Is.EqualTo(DocumentStatus.ContingencyPending));
+
+        worker.Dian.Otherwise = null;
+        worker.Dian.Reply(DianReplies.SendBillSync(true, "00"));
+        worker.Clock.Advance(TimeSpan.FromSeconds(10));
+        await worker.RunOutboxAsync();
+
+        Assert.That((await worker.DocumentAsync(document.Id)).Status, Is.EqualTo(DocumentStatus.Accepted));
+    }
+
     /// <summary>
     /// Issues a type 04 and sends it, so the fv file counter of the year exists: later sends of the test do not race to
     /// create it (the loser of that race retries 10 s later, which would hide a second SOAP call).

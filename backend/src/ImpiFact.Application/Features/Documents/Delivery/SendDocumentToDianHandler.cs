@@ -35,7 +35,10 @@ namespace ImpiFact.Application.Features.Documents.Delivery;
 /// a la DIAN: entonces cuenta como «sin respuesta». Un documento que ya no está en <c>Queued</c> no se vuelve a
 /// enviar: el mensaje repetido no hace nada. Two messages of the same document that run at the same time make one call:
 /// before calling, each one claims the document row (<see cref="IDocumentDelivery.Claim"/>) in the short transaction, and
-/// the one whose claim fails ends without side effects.
+/// the one whose claim fails ends without side effects. A message that starts after another one's claim, while that one
+/// still waits for the DIAN (its attempt has no result and its message runs, see
+/// <see cref="IDocumentDelivery.SendInFlightElsewhereAsync"/>), calls nothing either: it throws
+/// <see cref="DianSendInFlightException"/> and the Worker retries it later.
 /// </para>
 /// <para>
 /// An invoice type 04 (phase 7a, T5) is sent from <c>ContingencyPending</c> with the XML signed when it was issued, through
@@ -75,6 +78,15 @@ internal sealed class SendDocumentToDianHandler(
         {
             logger.LogInformation("Document {DocumentId} is already {Status}; it is not sent again.", document.Id, document.Status);
             return;
+        }
+
+        // Another message claimed the document and has not saved what the DIAN answered (M1 residual): this one calls nothing
+        // and is retried; it ends once that send decided the document, sends it if that call did not reach the DIAN, and,
+        // if its own attempts run out first, OnFailedAsync hands the possible arrival over to GetStatus.
+        if (await documents.SendInFlightElsewhereAsync(companyId, document.Id, message.MessageId, clock.UtcNow, ct))
+        {
+            throw new DianSendInFlightException(
+                $"Document {document.Id} is being sent to the DIAN by another message; outbox message {message.MessageId} is retried later.");
         }
 
         var kind = DianFileCounters.KindOf(document);

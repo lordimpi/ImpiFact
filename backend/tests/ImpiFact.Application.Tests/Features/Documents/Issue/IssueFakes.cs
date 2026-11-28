@@ -313,6 +313,18 @@ public sealed class FakeDocumentBatches : IDocumentBatches
 
     public void Add(DocumentBatch batch) => Rows.Add(batch);
 
+    /// <summary>Batches claimed for an addition, in order.</summary>
+    public List<Guid> Claimed { get; } = [];
+
+    /// <summary>What <see cref="ClaimAsync"/> answers: false simulates a batch that kept changing on every attempt.</summary>
+    public bool ClaimSucceeds { get; set; } = true;
+
+    public Task<bool> ClaimAsync(DocumentBatch batch, CancellationToken ct)
+    {
+        Claimed.Add(batch.Id);
+        return Task.FromResult(ClaimSucceeds);
+    }
+
     public Task<IReadOnlyList<DocumentBatch>> ListAsync(Guid companyId, int skip, int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<DocumentBatch>>([.. Rows.Where(row => row.CompanyId == companyId).Skip(skip).Take(take)]);
 

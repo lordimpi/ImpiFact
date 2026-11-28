@@ -237,6 +237,40 @@ public sealed class OpenApiContractTests
         Assert.That(health.GetRawText(), Does.Contain("users_info").And.Contain("health_type_operation_id"));
     }
 
+    // End-of-7a verification (minor): the notes and the invoice variants share the body, accept health_fields and drop it
+    // without a word. Behavior stays (no 422); the contract says it.
+    private const string HealthOnlyInInvoice =
+        "Solo la factura nacional de venta (y su ruta de set de pruebas) usa health_fields; las demás rutas lo ignoran.";
+
+    [TestCase("/api/v1/documents/credit-notes")]
+    [TestCase("/api/v1/documents/debit-notes/test-set/{testSetId}")]
+    [TestCase("/api/v1/documents/invoices/aiu")]
+    [TestCase("/api/v1/documents/invoices/mandate")]
+    [TestCase("/api/v1/documents/invoices/export")]
+    [TestCase("/api/v1/documents/invoices/transport")]
+    [TestCase("/api/v1/documents/invoices/contingency")]
+    [TestCase("/api/v1/documents/invoices/dian-contingency")]
+    [TestCase("/api/v1/documents/support-documents")]
+    [TestCase("/api/v1/documents/credit-notes/preview")]
+    public void A_route_that_ignores_health_fields_says_so(string path)
+    {
+        var operation = _document.GetProperty("paths").GetProperty(path).GetProperty("post");
+        var health = operation.GetProperty("requestBody").GetProperty("content").GetProperty("application/json")
+            .GetProperty("schema").GetProperty("properties").GetProperty("health_fields");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.GetProperty("description").GetString(), Does.Contain(HealthOnlyInInvoice));
+            Assert.That(health.GetProperty("description").GetString(), Is.EqualTo(HealthOnlyInInvoice));
+        });
+    }
+
+    [TestCase("/api/v1/documents/invoices")]
+    [TestCase("/api/v1/documents/invoices/test-set/{testSetId}")]
+    public void The_invoice_routes_do_not_say_they_ignore_health_fields(string path) =>
+        Assert.That(_document.GetProperty("paths").GetProperty(path).GetProperty("post").GetProperty("description").GetString(),
+            Does.Not.Contain(HealthOnlyInInvoice));
+
     /// <summary>
     /// Dos arranques de la API producen el mismo documento, byte a byte: el CI regenera el cliente y falla si cambia,
     /// así que un orden que varíe entre ejecuciones daría falsas alarmas.

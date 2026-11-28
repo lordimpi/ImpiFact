@@ -310,8 +310,9 @@ internal sealed class CompanyEndpoints : IEndpointModule
             .WithSummary("Desactivar una empresa")
             .WithDescription(
                 "Deja inactiva la empresa del NIT (`is_active` falso) en una sola transacción: revoca para siempre sus API " +
-                "keys y cierra las sesiones del panel de sus usuarios (deben volver a iniciar sesión; la empresa les aparece " +
-                "deshabilitada y no pueden elegirla). Desde ese momento no emite nada: facturas, notas, documento soporte, " +
+                "keys, y sus usuarios pierden el acceso a ella: no pueden iniciar sesión ni renovar la sesión en ella " +
+                "(403 `identity.company_inactive`), les aparece deshabilitada y no pueden elegirla, pero sus sesiones en " +
+                "otras empresas siguen abiertas. Desde ese momento no emite nada: facturas, notas, documento soporte, " +
                 "eventos RADIAN, lotes y contingencia responden 403 (`company.inactive`) antes de numerar o llamar a la DIAN. " +
                 "Los documentos y archivos guardados se conservan y la plataforma sigue viendo la empresa, su plan y sus " +
                 "usuarios; el Worker sigue " +

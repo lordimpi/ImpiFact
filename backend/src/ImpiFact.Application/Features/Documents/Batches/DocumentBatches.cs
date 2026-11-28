@@ -52,6 +52,15 @@ public static class BatchErrors
         "Envíe el lote o cree otro.",
         ErrorType.Conflict);
 
+    /// <summary>
+    /// Other requests kept changing the batch while this addition tried to claim it, on every attempt (see
+    /// <see cref="IDocumentBatches.ClaimAsync"/>): nothing was issued and the same request can be repeated.
+    /// </summary>
+    public static readonly Error Busy = new(
+        "batch.busy",
+        "Otras solicitudes están cambiando este lote al mismo tiempo y el documento no se agregó. Intente de nuevo.",
+        ErrorType.Conflict);
+
     /// <summary>The batch was already sent (or is being sent): it takes no more documents and is never sent again.</summary>
     public static Error NotOpen(string name) => new(
         "batch.not_open", $"El lote {name} ya se envió a la DIAN: no admite más documentos ni otro envío. Cree otro lote.", ErrorType.Conflict);
