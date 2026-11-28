@@ -1,5 +1,6 @@
 using System.Text;
 using ImpiFact.Application.Abstractions.Documents;
+using ImpiFact.Application.Abstractions.Storage;
 using ImpiFact.Application.Features.Documents.Queries.GetDocument;
 using ImpiFact.Domain.Documents;
 
@@ -61,6 +62,22 @@ public sealed class DocumentPaymentFormTests
         Assert.That(_files.Reads, Is.EqualTo(new[] { withoutXml.Id }), "Only accepted invoices read their XML.");
     }
 
+    [Test]
+    public async Task The_detail_still_answers_when_the_stored_signed_xml_is_missing()
+    {
+        var header = Add(DocumentSamples.Summary(number: 5));
+        _files.Missing.Add(header.Id);
+
+        var result = await new GetDocumentHandler(_reads, _files, new FakeDocumentTenant(_companyId))
+            .HandleAsync(new GetDocumentQuery(header.Id), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Value.PaymentFormId, Is.Null);
+        });
+    }
+
     private DocumentSummary Add(DocumentSummary header)
     {
         _reads.Details.Add(new DocumentDetail(
@@ -82,9 +99,17 @@ public sealed class FakeDocumentFileReads : IDocumentFileReads
 
     public List<Guid> Reads { get; } = [];
 
+    /// <summary>Documents whose file row exists but whose stored file is gone: reading it throws.</summary>
+    public HashSet<Guid> Missing { get; } = [];
+
     public Task<byte[]?> ReadLatestAsync(Guid companyId, Guid documentId, DocumentFileKind kind, CancellationToken ct)
     {
         Reads.Add(documentId);
+        if (Missing.Contains(documentId))
+        {
+            throw new BlobNotFoundException($"{companyId}/{documentId}");
+        }
+
         return Task.FromResult(Files.GetValueOrDefault((documentId, kind)));
     }
 }

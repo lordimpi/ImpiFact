@@ -3,6 +3,7 @@ using ImpiFact.Application.Abstractions;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
+using ImpiFact.Application.Abstractions.Storage;
 using ImpiFact.Dian.Radian;
 using ImpiFact.Domain.Documents;
 
@@ -56,9 +57,18 @@ internal static class DocumentDetails
             return response;
         }
 
-        return await files.ReadLatestAsync(companyId, header.Id, DocumentFileKind.SignedXml, ct) is { } xml
-            ? response with { PaymentFormId = ReceivedInvoiceReader.PaymentFormOf(xml) }
-            : response;
+        byte[]? xml;
+        try
+        {
+            xml = await files.ReadLatestAsync(companyId, header.Id, DocumentFileKind.SignedXml, ct);
+        }
+        catch (BlobNotFoundException)
+        {
+            // The file row exists but its stored file is gone: the payment form is unknown, the detail still answers.
+            return response;
+        }
+
+        return xml is null ? response : response with { PaymentFormId = ReceivedInvoiceReader.PaymentFormOf(xml) };
     }
 }
 
