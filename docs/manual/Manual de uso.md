@@ -243,8 +243,10 @@ Quedan registradas estas acciones, cada una con su nombre en español y, debajo,
 | Contraseña restablecida | `auth.password_reset` | Nada; nunca el enlace ni la contraseña. |
 | Empresa creada | `company.created` | Los datos de la empresa. |
 | Datos de la empresa actualizados | `company.updated` | Solo los campos que cambiaron, con su valor nuevo. |
-| Software DIAN actualizado | `company.software_updated` | La familia, el ambiente y lo que cambió; del PIN solo `pin_changed: true`. |
+| Software DIAN actualizado | `company.software_updated` | La familia, el ambiente y lo que cambió; del PIN, del identificador del software y del id del set de pruebas solo `pin_changed`, `software_id_changed` y `test_set_id_changed` con el valor `true`. |
 | Certificado cargado | `company.certificate_uploaded` | El titular, el emisor y la vigencia; nunca el archivo ni su contraseña. |
+| Servidor de correo actualizado | `company.mail_settings_updated` | Los campos que cambiaron (servidor, puerto, usuario, cifrado, remitente y si usa el servidor de la plataforma) con su valor nuevo; de la contraseña solo `password_changed: true`. |
+| Logo actualizado | `company.logo_updated` | El tipo de imagen y su tamaño en bytes; nunca el archivo. |
 | Resolución creada o actualizada | `company.resolution_created`, `company.resolution_updated` | Los datos de la resolución o lo que cambió (también el próximo número); de la clave técnica solo `technical_key_changed: true`. |
 | Paso a producción o cambio de ambiente | `company.production_switched`, `company.environment_changed` | Las familias que cambiaron y su ambiente nuevo. |
 | Empresa desactivada o reactivada | `company.deactivated`, `company.reactivated` | El estado y, al desactivar, cuántas llaves de API se revocaron. |

@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
@@ -57,7 +59,13 @@ internal sealed class SaveCompanyLogoCommandValidator : AbstractValidator<SaveCo
     }
 }
 
-internal sealed class SaveCompanyLogoHandler(ICompanyRepository companies, ITenantContext tenant, ICompanyLogos logos)
+/// <summary>
+/// Guarda el logo y reemplaza el anterior. Auditoría (fase 7b, T3c): un <c>company.logo_updated</c> con el tipo de imagen
+/// (<c>content_type</c>) y el tamaño en bytes (<c>size</c>), nunca el archivo. El parámetro <paramref name="audit"/> es
+/// opcional solo para las pruebas que arman el caso de uso a mano.
+/// </summary>
+internal sealed class SaveCompanyLogoHandler(
+    ICompanyRepository companies, ITenantContext tenant, ICompanyLogos logos, IAuditTrail? audit = null)
     : IHandler<SaveCompanyLogoCommand, CompanyLogoResponse>
 {
     public async Task<Result<CompanyLogoResponse>> HandleAsync(SaveCompanyLogoCommand request, CancellationToken ct)
@@ -71,6 +79,12 @@ internal sealed class SaveCompanyLogoHandler(ICompanyRepository companies, ITena
         var content = request.Content!;
         var logo = new CompanyLogoImage(content, CompanyLogoFormat.Detect(content)!);
         await logos.SaveAsync(own.Value.Id, logo, ct);
+
+        // Se llama «size» y no «size_bytes»: la palabra «bytes» nombra un secreto y el registro la enmascararía.
+        var companyId = own.Value.Id;
+        audit?.Record(new AuditEntry(
+            AuditActions.CompanyLogoUpdated, AuditEntityTypes.Logo, companyId.ToString(), companyId,
+            new JsonObject { ["content_type"] = logo.ContentType, ["size"] = content.Length }));
         return new CompanyLogoResponse { ContentType = logo.ContentType, SizeBytes = content.Length };
     }
 }

@@ -406,6 +406,8 @@
         "updated": "Datos de la empresa actualizados",
         "software_updated": "Software DIAN actualizado",
         "certificate_uploaded": "Certificado cargado",
+        "mail_settings_updated": "Servidor de correo actualizado",
+        "logo_updated": "Logo actualizado",
         "resolution_created": "Resolución creada",
         "resolution_updated": "Resolución actualizada",
         "production_switched": "Paso a producción",

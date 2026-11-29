@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = [
   'company.updated',
   'company.software_updated',
   'company.certificate_uploaded',
+  'company.mail_settings_updated',
+  'company.logo_updated',
   'company.resolution_created',
   'company.resolution_updated',
   'company.production_switched',

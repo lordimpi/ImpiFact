@@ -17,10 +17,10 @@ public static class AuditChanges
     private static readonly string[] SecretRoots =
     [
         "cipher", "hash", "secret", "token", "password", "passwd", "passphrase", "privatekey", "apikey", "signingkey",
-        "masterkey", "authorization", "cookie", "pfx", "pkcs12",
+        "masterkey", "technicalkey", "authorization", "cookie", "pfx", "pkcs12", "clave", "contrasen", "contraseñ",
     ];
 
-    private static readonly HashSet<string> SecretWords = new(StringComparer.Ordinal) { "pin", "pwd", "bytes", "p12" };
+    private static readonly HashSet<string> SecretWords = new(StringComparer.Ordinal) { "pwd", "bytes", "p12", "base64" };
 
     /// <summary>
     /// Los campos de <paramref name="after"/> cuyo valor es distinto del de <paramref name="before"/> (o que no estaban),
@@ -53,17 +53,30 @@ public static class AuditChanges
 
     /// <summary>
     /// Si el nombre de una propiedad nombra un secreto. Se compara sin mayúsculas y sin separadores (<c>PinCipher</c>,
-    /// <c>pin_cipher</c> y <c>pinCipher</c> son lo mismo). Es secreto si contiene una raíz de secreto (cifrados, hashes,
-    /// tokens, contraseñas, llaves), si una de sus palabras es <c>pin</c>, <c>pwd</c>, <c>bytes</c> o <c>p12</c>, o si es
-    /// exactamente <c>certificate</c> (el certificado en Base64 del cuerpo de la subida).
+    /// <c>pin_cipher</c> y <c>pinCipher</c> son lo mismo). Es secreto si:
+    /// <list type="bullet">
+    /// <item>contiene una raíz de secreto: cifrados, hashes, tokens, contraseñas (también <c>clave</c> y
+    /// <c>contraseña</c>, con o sin eñe), llaves y la clave técnica (<c>technical_key</c>);</item>
+    /// <item>termina en <c>key</c>, como <c>key</c> sola o <c>encryption_key</c> (<c>revoked_keys</c> o <c>key_prefix</c>
+    /// no terminan así y se leen);</item>
+    /// <item>una de sus palabras empieza o termina en <c>pin</c> (<c>pin</c>, <c>pins</c>, <c>PINCode</c>,
+    /// <c>SOFTWAREPIN</c>);</item>
+    /// <item>una de sus palabras es <c>pwd</c>, <c>bytes</c>, <c>p12</c> o <c>base64</c> (<c>certificate_base64</c>);</item>
+    /// <item>o es exactamente <c>certificate</c> (el certificado en Base64 del cuerpo de la subida).</item>
+    /// </list>
+    /// Una marca como <c>technical_key_changed</c> también nombra un secreto, pero su valor verdadero o falso no se
+    /// enmascara (ver <see cref="WithoutSecrets"/>).
     /// </summary>
     public static bool IsSecret(string name)
     {
         var words = Words(name);
         var compact = string.Concat(words);
         return compact == "certificate"
+            || compact.EndsWith("key", StringComparison.Ordinal)
             || SecretRoots.Any(root => compact.Contains(root, StringComparison.Ordinal))
-            || words.Any(SecretWords.Contains);
+            || words.Any(word => SecretWords.Contains(word)
+                || word.StartsWith("pin", StringComparison.Ordinal)
+                || word.EndsWith("pin", StringComparison.Ordinal));
     }
 
     private static JsonNode? ToNode(object? value) => value switch

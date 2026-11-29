@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Email;
 using ImpiFact.Application.Abstractions.Handlers;
@@ -232,7 +234,13 @@ internal sealed class GetCompanyMailSettingsHandler(ICompanyRepository companies
 /// without one, the stored cipher stays only while the server is the same (host, port, username and encryption): a first
 /// save without password, or one that changes the server without bringing the password again, answers 422 and saves nothing.
 /// </summary>
-internal sealed class SaveCompanyMailSettingsHandler(ICompanyRepository companies, ITenantContext tenant, ISecretProtector secrets)
+/// <remarks>
+/// Auditoría (fase 7b, T3c): un <c>company.mail_settings_updated</c> con los campos que cambiaron y su valor nuevo y, si
+/// llegó una contraseña, <c>password_changed: true</c>, nunca la contraseña ni su cifrado. Si nada cambió, no queda
+/// registro. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </remarks>
+internal sealed class SaveCompanyMailSettingsHandler(
+    ICompanyRepository companies, ITenantContext tenant, ISecretProtector secrets, IAuditTrail? audit = null)
     : IHandler<SaveCompanyMailSettingsCommand, CompanyMailSettingsResponse>
 {
     public async Task<Result<CompanyMailSettingsResponse>> HandleAsync(SaveCompanyMailSettingsCommand request, CancellationToken ct)
@@ -254,6 +262,7 @@ internal sealed class SaveCompanyMailSettingsHandler(ICompanyRepository companie
             return Error.Validation([new FieldError("password", MailSettingsRules.PasswordRequiredForNewServer)]);
         }
 
+        var before = row is null ? new Dictionary<string, object?>() : CompanyAudit.MailSettingsData(row);
         if (row is null)
         {
             row = new CompanyMailSettings { CompanyId = own.Value.Id };
@@ -270,6 +279,20 @@ internal sealed class SaveCompanyMailSettingsHandler(ICompanyRepository companie
         if (request.Password is not null)
         {
             row.PasswordCipher = secrets.Protect(SecretPurposes.SmtpPassword, request.Password);
+        }
+
+        var changes = AuditChanges.Diff(before, CompanyAudit.MailSettingsData(row));
+        if (request.Password is not null)
+        {
+            changes ??= new JsonObject();
+            changes["password_changed"] = true;
+        }
+
+        if (changes is not null)
+        {
+            var companyId = own.Value.Id;
+            audit?.Record(new AuditEntry(
+                AuditActions.CompanyMailSettingsUpdated, AuditEntityTypes.MailSettings, companyId.ToString(), companyId, changes));
         }
 
         return CompanyMailSettingsResponse.From(row);

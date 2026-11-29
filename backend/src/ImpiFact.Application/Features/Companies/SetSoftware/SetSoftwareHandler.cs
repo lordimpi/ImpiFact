@@ -17,8 +17,9 @@ namespace ImpiFact.Application.Features.Companies.SetSoftware;
 /// </summary>
 /// <remarks>
 /// Auditoría (fase 7b, S3.4): un solo <c>company.software_updated</c> con, por cada familia que cambió, su ambiente y los
-/// campos nuevos; del PIN solo queda <c>pin_changed: true</c> cuando llegó uno, nunca el valor ni el cifrado. Si nada
-/// cambió, no queda registro. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de
+/// campos nuevos; del PIN solo queda <c>pin_changed: true</c> cuando llegó uno, nunca el valor ni el cifrado, y del
+/// identificador del software y del id del set de pruebas solo <c>software_id_changed</c> y <c>test_set_id_changed</c>
+/// cuando cambiaron. Si nada cambió, no queda registro. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de
 /// uso a mano.
 /// </remarks>
 internal sealed class SetSoftwareHandler(
@@ -114,7 +115,8 @@ internal sealed class SetSoftwareHandler(
 
         foreach (var (field, value) in fields ?? new JsonObject())
         {
-            change[field] = value?.DeepClone();
+            var (name, logged) = CompanyAudit.Flagged(field, value);
+            change[name] = logged;
         }
 
         return change;

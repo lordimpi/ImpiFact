@@ -15,7 +15,8 @@ namespace ImpiFact.Integration.Tests.Platform.AuditTrail;
 /// <summary>
 /// The audit trail of the company configuration (phase 7b, T3b, S3.4): creation and data, DIAN software (the PIN never,
 /// only <c>pin_changed</c>), certificate (subject, issuer and validity only), resolutions, environment and production,
-/// and deactivation by the platform. A rejected request leaves no row.
+/// deactivation by the platform, the own mail server (never its password, only <c>password_changed</c>) and the logo (its
+/// type and size, never the file). A rejected request leaves no row.
 /// </summary>
 [Category("Integration")]
 public sealed class CompanyAuditTests
@@ -107,13 +108,13 @@ public sealed class CompanyAuditTests
         AssertLog(logs[0], "company.software_updated", "software", company.Id.ToString(), company.Id, ActorKind.ApiKey, company.Key.ApiKeyId, first);
         var software = await QueryAsync(db => db.Set<CompanySoftware>().IgnoreQueryFilters().SingleAsync(row => row.CompanyId == company.Id));
         AssertChanges(logs[0], """
-            {"software":[{"document_kind":"invoice","type_environment_id":2,"software_id":"soft-auditado","pin_changed":true,
-              "url":"https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc","test_set_id":"set-auditado"}]}
+            {"software":[{"document_kind":"invoice","type_environment_id":2,"software_id_changed":true,"pin_changed":true,
+              "url":"https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc","test_set_id_changed":true}]}
             """);
         AssertChanges(logs[1], """
             {"software":[{"document_kind":"invoice","type_environment_id":2,"url":"https://ejemplo.dian.test/servicio.svc"}]}
             """);
-        AssertNoSecret(logs[0], pin, software.PinCipher);
+        AssertNoSecret(logs[0], pin, software.PinCipher, "soft-auditado", "set-auditado");
         Assert.Multiple(async () =>
         {
             Assert.That(rejectedResponse.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
@@ -280,6 +281,81 @@ public sealed class CompanyAuditTests
             Assert.That(unknownResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(await LogsOfAsync(twice), Is.Empty, "Deactivating an inactive company changes nothing.");
             Assert.That(await LogsOfAsync(unknown), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Saving_the_mail_server_records_the_changed_fields_and_password_changed_but_never_the_password()
+    {
+        using var platform = await PlatformAsync();
+        var company = await CompanyAsync(platform);
+        const string password = "Smtp-Clave-Auditada-2026!";
+        var path = $"/api/v1/companies/{company.Nit}/mail-settings";
+        var token = company.Key.Http.DefaultRequestHeaders.Authorization!.Parameter;
+        var body = new Dictionary<string, object?>
+        {
+            ["host"] = "smtp.empresa.test", ["port"] = 587, ["username"] = "facturacion@empresa.test", ["password"] = password,
+            ["encryption"] = "TLS", ["from_address"] = "facturacion@empresa.test", ["from_name"] = "Facturación Empresa",
+        };
+
+        using var first = Client(token, company.Key.ApiKeyId);
+        using var firstResponse = await first.Http.PutAsJsonAsync(path, body);
+        body.Remove("password");
+        body["from_name"] = "Facturación Nueva";
+        using var second = Client(token, company.Key.ApiKeyId);
+        using var secondResponse = await second.Http.PutAsJsonAsync(path, body);
+        using var same = Client(token, company.Key.ApiKeyId);
+        using var sameResponse = await same.Http.PutAsJsonAsync(path, body);
+        body["host"] = "smtp.otro.test";
+        using var rejected = Client(token, company.Key.ApiKeyId);
+        using var rejectedResponse = await rejected.Http.PutAsJsonAsync(path, body);
+
+        Assert.That(firstResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await firstResponse.Content.ReadAsStringAsync());
+        Assert.That(secondResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), await secondResponse.Content.ReadAsStringAsync());
+        var logs = await LogsAsync("company.mail_settings_updated", company.Id.ToString());
+        Assert.That(logs, Has.Count.EqualTo(2));
+        AssertLog(logs[0], "company.mail_settings_updated", "mail_settings", company.Id.ToString(), company.Id, ActorKind.ApiKey, company.Key.ApiKeyId, first);
+        AssertChanges(logs[0], """
+            {"use_platform_default":false,"host":"smtp.empresa.test","port":587,"username":"facturacion@empresa.test",
+             "encryption":"tls","from_address":"facturacion@empresa.test","from_name":"Facturación Empresa","password_changed":true}
+            """);
+        AssertLog(logs[1], "company.mail_settings_updated", "mail_settings", company.Id.ToString(), company.Id, ActorKind.ApiKey, company.Key.ApiKeyId, second);
+        AssertChanges(logs[1], """{"from_name":"Facturación Nueva"}""");
+        var cipher = await QueryAsync(db => db.Set<CompanyMailSettings>().IgnoreQueryFilters()
+            .Where(row => row.CompanyId == company.Id).Select(row => row.PasswordCipher).SingleAsync());
+        AssertNoSecret(logs[0], password, cipher!);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sameResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(rejectedResponse.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
+            Assert.That(await LogsOfAsync(same), Is.Empty, "Saving the same server changes nothing.");
+            Assert.That(await LogsOfAsync(rejected), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Uploading_a_logo_records_its_type_and_size_but_never_the_file()
+    {
+        using var platform = await PlatformAsync();
+        var company = await CompanyAsync(platform);
+        var path = $"/api/v1/companies/{company.Nit}/logo";
+        var token = company.Key.Http.DefaultRequestHeaders.Authorization!.Parameter;
+
+        using var upload = Client(token, company.Key.ApiKeyId);
+        using var uploaded = await upload.Http.PutAsync(path, CompanyLogoApiTests.Form(CompanyLogoApiTests.Png, "logo.png", "image/png"));
+        using var rejected = Client(token, company.Key.ApiKeyId);
+        using var rejectedResponse = await rejected.Http.PutAsync(path, CompanyLogoApiTests.Form([1, 2, 3], "logo.svg", "image/svg+xml"));
+
+        Assert.That(uploaded.StatusCode, Is.EqualTo(HttpStatusCode.OK), await uploaded.Content.ReadAsStringAsync());
+        var logs = await LogsAsync("company.logo_updated", company.Id.ToString());
+        Assert.That(logs, Has.Count.EqualTo(1));
+        AssertLog(logs[0], "company.logo_updated", "logo", company.Id.ToString(), company.Id, ActorKind.ApiKey, company.Key.ApiKeyId, upload);
+        AssertChanges(logs[0], $$"""{"content_type":"image/png","size":{{CompanyLogoApiTests.Png.Length}}}""");
+        AssertNoSecret(logs[0], Convert.ToBase64String(CompanyLogoApiTests.Png)[..24]);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(rejectedResponse.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
+            Assert.That(await LogsOfAsync(rejected), Is.Empty);
         });
     }
 }

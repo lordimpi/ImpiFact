@@ -105,7 +105,7 @@ public sealed class AuditTrailRulesTests
         Assert.Multiple(() =>
         {
             Assert.That(AuditActions.All, Is.Unique);
-            Assert.That(AuditActions.All, Has.Count.EqualTo(23));
+            Assert.That(AuditActions.All, Has.Count.EqualTo(25));
             foreach (var action in AuditActions.All)
             {
                 Assert.That(Regex.IsMatch(action, "^[a-z]+(_[a-z]+)*\\.[a-z]+(_[a-z]+)*$"), Is.True, action);

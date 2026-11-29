@@ -34,6 +34,15 @@ public static class AuditActions
     /// <summary>Se subió un certificado digital; queda el sujeto, el emisor y la vigencia, nunca el archivo ni su clave.</summary>
     public const string CompanyCertificateUploaded = "company.certificate_uploaded";
 
+    /// <summary>
+    /// Cambió el servidor de correo propio (SMTP) de la empresa: quedan los campos que cambiaron (servidor, puerto, usuario,
+    /// cifrado, remitente) y, si llegó una contraseña, solo <c>password_changed</c>, nunca la contraseña.
+    /// </summary>
+    public const string CompanyMailSettingsUpdated = "company.mail_settings_updated";
+
+    /// <summary>Se subió el logo de la empresa; queda el tipo de imagen y su tamaño en bytes, nunca el archivo.</summary>
+    public const string CompanyLogoUpdated = "company.logo_updated";
+
     /// <summary>Se creó una resolución de numeración.</summary>
     public const string CompanyResolutionCreated = "company.resolution_created";
 
@@ -83,7 +92,7 @@ public static class AuditActions
     public static readonly IReadOnlyList<string> All =
     [
         LoginSucceeded, LoginFailed, Logout, PasswordReset, CompanyCreated, CompanyUpdated, CompanySoftwareUpdated,
-        CompanyCertificateUploaded, CompanyResolutionCreated, CompanyResolutionUpdated, CompanyProductionSwitched,
+        CompanyCertificateUploaded, CompanyMailSettingsUpdated, CompanyLogoUpdated, CompanyResolutionCreated, CompanyResolutionUpdated, CompanyProductionSwitched,
         CompanyEnvironmentChanged, CompanyDeactivated, CompanyReactivated, UserCreated, UserRoleChanged, UserDeactivated,
         UserReactivated, ApiKeyCreated, ApiKeyRevoked, PlanCreated, PlanUpdated, PlanAssigned,
     ];
@@ -105,6 +114,12 @@ public static class AuditEntityTypes
 
     /// <summary>El ambiente de las familias de la empresa; el id de la entidad es el de la empresa.</summary>
     public const string Environment = "environment";
+
+    /// <summary>El servidor de correo propio de la empresa; el id de la entidad es el de la empresa.</summary>
+    public const string MailSettings = "mail_settings";
+
+    /// <summary>El logo de la empresa; el id de la entidad es el de la empresa.</summary>
+    public const string Logo = "logo";
 
     public const string ApiKey = "api_key";
 
