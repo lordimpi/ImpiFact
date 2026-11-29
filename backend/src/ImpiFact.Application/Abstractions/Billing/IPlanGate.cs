@@ -16,10 +16,14 @@ namespace ImpiFact.Application.Abstractions.Billing;
 public interface IPlanGate
 {
     /// <summary>
-    /// Revisa, antes de emitir, que el plan vigente esté activo, dentro de su periodo y con documentos disponibles de
-    /// la familia <paramref name="kind"/>.
+    /// Revisa, antes de emitir, que el plan vigente esté activo, que incluya la familia <paramref name="kind"/> (tenga
+    /// su fila de cupo; fase 7b, S2.1) y que esté dentro de su periodo y con documentos disponibles de esa familia.
     /// </summary>
-    /// <returns>Nulo si se puede emitir; si no, el error con el mensaje del PHP.</returns>
+    /// <param name="kind">Familia del plan del documento: la factura del sector salud es <see cref="DocumentKind.HealthInvoice"/>.</param>
+    /// <returns>
+    /// Nulo si se puede emitir; si no, el error con el mensaje del PHP, o <c>plan.family_not_included</c> si el plan no
+    /// incluye la familia.
+    /// </returns>
     Task<Error?> CheckIssueAsync(Guid companyId, DocumentKind kind, CancellationToken ct);
 
     /// <summary>

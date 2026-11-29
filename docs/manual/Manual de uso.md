@@ -203,18 +203,33 @@ El archivo (`empresas.csv` o `empresas.xlsx`) trae las empresas que cumplen la b
 
 ### Planes
 
-Un plan define cuántos documentos de cada familia puede emitir una empresa en cada periodo. Un documento cuenta cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza.
+Un plan define qué familias de documentos puede emitir una empresa y cuántos documentos de cada una en cada periodo. Un documento cuenta cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza.
 
-1. En la barra lateral, haga clic en «Planes». Verá la lista **Planes de la plataforma** con el periodo, las cantidades por familia y el estado de cada plan.
+El plan se vende por paquetes, uno por familia de documentos:
+
+| Paquete                  | Qué incluye                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Facturas y notas         | La factura electrónica en todos sus tipos (AIU, mandato, transporte, exportación…) y sus notas.                     |
+| Nómina electrónica       | Los documentos de nómina electrónica.                                                                               |
+| Eventos RADIAN           | Los eventos sobre las facturas recibidas (acuse de recibo, recibo del bien, aceptación, reclamo…).                  |
+| Documento soporte        | El documento soporte en adquisiciones a no obligados a facturar y su nota de ajuste.                                |
+| Factura del sector salud | La factura de los prestadores de servicios de salud (IPS, clínicas). Sus notas son del paquete de facturas y notas. |
+
+1. En la barra lateral, haga clic en «Planes». Verá la lista **Planes de la plataforma** con el periodo, la cantidad de cada paquete y el estado de cada plan. Un paquete que el plan no incluye aparece como «No incluido».
 2. Para crear uno, haga clic en «Nuevo plan». Para cambiar uno existente, haga clic en «Editar» en su fila.
-3. Escriba el **Nombre** (no se puede repetir), elija el **Periodo** («Mensual», «Anual» o «Paquete») y escriba los **Documentos por periodo** de cada familia (0 = la empresa no puede emitir documentos de esa familia).
-4. Deje marcado **Plan activo** y haga clic en «Guardar».
+3. Escriba el **Nombre** (no se puede repetir) y elija el **Periodo** («Mensual», «Anual» o «Paquete»).
+4. En **Documentos por periodo**, marque los paquetes que incluye el plan (por ejemplo, «Incluye factura del sector salud») y escriba la cantidad de documentos de cada uno (0 = el paquete está incluido pero no deja emitir documentos). Un plan nuevo trae marcados facturas y notas, nómina, eventos RADIAN y documento soporte; la factura del sector salud se marca aparte. Debe quedar al menos un paquete marcado.
+5. Deje marcado **Plan activo** y haga clic en «Guardar».
+
+Si una empresa intenta emitir un documento de un paquete que su plan no incluye, ImpiFact lo rechaza con un mensaje que nombra el paquete; ese rechazo es distinto del que aparece cuando se agotan los documentos de un paquete incluido.
 
 ![Lista de planes.](img/14-plataforma-planes.png)
 
 ![Diálogo «Nuevo plan».](img/15-plataforma-nuevo-plan.png)
 
 > **Nota:** un plan inactivo no deja emitir a las empresas que lo tienen asignado. Para suspender un plan sin borrarlo, desmarque **Plan activo**. Con «Empresas», en la fila de un plan, ve qué empresas lo tienen.
+
+> **Nota:** el panel de la empresa oculta lo que su plan no incluye: sin el paquete de documento soporte no aparece «Documento soporte», sin eventos RADIAN no aparece «Documentos recibidos» y sin el paquete de salud el tipo «Factura del sector salud» no aparece en «Tipo de factura». Una empresa sin plan asignado no tiene límites y ve todo.
 
 ### Asignar un plan a una empresa
 
@@ -478,7 +493,7 @@ Todos los tipos usan el mismo cliente, el mismo pago y las mismas líneas; los t
 - **Factura de mandato.** Para vender a nombre de otra persona o empresa. En cada línea vendida por cuenta de un tercero, escriba el **NIT del mandante**; el panel calcula el dígito de verificación. Deje vacías las líneas que son venta propia.
 - **Factura de transporte de carga.** Para el servicio de transporte de carga. En cada línea que corresponde a una remesa del RNDC (Registro Nacional de Despachos de Carga), marque «Esta línea es una remesa del RNDC» y escriba el número de la remesa en el RNDC, el número interno, el valor, la unidad y la cantidad transportada.
 - **Factura de exportación.** Para ventas al exterior. Usa la resolución y el consecutivo de exportación, que se registran aparte en **Resoluciones de numeración**. Elija el **Incoterm** y escriba las condiciones del transporte y quién responde por el riesgo. Si la factura va en otra moneda, elíjala y escriba la tasa de cambio y su fecha (ImpiFact no la consulta en línea); los precios de las líneas van entonces en esa moneda. Si el comprador está fuera de Colombia, elija su país y escriba la ciudad y el estado o provincia. La marca y el modelo de cada línea son opcionales.
-- **Factura del sector salud.** Para prestadores de servicios de salud: pide el periodo facturado, el tipo de operación del sector salud, los datos del prestador y la cobertura y, si los hay, los usuarios atendidos y el aporte del usuario (copago o cuota moderadora), que se descuenta del valor a pagar.
+- **Factura del sector salud.** Solo aparece si el plan de la empresa incluye el paquete de factura del sector salud. Para prestadores de servicios de salud: pide el periodo facturado, el tipo de operación del sector salud, los datos del prestador y la cobertura y, si los hay, los usuarios atendidos y el aporte del usuario (copago o cuota moderadora), que se descuenta del valor a pagar.
 
 Si la DIAN o ImpiFact rechazan un dato, el mensaje aparece debajo del campo correspondiente.
 
@@ -634,7 +649,7 @@ La tabla **Llaves de la empresa** muestra cómo comienza cada llave, sus permiso
 
 ### Mi plan
 
-En la barra lateral, haga clic en «Mi plan» para ver el plan contratado por la empresa, su periodo y estado, y los **Documentos del periodo**: cuántos ha usado y cuántos le quedan de cada familia. El consumo sube cuando la DIAN acepta un documento.
+En la barra lateral, haga clic en «Mi plan» para ver el plan contratado por la empresa, su periodo y estado, los **Paquetes incluidos** y los **Documentos del periodo**: cuántos ha usado y cuántos le quedan de cada familia. El consumo sube cuando la DIAN acepta un documento. Una factura del sector salud cuenta en su propio paquete; sus notas cuentan en facturas y notas.
 
 ![Pantalla «Mi plan».](img/66-mi-plan.png)
 
@@ -663,7 +678,7 @@ El tablero la muestra en **Resoluciones por agotarse** y ImpiFact le envía un a
 
 ### Se acabaron los documentos del plan
 
-Cuando la empresa usa todos los documentos de su plan, la emisión se rechaza. Revise el consumo en «Mi plan» y comuníquese con su proveedor de ImpiFact para renovarlo o cambiarlo.
+Cuando la empresa usa todos los documentos de su plan, la emisión se rechaza. Revise el consumo en «Mi plan» y comuníquese con su proveedor de ImpiFact para renovarlo o cambiarlo. Si el mensaje dice que el plan no incluye un paquete (por ejemplo, la factura del sector salud), pida a su proveedor que agregue ese paquete al plan.
 
 ### Mi sesión se cerró sola
 

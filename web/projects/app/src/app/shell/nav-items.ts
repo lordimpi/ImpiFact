@@ -5,6 +5,7 @@ import { MASTERS_ROLES } from '@impifact/feature-masters';
 import { NOTIFICATIONS_ROLES } from '@impifact/feature-notifications';
 import { PLANS_ROLES } from '@impifact/feature-plans';
 import { PLATFORM_ROLES, PLATFORM_SCOPE } from '@impifact/feature-platform';
+import type { PlanFamily } from '@impifact/core';
 
 /** Main menu entry; without `roles` anyone sees it, with `roles` only a session with one of them (section 7). */
 export interface NavItem {
@@ -16,6 +17,8 @@ export interface NavItem {
   roles?: readonly string[];
   /** Token scope the entry also needs (for example `platform:*`, only present without an active company). */
   scope?: string;
+  /** Plan family the entry belongs to; hidden when the current plan does not include it (phase 7b, S2.1). */
+  family?: PlanFamily;
 }
 
 /** Section of the sidebar; without `label` it has no heading. Empty sections are hidden. */
@@ -80,6 +83,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ICONS.supportDocument,
         roles: DOCUMENTS_ROLES,
         scope: ISSUE_SCOPE,
+        family: 'support_document',
       },
     ],
   },
@@ -97,6 +101,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'nav.receivedDocuments',
         icon: ICONS.receivedDocuments,
         roles: DOCUMENTS_ROLES,
+        // Received documents are where the company records its RADIAN events.
+        family: 'events',
       },
       { path: '/clientes', label: 'nav.customers', icon: ICONS.customers, roles: MASTERS_ROLES },
       { path: '/productos', label: 'nav.products', icon: ICONS.products, roles: MASTERS_ROLES },

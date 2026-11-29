@@ -307,6 +307,36 @@ public sealed class OpenApiContractTests
         });
     }
 
+    // Phase 7b, T4: packages by family are additive: two optional request fields and two new response members.
+    [TestCase("/api/v1/plans", "post")]
+    [TestCase("/api/v1/plans/{id}", "put")]
+    public void The_plan_body_takes_optional_families_and_a_health_quota(string path, string method)
+    {
+        var schema = _document.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("requestBody")
+            .GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        if (schema.TryGetProperty("$ref", out var reference))
+        {
+            schema = _document.GetProperty("components").GetProperty("schemas").GetProperty(reference.GetString()!.Split('/')[^1]);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(schema.GetProperty("properties").GetProperty("families").GetRawText(), Does.Contain("array"));
+            Assert.That(schema.GetProperty("properties").TryGetProperty("qty_docs_health", out _), Is.True);
+            Assert.That(Names(schema, "required"), Does.Not.Contain("families").And.Not.Contain("qty_docs_health"));
+        });
+    }
+
+    [TestCase("PlanResponse", "families")]
+    [TestCase("PlanResponse", "qty_docs_health")]
+    [TestCase("DashboardPlanResponse", "families")]
+    public void The_plan_responses_list_the_families(string schemaName, string property)
+    {
+        var schema = _document.GetProperty("components").GetProperty("schemas").GetProperty(schemaName);
+
+        Assert.That(schema.GetProperty("properties").TryGetProperty(property, out _), Is.True);
+    }
+
     // Phase 7b, T3: the platform audit viewer is a new read with optional filters only.
     [Test]
     public void The_platform_audit_log_list_takes_only_optional_filters_and_documents_its_items()

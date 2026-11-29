@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SessionStore } from '@impifact/core';
+import { PlanFamiliesStore, SessionStore } from '@impifact/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentPath } from './current-path';
 import { NAV_GROUPS, NavItem, activeNavPath } from './nav-items';
@@ -17,10 +17,11 @@ import { NAV_GROUPS, NavItem, activeNavPath } from './nav-items';
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
 /**
- * Sidebar of the panel: brand and main menu grouped by section, filtered by role and scope. From 1024px it is fixed;
- * below that it is an off-canvas drawer (`open`) that the top bar toggles. Escape, the close button and choosing a
- * link ask the shell to close it (`closed`). A closed drawer is hidden with `visibility`, so its links leave the tab
- * order. An open drawer is modal: the shell makes the page behind it inert and Tab and Shift+Tab cycle inside it.
+ * Sidebar of the panel: brand and main menu grouped by section, filtered by role, scope and the families of the current
+ * plan. From 1024px it is fixed; below that it is an off-canvas drawer (`open`) that the top bar toggles. Escape, the
+ * close button and choosing a link ask the shell to close it (`closed`). A closed drawer is hidden with `visibility`,
+ * so its links leave the tab order. An open drawer is modal: the shell makes the page behind it inert and Tab and
+ * Shift+Tab cycle inside it.
  */
 @Component({
   selector: 'app-sidebar',
@@ -39,6 +40,7 @@ const FOCUSABLE = 'a[href], button:not([disabled])';
 })
 export class SidebarComponent {
   private readonly session = inject(SessionStore);
+  private readonly planFamilies = inject(PlanFamiliesStore);
   private readonly path = injectCurrentPath();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -84,7 +86,8 @@ export class SidebarComponent {
   private allowed(item: NavItem): boolean {
     return (
       (!item.roles || (this.session.isAuthenticated() && this.session.hasRole(...item.roles))) &&
-      (!item.scope || this.session.hasScope(item.scope))
+      (!item.scope || this.session.hasScope(item.scope)) &&
+      (!item.family || this.planFamilies.includes(item.family))
     );
   }
 }

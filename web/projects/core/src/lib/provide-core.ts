@@ -11,6 +11,10 @@ import { InactivityMonitor } from './inactivity/inactivity-monitor';
 import { CORE_ROUTE_PATHS, CoreRoutePaths, DEFAULT_CORE_ROUTE_PATHS } from './session/route-paths';
 import { SessionStore } from './session/session.store';
 
+// Familias del plan vigente (fase 7b, S2.1): el store y su guard se publican junto al arranque de core.
+export { PlanFamiliesStore, planFamilyGuard } from './plans/plan-families.store';
+export type { PlanFamily } from './plans/plan-families.store';
+
 export interface CoreOptions {
   /** Rutas de login, inicio y selección de empresa, si difieren de la sección 7 de la arquitectura. */
   routePaths?: Partial<CoreRoutePaths>;

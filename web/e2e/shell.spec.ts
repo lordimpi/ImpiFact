@@ -94,6 +94,40 @@ test('hides the issuing entries from a seller without the issuing scope', async 
   await expect(nav.getByRole('link', { name: 'Llaves de API' })).toHaveCount(0);
 });
 
+test('hides the support document and RADIAN entries and screens when the plan does not include them', async ({
+  page,
+}) => {
+  await signInAt(page, '/', { planFamilies: ['invoice', 'health_invoice'] });
+
+  const nav = mainNav(page);
+  await expect(nav.getByRole('list', { name: 'Emisión' }).getByRole('link')).toHaveText([
+    'Nueva factura',
+    'Nota crédito',
+    'Nota débito',
+  ]);
+  await expect(nav.getByRole('list', { name: 'Consulta' }).getByRole('link')).toHaveText([
+    'Documentos',
+    'Clientes',
+    'Productos',
+  ]);
+
+  // A screen outside the plan sends to the home page, even from its address.
+  await page.goto('/documentos/documento-soporte');
+  await expect(page).toHaveURL('/');
+  await page.goto('/documentos/recibidos');
+  await expect(page).toHaveURL('/');
+});
+
+test('shows the support document and RADIAN entries when the plan includes them', async ({
+  page,
+}) => {
+  await signInAt(page, '/', { planFamilies: ['invoice', 'support_document', 'events'] });
+
+  const nav = mainNav(page);
+  await expect(nav.getByRole('link', { name: 'Documento soporte' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Documentos recibidos' })).toBeVisible();
+});
+
 test('shows only the home and the notices to a customer', async ({ page }) => {
   await signInAt(page, '/', { roles: ['customer'], scopes: ['documents:read'] });
 

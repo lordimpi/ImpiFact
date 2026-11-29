@@ -37,6 +37,14 @@ public sealed record CreatePlanCommand : ICommand, ICompanyOptional
     [JsonPropertyName("qty_docs_ds")]
     public long? QtyDocsDs { get; init; }
 
+    /// <summary>Facturas del sector salud que incluye el plan en cada periodo (fase 7b, S2.1); opcional.</summary>
+    [JsonPropertyName("qty_docs_health")]
+    public long? QtyDocsHealth { get; init; }
+
+    /// <summary>Familias que incluye el plan; sin ella, las cuatro del PHP (más la de salud si llega <c>qty_docs_health</c>).</summary>
+    [JsonPropertyName("families")]
+    public IReadOnlyList<string>? Families { get; init; }
+
     /// <summary>1 mensual, 2 anual, 3 paquete.</summary>
     [JsonPropertyName("period")]
     public int? Period { get; init; }
@@ -65,6 +73,8 @@ public sealed class CreatePlanValidator : AbstractValidator<CreatePlanCommand>
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsPayroll), "qty_docs_payroll");
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsRadian), "qty_docs_radian");
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsDs), "qty_docs_ds");
+        StorePlanValidator.HealthQuantity(RuleFor(command => command.QtyDocsHealth), command => command.Families);
+        StorePlanValidator.Families(RuleFor(command => command.Families));
         StorePlanValidator.Period(RuleFor(command => command.Period));
 
         RuleFor(command => command.Observations)
@@ -106,7 +116,8 @@ internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant,
 
         var values = new PlanValues(
             (PlanPeriod)request.Period!.Value, request.State ?? true, request.Observations, request.QtyDocsInvoice!.Value,
-            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value);
+            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value, request.QtyDocsHealth,
+            StorePlanValidator.KindsOf(request.Families));
         return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, null, id, name, values, clock.UtcNow, ct, audit) };
     }
 }

@@ -45,7 +45,9 @@ internal static class OpenApiIntroduction
            `token` la API key de la empresa. Se muestra una sola vez: guárdela en un lugar seguro.
         2. **Configurar la empresa** con su propia llave: software ante la DIAN (`PUT /api/v1/companies/{nit}/software`),
            certificado de firma (`PUT .../certificate`) y resolución de numeración (`PUT .../resolution`). Si la empresa
-           tiene un plan de documentos, la plataforma se lo asigna con `PUT /api/v1/companies/{nit}/plan`.
+           tiene un plan de documentos, la plataforma se lo asigna con `PUT /api/v1/companies/{nit}/plan`. El plan se
+           vende por paquetes de familias (factura, nómina, documento soporte, eventos RADIAN y factura del sector salud):
+           emitir una familia que el plan no incluye responde 403 (`plan.family_not_included`).
         3. **Emitir** una factura o una nota: `POST /api/v1/documents/invoices`, `.../credit-notes` o `.../debit-notes`.
            La respuesta es inmediata: el documento queda firmado, con su CUFE o CUDE (código único de la factura o de la
            nota) y en cola (`Queued`), todavía sin respuesta de la DIAN.

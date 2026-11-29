@@ -30,6 +30,8 @@ internal sealed class EfPlanStore(ImpiFactDbContext db, PendingPlanUsage pending
 
     public void Add(PlanQuota quota) => db.Set<PlanQuota>().Add(quota);
 
+    public void Remove(PlanQuota quota) => db.Set<PlanQuota>().Remove(quota);
+
     public async Task<IReadOnlyList<PlanWithQuotas>> ListPlansAsync(int? planId, CancellationToken ct)
     {
         var plans = await db.Set<Plan>().AsNoTracking()

@@ -48,6 +48,8 @@
     "payroll": "Nómina",
     "radian": "Eventos RADIAN",
     "ds": "Documento soporte",
+    "health": "Sector salud",
+    "notIncluded": "No incluido",
     "state": "Estado",
     "active": "Activo",
     "inactive": "Inactivo",
@@ -73,6 +75,7 @@
     "payroll": "Nómina electrónica",
     "radian": "Eventos RADIAN",
     "ds": "Documento soporte",
+    "health": "Factura del sector salud",
     "observations": "Observaciones",
     "state": "Plan activo",
     "duplicate": "Ya existe un plan con ese nombre.",
@@ -80,15 +83,24 @@
     "namePlaceholder": "Por ejemplo, Mensual 100",
     "quantityPlaceholder": "Por ejemplo, 100",
     "observationsPlaceholder": "Por ejemplo, precio o condiciones acordadas",
+    "includes": {
+      "invoice": "Incluye facturas y notas",
+      "payroll": "Incluye nómina electrónica",
+      "radian": "Incluye eventos RADIAN",
+      "ds": "Incluye documento soporte",
+      "health": "Incluye factura del sector salud"
+    },
+    "noFamily": "Marque al menos una familia de documentos: un plan sin familias no deja emitir nada.",
     "help": {
       "id": "Número que identifica el plan. Lo asigna la plataforma al crearlo y no se puede cambiar.",
       "name": "Nombre con el que verá el plan al asignarlo a una empresa, por ejemplo «Mensual 100». No se puede repetir.",
       "period": "Mensual: el plan vence un mes después de asignado. Anual: vence al año. Paquete: no vence; se acaba cuando la empresa usa todos sus documentos. Al volver a asignar el plan empieza un periodo nuevo y el consumo vuelve a cero.",
-      "quantities": "Cuántos documentos de cada familia puede emitir la empresa en cada periodo del plan. Cuenta un documento cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza. 0 = la empresa no puede emitir documentos de esa familia.",
+      "quantities": "Marque las familias que incluye el plan; una familia sin marcar no se puede emitir. Cuántos documentos de cada familia puede emitir la empresa en cada periodo del plan. Cuenta un documento cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza. 0 = la empresa no puede emitir documentos de esa familia.",
       "invoice": "Facturas electrónicas y notas crédito y débito que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir facturas ni notas.",
       "payroll": "Documentos de nómina electrónica que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir nómina.",
       "radian": "Eventos RADIAN (acuse de recibo, recibo del bien, aceptación, reclamo…) que puede registrar la empresa en cada periodo del plan. 0 = no puede registrar eventos.",
       "ds": "Documentos soporte en adquisiciones a no obligados a facturar que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir documentos soporte.",
+      "health": "Facturas del sector salud (IPS, clínicas y otros prestadores) que puede emitir la empresa en cada periodo del plan. Es un paquete aparte de las facturas: las notas de estas facturas cuentan en facturas y notas. 0 = no puede emitir facturas del sector salud.",
       "observations": "Notas sobre el plan para la plataforma, por ejemplo el precio o las condiciones acordadas. Opcional.",
       "state": "Un plan inactivo no deja emitir a las empresas que lo tienen asignado. Desmárquelo para suspender el plan sin borrarlo."
     }

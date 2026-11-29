@@ -72,3 +72,12 @@
   margin-block-end: var(--if-space-1);
   font-weight: var(--if-font-weight-medium);
 }
+
+/* Packages of the plan: a short list of family names. */
+.plan-families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--if-space-1) var(--if-space-3);
+  margin: 0;
+  padding-inline-start: var(--if-space-4);
+}

@@ -3,11 +3,13 @@
 
 export interface PlanResponse {
   created_at?: string;
+  families?: Array<string>;
   id?: (number | string);
   name?: string;
   observations?: (string | null);
   period?: (number | string);
   qty_docs_ds?: (number | string);
+  qty_docs_health?: (number | string | null);
   qty_docs_invoice?: (number | string);
   qty_docs_payroll?: (number | string);
   qty_docs_radian?: (number | string);

@@ -102,6 +102,26 @@ async function fillLine(): Promise<void> {
 }
 
 describe('SupportDocumentIssuePage', () => {
+  it('sends to the home page when the plan does not include the support document', async () => {
+    const { router, http } = await renderDocumentsRoute('/documentos/documento-soporte', {}, [
+      'invoice',
+    ]);
+
+    expect(await screen.findByText('stub')).toBeTruthy();
+    expect(router.url).toBe('/');
+    http.expectNone('/api/v1/documents/support-documents');
+  });
+
+  it('opens when the plan includes the support document', async () => {
+    await renderDocumentsRoute('/documentos/documento-soporte', {}, [
+      'invoice',
+      'support_document',
+    ]);
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByText('stub')).toBeNull();
+  });
+
   // jsdom has no matchMedia nor scrollIntoView; the Optimus select and date picker overlays use them.
   beforeAll(() => {
     window.matchMedia ??= ((query: string) => ({

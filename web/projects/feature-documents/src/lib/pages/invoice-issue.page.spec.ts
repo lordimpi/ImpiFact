@@ -312,6 +312,55 @@ describe('InvoiceIssuePage', () => {
     });
   });
 
+  describe('plan packages', () => {
+    it('hides «Factura del sector salud» when the plan does not include the health package', async () => {
+      await renderDocumentsRoute('/documentos/nuevo', {}, ['invoice']);
+
+      fireEvent.click(await screen.findByRole('combobox', { name: /^Tipo de factura/ }));
+
+      expect(await screen.findByRole('option', { name: /^Factura AIU/ })).toBeTruthy();
+      expect(screen.queryByRole('option', { name: 'Factura del sector salud' })).toBeNull();
+    });
+
+    it('offers «Factura del sector salud» when the plan includes it', async () => {
+      await renderDocumentsRoute('/documentos/nuevo', {}, ['invoice', 'health_invoice']);
+
+      fireEvent.click(await screen.findByRole('combobox', { name: /^Tipo de factura/ }));
+
+      expect(await screen.findByRole('option', { name: 'Factura del sector salud' })).toBeTruthy();
+    });
+
+    it(
+      'shows the message of a family the plan does not include (403)',
+      async () => {
+        const { http, toasts } = await renderDocumentsRoute('/documentos/nuevo');
+        await chooseCustomer(http);
+        await addProduct(http);
+        (await waitFor(() => http.expectOne(isCalculate))).flush(CALCULATION);
+        await screen.findByTestId('payable');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Emitir factura' }));
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices'));
+        issue.flush(
+          {
+            code: 'plan.family_not_included',
+            message:
+              'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.',
+          },
+          { status: 403, statusText: 'Forbidden' },
+        );
+
+        // Core shows an error without field errors as a toast, with the Api's message.
+        await waitFor(() =>
+          expect(toasts.toasts().map((toast) => toast.text)).toContain(
+            'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.',
+          ),
+        );
+      },
+      LONG_FLOW_MS,
+    );
+  });
+
   describe('health sector', () => {
     function typeDate(label: RegExp, value: string): void {
       const input = screen.getByRole('combobox', { name: label });

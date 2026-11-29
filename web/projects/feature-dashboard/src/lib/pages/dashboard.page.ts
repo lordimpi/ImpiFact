@@ -37,6 +37,7 @@ const KNOWN_KINDS = [
   'support_document',
   'support_document_adjustment_note',
   'events',
+  'health_invoice',
 ];
 const KNOWN_STATUSES = [
   'Received',
