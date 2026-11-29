@@ -1,5 +1,6 @@
 using ImpiFact.Api.Endpoints;
 using ImpiFact.Api.Http;
+using ImpiFact.Api.Identity;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -14,8 +15,8 @@ namespace ImpiFact.Api.Documents;
 /// Emisión de factura, nota crédito y nota débito (Arquitectura detallada, sección 7; anexo A.1 a A.3) y el cálculo de
 /// sus totales antes de emitir (<c>POST /api/v1/documents/calculate</c>) y la vista previa del PDF de la factura y de las
 /// notas (<c>POST /api/v1/documents/invoices/preview</c>, <c>credit-notes/preview</c> y <c>debit-notes/preview</c>). Todas
-/// piden el alcance
-/// <c>documents:write</c>; la empresa es siempre la de la credencial, porque el cuerpo (con la forma del PHP) no trae el
+/// piden el alcance <c>documents:write</c>; la factura, sus variantes, sus notas, la vista previa y el cálculo aceptan
+/// también <c>invoices:write</c> (fase 7b, auxiliar de facturación), y la familia del documento soporte no; la empresa es siempre la de la credencial, porque el cuerpo (con la forma del PHP) no trae el
 /// NIT del emisor. Las variantes con <c>test-set/{testSetId}</c> envían al set de pruebas de habilitación. Las rutas
 /// heredadas <c>/api/ubl2.1/...</c> se borraron en la fase 7a (T9b2). El encabezado <c>Idempotency-Key</c> es opcional. Cada endpoint solo lee el cuerpo, arma la solicitud, llama al caso de uso y
 /// traduce el resultado.
@@ -49,7 +50,10 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        var canonical = endpoints.MapGroup("/api/v1/documents").WithTags(ApiTags.Documents).RequireAuthorization(ApiScopes.DocumentsWrite);
+        // Invoices (every variant), their credit and debit notes, the preview and the calculation accept documents:write or
+        // invoices:write (phase 7b, billing assistant); the support document family also asks for documents:write, so it
+        // keeps documents:write only (policies add up).
+        var canonical = endpoints.MapGroup("/api/v1/documents").WithTags(ApiTags.Documents).RequireAuthorization(IdentityPolicies.IssueInvoices);
         Issue(canonical.MapPost("/invoices", Invoice), OpenApiExamples.Invoices)
             .WithOperationId("issueInvoice")
             .WithSummary("Emitir una factura")
@@ -131,19 +135,23 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         // Support document family (php-rules 13 and 14): its own collection, because the seller replaces the customer and it
         // uses the support-document software, environment, resolutions and plan quota; the adjustment note lives under it.
         Issue(canonical.MapPost("/support-documents", SupportDocument), ExampleBodies.SupportDocuments)
+            .RequireAuthorization(ApiScopes.DocumentsWrite)
             .WithOperationId("issueSupportDocument")
             .WithSummary("Emitir un documento soporte")
             .WithDescription(SupportDocumentText + SupportDocumentRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/test-set/{testSetId}", SupportDocument), ExampleBodies.SupportDocuments)
+            .RequireAuthorization(ApiScopes.DocumentsWrite)
             .WithOperationId("issueTestSetSupportDocument")
             .WithSummary("Emitir un documento soporte del set de pruebas")
             .WithDescription(SupportDocumentText + SupportDocumentRules + TestSetRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/adjustment-notes", SupportDocumentAdjustmentNote), ExampleBodies.SupportDocumentAdjustmentNotes)
+            .RequireAuthorization(ApiScopes.DocumentsWrite)
             .WithOperationId("issueSupportDocumentAdjustmentNote")
             .WithSummary("Emitir una nota de ajuste al documento soporte")
             .WithDescription(AdjustmentNoteText + SupportDocumentRules + IssueRules + HealthIgnored);
         Issue(canonical.MapPost("/support-documents/adjustment-notes/test-set/{testSetId}", SupportDocumentAdjustmentNote),
                 ExampleBodies.SupportDocumentAdjustmentNotes)
+            .RequireAuthorization(ApiScopes.DocumentsWrite)
             .WithOperationId("issueTestSetSupportDocumentAdjustmentNote")
             .WithSummary("Emitir una nota de ajuste al documento soporte del set de pruebas")
             .WithDescription(AdjustmentNoteText + SupportDocumentRules + TestSetRules + IssueRules + HealthIgnored);
@@ -184,7 +192,7 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "no cambian los impuestos; los anticipos (`prepaid_payments`) suman `pre_paid_amount`, que se resta del valor a " +
         "pagar como lo espera la regla FAU14 de la DIAN (si los anticipos lo superan: 422 en `prepaid_payments`). Es " +
         "cálculo puro: no toma consecutivo, no guarda nada, no llama a la DIAN ni consume el plan. Pide " +
-        "`documents:write`, porque es parte de emitir, y una credencial de empresa. Datos inválidos: 422 " +
+        "`documents:write` o `invoices:write`, porque es parte de emitir, y una credencial de empresa. Datos inválidos: 422 " +
         "(`validation.failed`, con `errors` por campo, por ejemplo `lines[0].taxes[0].percent`).";
 
     /// <summary>
@@ -201,7 +209,7 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "`{prefijo} - BORRADOR`, «VISTA PREVIA - SIN CUFE» en lugar del CUFE, un QR de muestra y el logo de la empresa " +
         "si tiene. Responde `application/pdf` para abrir en el navegador (`Content-Disposition: inline`, " +
         "`Cache-Control: no-store`). Si el conversor de PDF no responde: 503 (`pdf.unavailable`, reintente después de " +
-        "`Retry-After`). Pide `documents:write`.";
+        "`Retry-After`). Pide `documents:write` o `invoices:write`.";
 
     /// <summary>La vista previa de una nota: la misma de la factura, con el cuerpo de la nota y su CUDE.</summary>
     private static string NotePreviewText(string name, string issueOperation) =>
@@ -214,7 +222,7 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "PREVIA - SIN VALIDEZ», el número `{prefijo} - BORRADOR`, «VISTA PREVIA - SIN CUDE» en lugar del CUDE, un QR de " +
         "muestra y el logo de la empresa si tiene. Responde `application/pdf` para abrir en el navegador " +
         "(`Content-Disposition: inline`, `Cache-Control: no-store`). Si el conversor de PDF no responde: 503 " +
-        "(`pdf.unavailable`, reintente después de `Retry-After`). Pide `documents:write`.";
+        "(`pdf.unavailable`, reintente después de `Retry-After`). Pide `documents:write` o `invoices:write`.";
 
     private const string InvoiceText =
         "Emite una factura electrónica de venta. El cuerpo sigue el contrato de ApiDian: `customer` (comprador), " +
@@ -327,7 +335,7 @@ internal sealed class DocumentIssueEndpoints : IEndpointModule
         "`company.inactive`) y su certificado (422 `certificate.missing` o `certificate.expired`), pero no el plan, que se " +
         "revisó al emitir. La respuesta es inmediata y lista los documentos que quedaron en cola, todavía `ContingencyPending`: " +
         "el Worker los envía con SendBillSync y cada uno queda `Accepted` (con su PDF) o `Rejected` (con su aviso); consulte " +
-        "el resultado con `GET /api/v1/documents/{id}`. Sin pendientes, `documents` va vacío. Pide `documents:write`.";
+        "el resultado con `GET /api/v1/documents/{id}`. Sin pendientes, `documents` va vacío. Pide `documents:write` o `invoices:write`.";
 
     private const string SupportDocumentText =
         "Emite un documento soporte en adquisiciones a no obligados a facturar (tipo de documento 11, código `05`): la " +

@@ -56,9 +56,10 @@ internal sealed class CreateApiKeyValidator : AbstractValidator<CreateApiKeyComm
 }
 
 /// <summary>
-/// Una llave de empresa nunca lleva <c>platform:*</c> ni alcances que la credencial que la pide no tenga; una de
-/// plataforma solo lleva <c>platform:*</c>. Si la pide
-/// un usuario del panel para su empresa, se confirma en la base que sea <c>owner</c> de ella.
+/// Una llave de empresa nunca lleva <c>platform:*</c> ni alcances que la credencial que la pide no tenga
+/// (<see cref="ApiScopes.Covers"/>: <c>invoices:write</c> cabe en <c>documents:write</c>); una de plataforma solo lleva
+/// <c>platform:*</c>. Si la pide un usuario del panel para su empresa, se confirma en la base que sea <c>owner</c> o
+/// <c>admin</c> de ella.
 /// </summary>
 /// <remarks>
 /// Auditoría (fase 7b, S3.4): queda el nombre, los alcances y el vencimiento, nunca el texto de la llave, su prefijo ni
@@ -73,13 +74,14 @@ internal sealed class CreateApiKeyHandler(
         var scopes = request.Scopes.Distinct(StringComparer.Ordinal).ToList();
         if (tenant.CompanyId is not null)
         {
-            if (tenant.Actor == ActorType.User && !await IdentityAccess.IsCompanyOwnerAsync(tenant, users, ct))
+            if (tenant.Actor == ActorType.User && !await IdentityAccess.IsCompanyManagerAsync(tenant, users, ct))
             {
                 return IdentityErrors.Forbidden;
             }
 
-            // Una credencial solo entrega alcances que ella misma tiene, y nunca platform:*.
-            if (scopes.Contains(ApiScopes.Platform) || scopes.Any(scope => !tenant.Scopes.Contains(scope)))
+            // Una credencial solo entrega alcances que ella misma tiene (invoices:write cabe en documents:write), y nunca
+            // platform:*.
+            if (scopes.Contains(ApiScopes.Platform) || scopes.Any(scope => !ApiScopes.Covers(tenant.Scopes, scope)))
             {
                 return IdentityErrors.ApiKeyScopeNotAllowed;
             }

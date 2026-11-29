@@ -19,21 +19,26 @@ import {
   DialogComponent,
   ErrorStateComponent,
   LoadingComponent,
+  MenuButtonComponent,
   PageTitleComponent,
   TableCellDirective,
   TableComponent,
   UiBreadcrumbItem,
+  UiMenuItem,
   UiTableColumn,
   UiTableLabels,
 } from '@impifact/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { companiesText, provideCompaniesI18n } from '../companies-i18n';
 import { CompanyUserDialogComponent } from '../components/company-user-dialog.component';
+import { COMPANY_USER_ROLES, assignableRoles } from '../forms/company-user.form';
 import { CompanyUsersStore, UsersCompany } from '../state/company-users.store';
 
 /** API error codes of `updateCompanyUser` → text key of the toast that explains them. */
 const UPDATE_ERROR_KEYS: Partial<Record<string, string>> = {
   'user.last_owner': 'users.errors.lastOwner',
+  'user.owner_only': 'users.errors.ownerOnly',
+  'user.cannot_change_own_role': 'users.errors.cannotChangeOwnRole',
   'user.cannot_deactivate_self': 'users.errors.cannotDeactivateSelf',
   'user.cannot_remove_own_owner_role': 'users.errors.cannotRemoveOwnOwnerRole',
   'user.not_found': 'users.errors.notFound',
@@ -44,12 +49,14 @@ const UPDATE_ERROR_KEYS: Partial<Record<string, string>> = {
 const PLATFORM_COMPANIES_PATH = '/plataforma/empresas';
 
 /**
- * Page `/empresa/usuarios`, only for the owner: the users of the active company (`listCompanyUsers`) with their role
- * and status. The platform admin opens the same page for any company at `/plataforma/empresas/:nit/usuarios` (the
+ * Page `/empresa/usuarios`, for the owner and the administrator: the users of the active company (`listCompanyUsers`)
+ * with their role and status, and what each role may do. The platform admin opens the same page for any company at `/plataforma/empresas/:nit/usuarios` (the
  * `nit` input): the page finds that company among the platform companies for its name and id, says so when no
  * company has that NIT, and shows a breadcrumb back to «Empresas de la plataforma».
- * The owner creates another owner or a seller, swaps a user between owner and seller and deactivates
- * (after a confirmation) or reactivates them. Deactivating keeps the user, so what they issued keeps its author, and
+ * The owner creates a user with any staff role (owner, administrator, seller, billing assistant or accountant),
+ * changes the role of a user from the «Cambiar rol» menu and deactivates (after a confirmation) or reactivates them.
+ * The administrator does the same with everyone but the owners: it neither gives the owner role nor changes or
+ * deactivates an owner (phase 7b), and the page says so on their rows. Deactivating keeps the user, so what they issued keeps its author, and
  * the API closes their sessions. The current user's own row has no actions: the API refuses to demote or deactivate
  * oneself, and the page says so instead of offering them. The platform admin is not a member, so every row has them.
  */
@@ -66,6 +73,7 @@ const PLATFORM_COMPANIES_PATH = '/plataforma/empresas';
     PageTitleComponent,
     TableComponent,
     TableCellDirective,
+    MenuButtonComponent,
     RouterLink,
     CompanyUserDialogComponent,
   ],
@@ -105,6 +113,18 @@ export class CompanyUsersPage {
     return active ? { id: active.id, nit: active.nit, name: active.name } : null;
   });
   protected readonly userId = computed(() => this.session.userId());
+  /** The owner and the platform manage owners; the administrator does not. */
+  protected readonly managesOwners = computed(
+    () => this.platform() || this.session.hasRole('owner'),
+  );
+  /** Every staff role with what it may do, for the «Roles» card. */
+  protected readonly roleGuide = computed(() =>
+    COMPANY_USER_ROLES.map((role) => ({
+      role,
+      name: this.text(`users.roles.${role}`),
+      description: this.text(`users.roleDescriptions.${role}`),
+    })),
+  );
 
   /** The company is still being looked up (the directory of the owner or the platform search). */
   protected readonly companyLoading = computed(() =>
@@ -188,6 +208,18 @@ export class CompanyUsersPage {
     return !this.platform() && row.id === this.userId();
   }
 
+  /** An owner's row for an administrator: no actions, only an owner or the platform changes it. */
+  protected isOwnerOnly(row: CompanyUser): boolean {
+    return !this.managesOwners() && row.role === 'owner';
+  }
+
+  /** The roles the row can change to: the assignable ones except the current one. */
+  protected roleItems(row: CompanyUser): UiMenuItem[] {
+    return assignableRoles(this.managesOwners())
+      .filter((role) => role !== row.role)
+      .map((role) => ({ id: role, label: this.text(`users.roles.${role}`) }));
+  }
+
   /** Retries the step that failed before the list: the directory (owner) or the company lookup (platform). */
   protected retryCompany(): void {
     if (this.platform()) {
@@ -217,8 +249,7 @@ export class CompanyUsersPage {
     this.reload();
   }
 
-  protected async toggleRole(row: CompanyUser): Promise<void> {
-    const role = row.role === 'owner' ? 'seller' : 'owner';
+  protected async changeRole(row: CompanyUser, role: string): Promise<void> {
     const user = await this.change(row, { role });
     if (user) {
       this.success('users.done.role', {

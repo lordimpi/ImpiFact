@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DocumentSummaryResponse } from '@impifact/api';
-import { SessionStore } from '@impifact/core';
+import { SessionStore, canIssueInvoices } from '@impifact/core';
 import {
   ButtonLinkDirective,
   CardActionsDirective,
@@ -21,7 +21,6 @@ import { CopCurrencyPipe } from '../components/cop-currency.pipe';
 import { DocumentFiltersComponent } from '../components/document-filters.component';
 import { StatusBadgeComponent } from '../components/status-badge.component';
 import { DOCUMENTS_I18N_SCOPE, provideDocumentsI18n } from '../documents-i18n';
-import { ISSUE_SCOPE } from '../documents.routes';
 import { documentKindOf, filesAvailable, kindKey } from '../models/document-status';
 import {
   DocumentActions,
@@ -71,7 +70,8 @@ export class DocumentListPage {
     { initialValue: {} as DocumentFilters },
   );
 
-  protected readonly canIssue = computed(() => this.session.hasScope(ISSUE_SCOPE));
+  /** Issues invoices and their notes, and resends or regenerates: `documents:write` or `invoices:write` (phase 7b). */
+  protected readonly canIssue = computed(() => canIssueInvoices(this.session));
   protected readonly exporting = signal(false);
   /** Options of the «Exportar» menu, one per export format. */
   protected readonly exportFormats = computed<UiMenuItem[]>(() =>

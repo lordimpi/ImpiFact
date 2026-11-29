@@ -20,6 +20,7 @@
   "scopes": {
     "documents:read": "Consultar documentos y descargar sus archivos",
     "documents:write": "Emitir documentos (facturas y notas)",
+    "invoices:write": "Emitir solo facturas y sus notas crédito y débito (sin documento soporte ni eventos RADIAN)",
     "config:write": "Cambiar la configuración de la empresa"
   },
   "secret": {

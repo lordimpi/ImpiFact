@@ -24,7 +24,10 @@ async function requireSession(url: string): Promise<GuardResult> {
 /** Exige sesión. */
 export const authGuard: CanActivateFn = (_route, state) => requireSession(state.url);
 
-/** Exige sesión y al menos uno de los roles (`owner`, `seller`, `customer`, `reseller`, `platform_admin`). */
+/**
+ * Exige sesión y al menos uno de los roles (`owner`, `admin`, `seller`, `billing_assistant`, `accountant`, `customer`,
+ * `reseller`, `platform_admin`).
+ */
 export function roleGuard(roles: readonly string[]): CanActivateFn {
   return async (_route, state) => {
     const session = inject(SessionStore);
@@ -39,10 +42,11 @@ export function roleGuard(roles: readonly string[]): CanActivateFn {
 }
 
 /**
- * Exige sesión con el alcance (`scope` del token, por ejemplo `documents:write` para emitir); sin él, manda al
- * inicio. El Api vuelve a validarlo en cada endpoint.
+ * Exige sesión con alguno de los alcances (`scope` del token, por ejemplo `documents:write` para emitir, o
+ * `documents:write` e `invoices:write` para emitir facturas); sin ninguno, manda al inicio. El Api vuelve a validarlo
+ * en cada endpoint.
  */
-export function scopeGuard(scope: string): CanActivateFn {
+export function scopeGuard(...scopes: string[]): CanActivateFn {
   return async (_route, state) => {
     const session = inject(SessionStore);
     const router = inject(Router);
@@ -51,7 +55,7 @@ export function scopeGuard(scope: string): CanActivateFn {
     if (signedIn !== true) {
       return signedIn;
     }
-    return session.hasScope(scope) ? true : router.parseUrl(paths.home);
+    return scopes.some((scope) => session.hasScope(scope)) ? true : router.parseUrl(paths.home);
   };
 }
 

@@ -85,7 +85,7 @@ internal sealed class ListApiKeysValidator : AbstractValidator<ListApiKeysQuery>
 
 /// <summary>
 /// Las mismas reglas que crear y revocar: con empresa en el contexto solo se ven las llaves de esa empresa (y un
-/// usuario del panel debe ser <c>owner</c> de ella); sin empresa, solo quien actúa por la plataforma, y ve las llaves
+/// usuario del panel debe ser <c>owner</c> o <c>admin</c> de ella); sin empresa, solo quien actúa por la plataforma, y ve las llaves
 /// de plataforma. Pide una fila más de las que muestra para saber si hay página siguiente.
 /// </summary>
 internal sealed class ListApiKeysHandler(ITenantContext tenant, IUserStore users, IApiKeyReads keys)
@@ -95,7 +95,7 @@ internal sealed class ListApiKeysHandler(ITenantContext tenant, IUserStore users
     {
         var allowed = tenant.CompanyId is null
             ? await IdentityAccess.IsPlatformAsync(tenant, users, ct)
-            : tenant.Actor != ActorType.User || await IdentityAccess.IsCompanyOwnerAsync(tenant, users, ct);
+            : tenant.Actor != ActorType.User || await IdentityAccess.IsCompanyManagerAsync(tenant, users, ct);
         if (!allowed)
         {
             return IdentityErrors.Forbidden;

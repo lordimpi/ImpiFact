@@ -22,6 +22,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { apiKeysText, provideApiKeysI18n } from '../api-keys-i18n';
 import {
   COMPANY_SCOPES,
+  canGrantScope,
   NAME_MAX_LENGTH,
   apiKeyBody,
   createApiKeyForm,
@@ -80,9 +81,9 @@ export class ApiKeysPage {
   protected readonly toRevoke = signal<ApiKeyItem | null>(null);
   protected readonly revokeOpen = signal(false);
 
-  /** Alcances que se pueden dar: los de la sesión, en orden fijo. */
+  /** Alcances que se pueden dar: los de la sesión (y `invoices:write` con `documents:write`), en orden fijo. */
   protected readonly availableScopes = computed(() =>
-    COMPANY_SCOPES.filter((scope) => this.session.hasScope(scope)),
+    COMPANY_SCOPES.filter((scope) => canGrantScope(this.session, scope)),
   );
 
   protected readonly nameError = computed(() => {

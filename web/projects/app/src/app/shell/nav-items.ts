@@ -1,6 +1,11 @@
+import {
+  DOCUMENTS_WRITE_SCOPE,
+  DOCUMENT_READER_ROLES,
+  INVOICE_ISSUE_SCOPES,
+  ISSUER_ROLES,
+} from '@impifact/core';
 import { API_KEYS_ROLES } from '@impifact/feature-api-keys';
 import { COMPANY_ROLES } from '@impifact/feature-companies';
-import { ISSUE_SCOPE } from '@impifact/feature-documents';
 import { MASTERS_ROLES } from '@impifact/feature-masters';
 import { NOTIFICATIONS_ROLES } from '@impifact/feature-notifications';
 import { PLANS_ROLES } from '@impifact/feature-plans';
@@ -16,6 +21,15 @@ export interface NavItem {
   roles?: readonly string[];
   /** Token scope the entry also needs (for example `platform:*`, only present without an active company). */
   scope?: string;
+  /** Token scopes of which the entry needs at least one (issuing invoices: `documents:write` or `invoices:write`). */
+  scopes?: readonly string[];
+}
+
+/** What the menu needs from the session to decide which entries to show. */
+export interface NavAccess {
+  isAuthenticated(): boolean;
+  hasRole(...roles: string[]): boolean;
+  hasScope(scope: string): boolean;
 }
 
 /** Section of the sidebar; without `label` it has no heading. Empty sections are hidden. */
@@ -25,7 +39,11 @@ export interface NavGroup {
   items: readonly NavItem[];
 }
 
-const DOCUMENTS_ROLES: readonly string[] = ['owner', 'seller'];
+/*
+ * Staff roles of phase 7b (S5.1): every staff role reads documents; issuing invoices and their notes needs
+ * `documents:write` or `invoices:write` (the billing assistant has the second), and the support document
+ * `documents:write`. The accountant only reads.
+ */
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -57,29 +75,29 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         path: '/documentos/nuevo',
         label: 'nav.newInvoice',
         icon: ICONS.invoice,
-        roles: DOCUMENTS_ROLES,
-        scope: ISSUE_SCOPE,
+        roles: ISSUER_ROLES,
+        scopes: INVOICE_ISSUE_SCOPES,
       },
       {
         path: '/documentos/nota-credito',
         label: 'nav.creditNote',
         icon: ICONS.note,
-        roles: DOCUMENTS_ROLES,
-        scope: ISSUE_SCOPE,
+        roles: ISSUER_ROLES,
+        scopes: INVOICE_ISSUE_SCOPES,
       },
       {
         path: '/documentos/nota-debito',
         label: 'nav.debitNote',
         icon: ICONS.note,
-        roles: DOCUMENTS_ROLES,
-        scope: ISSUE_SCOPE,
+        roles: ISSUER_ROLES,
+        scopes: INVOICE_ISSUE_SCOPES,
       },
       {
         path: '/documentos/documento-soporte',
         label: 'nav.supportDocument',
         icon: ICONS.supportDocument,
-        roles: DOCUMENTS_ROLES,
-        scope: ISSUE_SCOPE,
+        roles: ISSUER_ROLES,
+        scope: DOCUMENTS_WRITE_SCOPE,
       },
     ],
   },
@@ -90,13 +108,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         path: '/documentos',
         label: 'nav.documents',
         icon: ICONS.documents,
-        roles: DOCUMENTS_ROLES,
+        roles: DOCUMENT_READER_ROLES,
       },
       {
         path: '/documentos/recibidos',
         label: 'nav.receivedDocuments',
         icon: ICONS.receivedDocuments,
-        roles: DOCUMENTS_ROLES,
+        roles: DOCUMENT_READER_ROLES,
       },
       { path: '/clientes', label: 'nav.customers', icon: ICONS.customers, roles: MASTERS_ROLES },
       { path: '/productos', label: 'nav.products', icon: ICONS.products, roles: MASTERS_ROLES },
@@ -162,6 +180,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
 ];
+
+/** Whether the session sees the entry: one of its roles (with a session) and its scope, or one of its scopes. */
+export function navItemAllowed(item: NavItem, session: NavAccess): boolean {
+  return (
+    (!item.roles || (session.isAuthenticated() && session.hasRole(...item.roles))) &&
+    (!item.scope || session.hasScope(item.scope)) &&
+    (!item.scopes || item.scopes.some((scope) => session.hasScope(scope)))
+  );
+}
 
 /**
  * Path of the entry that matches `path` best: the longest entry path that equals it or is a parent segment of it.

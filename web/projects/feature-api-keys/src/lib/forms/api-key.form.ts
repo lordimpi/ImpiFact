@@ -1,6 +1,7 @@
 import { WritableSignal, signal } from '@angular/core';
 import { FieldTree, form, maxLength, required } from '@angular/forms/signals';
 import { CreateApiKeyBody } from '@impifact/api';
+import { DOCUMENTS_WRITE_SCOPE, INVOICES_WRITE_SCOPE } from '@impifact/core';
 
 /*
  * Formulario de una llave nueva con Signal Forms. Solo valida forma (nombre obligatorio y su largo); qué alcances
@@ -16,12 +17,27 @@ export type ApiKeyForm = FieldTree<ApiKeyModel>;
 
 export const NAME_MAX_LENGTH = 100;
 
-/** Alcances que una llave de empresa puede llevar, en el orden en que se muestran; nunca `platform:*`. */
+/**
+ * Alcances que una llave de empresa puede llevar, en el orden en que se muestran; nunca `platform:*`.
+ * `invoices:write` (fase 7b) emite solo facturas y sus notas: cabe en `documents:write`.
+ */
 export const COMPANY_SCOPES: readonly string[] = [
   'documents:read',
   'documents:write',
+  INVOICES_WRITE_SCOPE,
   'config:write',
 ];
+
+/** Si la sesión puede dar `scope`: lo tiene, o es `invoices:write` y tiene `documents:write`, que lo incluye. */
+export function canGrantScope(
+  session: { hasScope(scope: string): boolean },
+  scope: string,
+): boolean {
+  return (
+    session.hasScope(scope) ||
+    (scope === INVOICES_WRITE_SCOPE && session.hasScope(DOCUMENTS_WRITE_SCOPE))
+  );
+}
 
 /** Desfase de Colombia (sin horario de verano): la llave vence al final del día elegido en hora de Colombia. */
 const COLOMBIA_END_OF_DAY = 'T23:59:59-05:00';

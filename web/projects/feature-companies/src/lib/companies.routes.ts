@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {
+  COMPANY_MANAGER_ROLES,
   authGuard,
   companyGuard,
   roleGuard,
@@ -29,8 +30,8 @@ const loadCompanies = () => import('./feature-companies');
 const loadWizard = () => import('./feature-production-wizard');
 const loadUsers = () => import('./feature-company-users');
 
-/** Roles que configuran la empresa. */
-export const COMPANY_ROLES: readonly string[] = ['owner'];
+/** Roles que configuran la empresa: el dueño y, desde la fase 7b, el administrador. */
+export const COMPANY_ROLES: readonly string[] = COMPANY_MANAGER_ROLES;
 
 /** Role and token scope of the platform admin (the same ones `/plataforma/*` asks for in feature-platform). */
 const PLATFORM_ADMIN_ROLES: readonly string[] = ['platform_admin'];

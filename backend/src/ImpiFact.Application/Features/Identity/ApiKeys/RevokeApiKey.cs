@@ -49,7 +49,7 @@ internal sealed class RevokeApiKeyHandler(
             return IdentityErrors.Forbidden;
         }
 
-        if (tenant is { CompanyId: not null, Actor: ActorType.User } && !await IdentityAccess.IsCompanyOwnerAsync(tenant, users, ct))
+        if (tenant is { CompanyId: not null, Actor: ActorType.User } && !await IdentityAccess.IsCompanyManagerAsync(tenant, users, ct))
         {
             return IdentityErrors.Forbidden;
         }

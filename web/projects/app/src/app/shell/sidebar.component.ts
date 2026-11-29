@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { SessionStore } from '@impifact/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentPath } from './current-path';
-import { NAV_GROUPS, NavItem, activeNavPath } from './nav-items';
+import { NAV_GROUPS, NavItem, activeNavPath, navItemAllowed } from './nav-items';
 
 /** Elements of the drawer that take the focus with Tab. */
 const FOCUSABLE = 'a[href], button:not([disabled])';
@@ -82,9 +82,6 @@ export class SidebarComponent {
   }
 
   private allowed(item: NavItem): boolean {
-    return (
-      (!item.roles || (this.session.isAuthenticated() && this.session.hasRole(...item.roles))) &&
-      (!item.scope || this.session.hasScope(item.scope))
-    );
+    return navItemAllowed(item, this.session);
   }
 }
