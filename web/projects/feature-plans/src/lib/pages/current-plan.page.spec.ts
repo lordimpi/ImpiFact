@@ -46,6 +46,30 @@ describe('CurrentPlanPage', () => {
     expect(screen.queryByRole('meter', { name: 'Nómina electrónica' })).toBeNull();
   });
 
+  it('lists the packages of the plan, the health-sector invoice among them', async () => {
+    const { http } = await renderPlansRoute('/plan');
+    (await expectRequest(http, SUMMARY_URL)).flush(
+      summary({
+        ...PLAN,
+        families: ['invoice', 'health_invoice'],
+        quotas: [{ kind: 'health_invoice', used: 2, limit: 500, remaining: 498 }],
+      }),
+    );
+
+    expect(await screen.findByText('Paquetes incluidos')).toBeTruthy();
+    const packages = screen.getByText('Paquetes incluidos').nextElementSibling as HTMLElement;
+    expect(
+      within(packages)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(['Facturas y notas', 'Factura del sector salud']);
+    expect(
+      screen
+        .getByRole('meter', { name: 'Factura del sector salud' })
+        .getAttribute('aria-valuetext'),
+    ).toBe('2 de 500 usados, quedan 498');
+  });
+
   it('explains when the company has no plan', async () => {
     const { http } = await renderPlansRoute('/plan');
     (await expectRequest(http, SUMMARY_URL)).flush(summary(null));

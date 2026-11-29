@@ -22,9 +22,16 @@ export interface PlatformPlan {
   qtyPayroll: number | null;
   qtyRadian: number | null;
   qtyDs: number | null;
+  /** Facturas del sector salud; `null` si el plan no incluye ese paquete. */
+  qtyHealth: number | null;
+  /** Familias que incluye el plan (fase 7b, S2.1), con las claves del Api. */
+  families: string[];
   active: boolean;
   observations: string | null;
 }
+
+/** Las cuatro familias del contrato del PHP: las de un plan que el Api devuelve sin `families`. */
+export const PHP_FAMILIES: readonly string[] = ['invoice', 'payroll', 'support_document', 'events'];
 
 const toNumber = (value: number | string | null | undefined): number | null => {
   if (value === null || value === undefined || value === '') {
@@ -43,6 +50,8 @@ export function toPlatformPlan(plan: PlanResponse): PlatformPlan {
     qtyPayroll: toNumber(plan.qty_docs_payroll),
     qtyRadian: toNumber(plan.qty_docs_radian),
     qtyDs: toNumber(plan.qty_docs_ds),
+    qtyHealth: toNumber(plan.qty_docs_health),
+    families: plan.families ? [...plan.families] : [...PHP_FAMILIES],
     active: plan.state !== false,
     observations: plan.observations ?? null,
   };

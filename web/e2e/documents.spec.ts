@@ -2,7 +2,7 @@ import { Page, Request, expect, test } from '@playwright/test';
 import { seriousViolations, seriousViolationsInBothThemes } from './support/axe';
 import { CRITICAL } from './support/critical';
 import { typeDate } from './support/date-picker';
-import { COMPANIES, USER, mockApi } from './support/mock-api';
+import { COMPANIES, USER, dashboardWithPlan, mockApi } from './support/mock-api';
 import { pickOption } from './support/select';
 
 // Lista, detalle con seguimiento del estado, emisión de factura con vista previa y notas crédito y débito
@@ -671,6 +671,53 @@ test('issues a health-sector invoice with its period, provider data and the copa
   });
   expect(body.legal_monetary_totals.pre_paid_amount).toBe('3300.00');
   expect(body.legal_monetary_totals.payable_amount).toBe('1781700.00');
+});
+
+test('offers «Factura del sector salud» only when the plan includes the health package', async ({
+  page,
+}) => {
+  await mockDocuments(page);
+  await page.route('**/api/v1/dashboard/summary', (route) =>
+    route.fulfill({ json: dashboardWithPlan(['invoice']) }),
+  );
+  await logIn(page);
+  await page.goto('/documentos/nuevo');
+
+  await page.getByRole('combobox', { name: /^Tipo de factura/ }).click();
+  await expect(page.getByRole('option', { name: /^Factura AIU/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Factura del sector salud' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.route('**/api/v1/dashboard/summary', (route) =>
+    route.fulfill({ json: dashboardWithPlan(['invoice', 'health_invoice']) }),
+  );
+  await page.reload();
+  await page.getByRole('combobox', { name: /^Tipo de factura/ }).click();
+  await expect(page.getByRole('option', { name: 'Factura del sector salud' })).toBeVisible();
+});
+
+test('shows the message of the API when the plan does not include the family (403)', async ({
+  page,
+}) => {
+  await mockDocuments(page);
+  const message =
+    'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.';
+  await page.route('**/api/v1/documents/invoices', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 403, code: 'plan.family_not_included', message }),
+        })
+      : route.fallback(),
+  );
+  await openIssueWithLine(page);
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page).toHaveURL('/documentos/nuevo');
 });
 
 test('issues an AIU invoice with the contract object on the administration line', async ({

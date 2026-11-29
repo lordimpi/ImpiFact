@@ -87,7 +87,8 @@ public sealed class DashboardSummaryTests
     public async Task The_plan_shows_used_limit_and_remaining_and_an_unlimited_plan_has_no_limit()
     {
         _reads.Plan = new DashboardPlan("Plan Pyme", "monthly", true, Now.AddDays(-40), Now.AddDays(-10),
-            [new DashboardQuota(DocumentKind.Invoice, 120, 100), new DashboardQuota(DocumentKind.Payroll, 3, null)]);
+            [new DashboardQuota(DocumentKind.Invoice, 120, 100), new DashboardQuota(DocumentKind.Payroll, 3, null)],
+            [DocumentKind.Invoice, DocumentKind.Payroll]);
 
         var plan = (await Handler().HandleAsync(new GetDashboardSummaryQuery(), CancellationToken.None)).Value.Plan!;
 
@@ -96,6 +97,22 @@ public sealed class DashboardSummaryTests
             Assert.That(plan.Expired, Is.True);
             Assert.That(plan.Quotas.Select(quota => (quota.Kind, quota.Used, quota.Limit, quota.Remaining)),
                 Is.EqualTo(new[] { ("invoice", 120L, (long?)100, (long?)0), ("payroll", 3L, (long?)null, (long?)null) }));
+        });
+    }
+
+    // Phase 7b, S2.1: the panel hides what the plan does not include, so the summary lists the families by key.
+    [Test]
+    public async Task The_plan_lists_the_families_it_includes_by_key()
+    {
+        _reads.Plan = new DashboardPlan("Salud", "package", true, Now.AddDays(-1), null,
+            [new DashboardQuota(DocumentKind.HealthInvoice, 2, 10)], [DocumentKind.Invoice, DocumentKind.Events, DocumentKind.HealthInvoice]);
+
+        var plan = (await Handler().HandleAsync(new GetDashboardSummaryQuery(), CancellationToken.None)).Value.Plan!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plan.Families, Is.EqualTo(new[] { "invoice", "events", "health_invoice" }));
+            Assert.That(plan.Quotas.Single().Kind, Is.EqualTo("health_invoice"));
         });
     }
 

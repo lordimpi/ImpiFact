@@ -23,6 +23,13 @@ async function respondList(
 const moreFilters = () => screen.getByText(/^(Más|Menos) filtros$/).closest('details')!;
 
 describe('ReceivedDocumentListPage', () => {
+  it('sends to the home page when the plan does not include RADIAN events', async () => {
+    const { router } = await renderDocumentsRoute('/documentos/recibidos', {}, ['invoice']);
+
+    expect(await screen.findByText('stub')).toBeTruthy();
+    expect(router.url).toBe('/');
+  });
+
   // jsdom has no matchMedia nor scrollIntoView; the Optimus date picker and dialog use them.
   beforeAll(() => {
     window.matchMedia ??= ((query: string) => ({

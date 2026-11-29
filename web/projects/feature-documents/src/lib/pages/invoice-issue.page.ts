@@ -14,6 +14,7 @@ import {
   AppError,
   HasUnsavedChanges,
   IDEMPOTENCY_KEY,
+  PlanFamiliesStore,
   SKIP_ERROR_TOAST,
   ToastStore,
 } from '@impifact/core';
@@ -120,6 +121,7 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   private readonly toasts = inject(ToastStore);
   private readonly transloco = inject(TranslocoService);
   private readonly actions = inject(DocumentActions);
+  private readonly planFamilies = inject(PlanFamiliesStore);
   /**
    * Data of the AIU, mandate, transport and export variants; their rules live in their deferred cards, which attach
    * their form here while shown (`active`).
@@ -135,8 +137,14 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
 
   /** «Tipo de factura»: the variant decides which fields show and which Api route issues it. */
   protected readonly variant = signal<InvoiceVariant>('standard');
+  /**
+   * The health-sector invoice is a package of its own (phase 7b, S2.1): its option only shows when the current plan
+   * includes it. The other variants belong to the invoice package.
+   */
   protected readonly variants = computed(() =>
-    INVOICE_VARIANTS.map((id) => ({ id, name: this.text(`issue.variant.options.${id}`) })),
+    INVOICE_VARIANTS.filter(
+      (id) => id !== 'health' || this.planFamilies.includes('health_invoice'),
+    ).map((id) => ({ id, name: this.text(`issue.variant.options.${id}`) })),
   );
   protected readonly variantHint = computed(() =>
     this.text(`issue.variant.hints.${this.variant()}`),

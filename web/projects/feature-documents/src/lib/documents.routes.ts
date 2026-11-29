@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { companyGuard, roleGuard, scopeGuard, unsavedChangesGuard } from '@impifact/core';
+import {
+  companyGuard,
+  planFamilyGuard,
+  roleGuard,
+  scopeGuard,
+  unsavedChangesGuard,
+} from '@impifact/core';
 import { documentsTextsResolver } from './documents-i18n';
 
 /*
@@ -9,7 +15,8 @@ import { documentsTextsResolver } from './documents-i18n';
  * para el propietario y el vendedor con una empresa activa; emitir pide además el alcance `documents:write` (en las
  * recibidas, cargar una y registrar eventos también: sin él las páginas solo muestran). Las notas son rutas propias
  * (y no `nuevo?tipo=`) porque su formulario es otro (documento de referencia y concepto, sin pago) y así cada una
- * tiene su enlace; las tres usan la misma página con el tipo en `data`. Este archivo entra en el bundle inicial y es mínimo: las páginas se cargan con
+ * tiene su enlace; las tres usan la misma página con el tipo en `data`. El documento soporte y las recibidas (RADIAN) son
+ * paquetes del plan (fase 7b, S2.1): si el plan vigente no los incluye, sus pantallas mandan al inicio. Este archivo entra en el bundle inicial y es mínimo: las páginas se cargan con
  * `import('./feature-documents')`, un solo chunk perezoso llamado `feature-documents` con su presupuesto en
  * `angular.json`.
  */
@@ -44,23 +51,28 @@ export const documentsRoutes: Routes = [
       },
       {
         path: 'documento-soporte',
-        canActivate: [scopeGuard(ISSUE_SCOPE)],
+        canActivate: [scopeGuard(ISSUE_SCOPE), planFamilyGuard('support_document')],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => loadFeature().then((m) => m.SupportDocumentIssuePage),
       },
       ...(['credit', 'debit', 'adjustment'] as const).map((kind) => ({
         path: NOTE_PATHS[kind],
         data: { kind },
-        canActivate: [scopeGuard(ISSUE_SCOPE)],
+        canActivate:
+          kind === 'adjustment'
+            ? [scopeGuard(ISSUE_SCOPE), planFamilyGuard('support_document')]
+            : [scopeGuard(ISSUE_SCOPE)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => loadFeature().then((m) => m.NoteIssuePage),
       })),
       {
         path: 'recibidos',
+        canActivate: [planFamilyGuard('events')],
         loadComponent: () => loadFeature().then((m) => m.ReceivedDocumentListPage),
       },
       {
         path: 'recibidos/:id',
+        canActivate: [planFamilyGuard('events')],
         loadComponent: () => loadFeature().then((m) => m.ReceivedDocumentDetailPage),
       },
       {
