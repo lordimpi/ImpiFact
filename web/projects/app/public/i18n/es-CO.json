@@ -20,6 +20,7 @@
     "company": "Empresa",
     "production": "Paso a producción",
     "companyUsers": "Usuarios",
+    "companyBackups": "Respaldos",
     "notifications": "Avisos",
     "apiKeys": "Llaves de API",
     "plan": "Mi plan",

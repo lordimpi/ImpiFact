@@ -80,6 +80,8 @@ test('assigns a plan to a company picked from the searchable list', async ({ pag
     'Asignar plan',
     'Crear usuario',
     'Usuarios',
+    'Generar respaldo',
+    'Respaldos',
     'Desactivar',
   ]);
   expect(await seriousViolations(page)).toEqual([]);

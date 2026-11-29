@@ -288,6 +288,13 @@ internal static class ExampleBodies
             """), "Sin `password` queda la contraseña guardada si el servidor, el puerto, el usuario y el cifrado no cambian; la primera vez es obligatoria."),
     ];
 
+    public static RequestExample[] BackupSchedule { get; } =
+    [
+        new("semanal", "Un respaldo programado cada semana", Parse("""{ "frequency": "weekly" }""")),
+        new("mensual", "Un respaldo programado cada mes", Parse("""{ "frequency": "monthly" }""")),
+        new("apagado", "Apagar la programación", Parse("""{ "frequency": "off" }""")),
+    ];
+
     public static RequestExample[] MergePdfs { get; } =
     [
         new("tres-documentos", "Unir los PDF de tres documentos", Parse("""

@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions.Maintenance;
+using ImpiFact.Application.Features.Companies.Backups;
 using ImpiFact.Application.Features.Maintenance;
 using ImpiFact.Infrastructure.Options;
 using ImpiFact.Infrastructure.Platform.Housekeeping;
@@ -20,6 +21,7 @@ public static class ScheduledJobsServiceCollectionExtensions
     {
         services.AddValidatedOptions<ScheduledJobsOptions>(configuration, ScheduledJobsOptions.SectionName);
         services.AddMaintenanceJobs();
+        services.AddCompanyBackupJobs();
         services.AddScoped<IScheduledJob, HousekeepingJob>();
         services.TryAddScoped<IExpiryWatchReads, EfExpiryWatchReads>();
         services.TryAddScoped<IScheduledNotices, EfScheduledNotices>();

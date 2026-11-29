@@ -21,7 +21,7 @@ public sealed partial class SchemaTests
         .. CatalogSeedTests.CatalogTables,
         "resellers", "users", "roles", "user_roles", "user_companies", "api_keys", "refresh_tokens", "password_reset_tokens",
         "companies", "company_liabilities", "company_environments", "company_software", "certificates", "resolutions",
-        "company_mail_settings", "company_logos",
+        "company_mail_settings", "company_logos", "company_backups", "company_backup_schedules",
         "customers", "items",
         "documents", "document_lines", "document_taxes", "document_line_taxes", "document_allowance_charges",
         "document_payments", "document_references", "document_files", "dian_submissions", "document_events",
@@ -68,6 +68,10 @@ public sealed partial class SchemaTests
         ["company_mail_settings"] = "company_id uuid|use_platform_default bool|host varchar(255) null|port int null|" +
             "username varchar(255) null|password_cipher varchar(512) null|encryption varchar(10) null|" +
             "from_address varchar(255) null|from_name varchar(255) null|" + Common,
+        ["company_backups"] = "id uuid|company_id uuid|status smallint|kind smallint|requested_by_type smallint|" +
+            "requested_by_id uuid null|started_at ts null|completed_at ts null|expires_at ts null|storage_key varchar(500) null|" +
+            "size_bytes bigint null|error_message varchar(500) null|" + Common,
+        ["company_backup_schedules"] = "company_id uuid|frequency smallint|next_run_at ts null|last_requested_at ts null|" + Common,
         ["customers"] = "id uuid|company_id uuid|identification_number varchar(20)|dv char(1) null|type_document_identification_id int|" +
             "name varchar(255)|phone varchar(30) null|address varchar(255) null|email varchar(255) null|municipality_id int null|" +
             "type_organization_id int null|type_regime_id int null|type_liability_id int null|merchant_registration varchar(50) null|" +
@@ -151,7 +155,7 @@ public sealed partial class SchemaTests
     [
         "user_roles(user_id,role_id)", "company_liabilities(company_id,type_liability_id)",
         "plan_quotas(plan_id,document_kind)", "plan_usage(company_plan_id,document_kind)",
-        "company_mail_settings(company_id)", "company_logos(company_id)",
+        "company_mail_settings(company_id)", "company_logos(company_id)", "company_backup_schedules(company_id)",
     ];
 
     /// <summary>
@@ -206,6 +210,7 @@ public sealed partial class SchemaTests
         "company_plans(company_id,is_active)", "outbox_messages(status,next_attempt_at)",
         "audit_logs(company_id,created_at desc)", "audit_logs(entity_type,entity_id)",
         "notifications(company_id,user_id,is_read,created_at desc)", "idempotency_keys(expires_at)",
+        "company_backups(company_id,created_at desc)", "company_backups(status)", "company_backup_schedules(next_run_at)",
     ];
 
     private static readonly string[] CheckConstraints =

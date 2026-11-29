@@ -34,6 +34,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Subject, debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import { CompanyAlertIconComponent } from '../components/company-alert-icon.component';
 import {
+  BackupsCompany,
+  CompanyBackupsDialogComponent,
+} from '../components/company-backups-dialog.component';
+import {
   CompanyUserDialogComponent,
   UserCompany,
 } from '../components/company-user-dialog.component';
@@ -89,7 +93,7 @@ interface AlertFilter {
 const ASSIGN_FIELDS: readonly (keyof AssignModel & string)[] = ['plan_id'];
 
 /** Ids of the options of the «Acciones» menu of every row. */
-type RowAction = 'assign' | 'user' | 'users' | 'deactivate' | 'reactivate';
+type RowAction = 'assign' | 'user' | 'users' | 'backup' | 'backups' | 'deactivate' | 'reactivate';
 
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
@@ -115,6 +119,9 @@ const CONFLICT = 409;
  * nombre para lectores de pantalla, y el menú «Exportar» descarga la lista (CSV o Excel) con la búsqueda y el filtro
  * actuales.
  *
+ * «Generar respaldo» and «Respaldos» (phase 7b, T7) open the backups dialog of the row's company: the first one also
+ * requests a backup; the dialog lists them, downloads the ready ZIPs and refreshes by itself while one is pending.
+ *
  * The row actions live in one «Acciones» menu per row (`ui-menu-button`), so the table fits on one line per row at
  * 1366 px; the NIT column and the alert tags never wrap.
  */
@@ -138,6 +145,7 @@ const CONFLICT = 409;
     CompanyUserDialogComponent,
     PlatformNavComponent,
     CompanyAlertIconComponent,
+    CompanyBackupsDialogComponent,
   ],
   providers: [providePlatformI18n(), PlatformCompaniesStore, CompanyExports],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,6 +166,11 @@ export class PlatformCompaniesPage {
   /** Empresa para la que se crea un usuario (diálogo abierto). */
   protected readonly userCompany = signal<UserCompany | null>(null);
   protected readonly userOpen = signal(false);
+
+  /** Company whose backups the dialog shows, and whether opening it also requests one («Generar respaldo»). */
+  protected readonly backupsCompany = signal<BackupsCompany | null>(null);
+  protected readonly backupsGenerate = signal(false);
+  protected readonly backupsOpen = signal(false);
 
   /** Texto escrito en la búsqueda (pasa a la URL, y de ahí al Api, tras una pausa). */
   protected readonly query = signal('');
@@ -219,6 +232,8 @@ export class PlatformCompaniesPage {
     { id: 'assign' satisfies RowAction, label: this.text('assign.submit') },
     { id: 'user' satisfies RowAction, label: this.text('user.open') },
     { id: 'users' satisfies RowAction, label: this.text('companies.users') },
+    { id: 'backup' satisfies RowAction, label: this.text('backups.generate') },
+    { id: 'backups' satisfies RowAction, label: this.text('backups.view') },
   ]);
   /** Menu of an active company: it can be deactivated. */
   protected readonly activeRowActions = computed<UiMenuItem[]>(() => [
@@ -346,6 +361,12 @@ export class PlatformCompaniesPage {
       case 'users':
         void this.router.navigate(['/plataforma/empresas', row.nit, 'usuarios']);
         break;
+      case 'backup':
+        this.openBackups(row, true);
+        break;
+      case 'backups':
+        this.openBackups(row, false);
+        break;
       case 'deactivate':
         void this.changeActivation(row, false);
         break;
@@ -438,6 +459,13 @@ export class PlatformCompaniesPage {
 
   protected newCompany(): void {
     void this.router.navigateByUrl('/plataforma/empresas/nueva');
+  }
+
+  /** Opens the backups of the row's company; with `generate`, the dialog also requests one. */
+  protected openBackups(row: PlatformCompanyItem, generate: boolean): void {
+    this.backupsCompany.set({ nit: row.nit ?? '', name: row.name ?? '' });
+    this.backupsGenerate.set(generate);
+    this.backupsOpen.set(true);
   }
 
   protected openUser(row: PlatformCompanyItem): void {

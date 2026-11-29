@@ -5,6 +5,9 @@ export type { AcquirerLookupResponse } from './models/acquirer-lookup-response';
 export type { ApiKeyItem } from './models/api-key-item';
 export type { ApiKeyListResponse } from './models/api-key-list-response';
 export type { AssignPlanCommand } from './models/assign-plan-command';
+export type { BackupListResponse } from './models/backup-list-response';
+export type { BackupResponse } from './models/backup-response';
+export type { BackupScheduleResponse } from './models/backup-schedule-response';
 export type { BatchDocumentResponse } from './models/batch-document-response';
 export type { CalculatedAllowanceCharge } from './models/calculated-allowance-charge';
 export type { CalculatedLine } from './models/calculated-line';
@@ -134,6 +137,7 @@ export type { SaveCompanyMailSettingsCommand } from './models/save-company-mail-
 export type { SendEventBody } from './models/send-event-body';
 export type { SendPendingContingencyInvoicesResponse } from './models/send-pending-contingency-invoices-response';
 export type { SessionTokens } from './models/session-tokens';
+export type { SetBackupScheduleCommand } from './models/set-backup-schedule-command';
 export type { SetEnvironmentCommand } from './models/set-environment-command';
 export type { SetResolutionNextNumberCommand } from './models/set-resolution-next-number-command';
 export type { SetSoftwareCommand } from './models/set-software-command';

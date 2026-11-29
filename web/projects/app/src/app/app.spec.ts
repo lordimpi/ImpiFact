@@ -313,11 +313,15 @@ describe('App shell', () => {
     expect(within(nav).getByRole('link', { name: 'Usuarios' }).getAttribute('href')).toBe(
       '/empresa/usuarios',
     );
+    expect(within(nav).getByRole('link', { name: 'Respaldos' }).getAttribute('href')).toBe(
+      '/empresa/respaldos',
+    );
 
     view.session.roles.set(['seller']);
     await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Empresa' })).toBeNull());
     expect(within(nav).queryByRole('link', { name: 'Paso a producción' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Usuarios' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Respaldos' })).toBeNull();
   });
 
   it('shows the name of the active company in the top bar', async () => {

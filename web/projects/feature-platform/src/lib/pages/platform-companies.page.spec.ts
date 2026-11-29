@@ -239,7 +239,78 @@ describe('PlatformCompaniesPage', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Asignar plan', 'Crear usuario', 'Usuarios', 'Reactivar']);
+    ).toEqual([
+      'Asignar plan',
+      'Crear usuario',
+      'Usuarios',
+      'Generar respaldo',
+      'Respaldos',
+      'Reactivar',
+    ]);
+  });
+
+  it('generates a backup of the company from its row menu, lists it and downloads it when ready', async () => {
+    const { http } = await open();
+    const backupsUrl = `/api/v1/platform/companies/${ACME.nit}/backups`;
+
+    await pickMenuItem('Acciones de Acme SAS', 'Generar respaldo');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Respaldos de Acme SAS' });
+    (await expectRequest(http, (r) => r.method === 'GET' && r.url === backupsUrl)).flush({
+      items: [],
+      has_active: false,
+    });
+    const post = await expectRequest(http, (r) => r.method === 'POST' && r.url === backupsUrl);
+    post.flush(
+      { id: 'b1', status: 'pending', kind: 'manual', created_at: '2026-11-29T13:00:00Z' },
+      { status: 202, statusText: 'Accepted' },
+    );
+    await within(dialog).findByText('Pendiente');
+    const toasts = TestBed.inject(ToastStore);
+    await waitFor(() =>
+      expect(toasts.toasts().map((toast) => toast.text)).toContain(
+        'Se pidió un respaldo de Acme SAS. La lista se actualiza sola mientras se prepara.',
+      ),
+    );
+    expect(within(dialog).queryByRole('button', { name: /Recargar/ })).toBeNull();
+  });
+
+  it('downloads a ready backup from the «Respaldos» dialog with the session token', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:respaldo');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const { http } = await open();
+    const backupsUrl = `/api/v1/platform/companies/${BETA.nit}/backups`;
+
+    await pickMenuItem('Acciones de Beta Ltda', 'Respaldos');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Respaldos de Beta Ltda' });
+    (await expectRequest(http, (r) => r.method === 'GET' && r.url === backupsUrl)).flush({
+      items: [
+        {
+          id: 'b7',
+          status: 'ready',
+          kind: 'scheduled',
+          created_at: '2026-11-23T08:00:00Z',
+          size_bytes: 2048,
+        },
+      ],
+      has_active: false,
+    });
+    expect(await within(dialog).findByText('Programado')).toBeTruthy();
+    expect(within(dialog).getByText('2 KB')).toBeTruthy();
+    http.expectNone((r) => r.method === 'POST');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Descargar el respaldo/ }));
+    const download = await expectRequest(http, `${backupsUrl}/b7/download`);
+    expect(download.request.responseType).toBe('blob');
+    download.flush(new Blob(['PK']), {
+      headers: { 'Content-Disposition': 'attachment; filename="respaldo-800111222-20261123.zip"' },
+    });
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    click.mockRestore();
   });
 
   it('opens the users of the company from its row menu', async () => {
@@ -596,7 +667,14 @@ describe('PlatformCompaniesPage activation', { timeout: 15_000 }, () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Asignar plan', 'Crear usuario', 'Usuarios', 'Desactivar']);
+    ).toEqual([
+      'Asignar plan',
+      'Crear usuario',
+      'Usuarios',
+      'Generar respaldo',
+      'Respaldos',
+      'Desactivar',
+    ]);
   });
 
   it('deactivates after the confirmation that explains the effects and updates the row by itself', async () => {
