@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Billing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
@@ -35,7 +36,12 @@ public sealed class AssignPlanValidator : AbstractValidator<AssignPlanCommand>
 /// PHP, que ponía <c>start_plan_date</c> en la hora del alta, volver a asignar el mismo plan lo renueva: el periodo
 /// empieza de nuevo y el consumo arranca en cero, porque se cuenta por plan contratado.
 /// </summary>
-internal sealed class AssignPlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock) : IHandler<AssignPlanCommand, PlanAssignedResponse>
+/// <remarks>
+/// Auditoría (fase 7b, S3.4): <c>plan.assigned</c> sobre el plan, con la empresa y el inicio. El parámetro
+/// <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </remarks>
+internal sealed class AssignPlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock, IAuditTrail? audit = null)
+    : IHandler<AssignPlanCommand, PlanAssignedResponse>
 {
     public async Task<Result<PlanAssignedResponse>> HandleAsync(AssignPlanCommand request, CancellationToken ct)
     {
@@ -62,6 +68,8 @@ internal sealed class AssignPlanHandler(IPlanStore plans, ITenantContext tenant,
 
         var now = clock.UtcNow;
         plans.Add(new CompanyPlan { CompanyId = companyId, PlanId = planId, StartsAt = now, IsActive = true });
+        audit?.Record(new AuditEntry(AuditActions.PlanAssigned, AuditEntityTypes.Plan, planId.ToString(), companyId, AuditChanges.Of(
+            new Dictionary<string, object?> { ["plan_id"] = planId, ["starts_at"] = now })));
         return new PlanAssignedResponse { Plan = PlanResponse.From(plan), StartPlanDate = PlanDates.Format(now) };
     }
 }

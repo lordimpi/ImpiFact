@@ -233,6 +233,28 @@ En la barra lateral, haga clic en «Monitoreo» para revisar en una sola página
 
 En la barra lateral, «Auditoría» abre los **Registros de auditoría**: los cambios sensibles de todas las empresas y de la propia plataforma, del más reciente al más antiguo, con la fecha y hora de Colombia, la empresa (o «Sin empresa»), quién hizo el cambio (un usuario del panel, una llave de API, la plataforma o el sistema), la acción y la entidad afectada. Puede filtrar por **NIT de la empresa** (sin dígito de verificación), **Acción**, **Tipo de entidad**, **Actor** y un rango de días con **Desde** y **Hasta**; haga clic en «Aplicar filtros» y la dirección de la página guarda los filtros, así puede compartirla o recargarla y ver lo mismo. Use «Siguiente» y «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su correlación, la dirección IP, el navegador o cliente y los cambios guardados.
 
+Quedan registradas estas acciones, cada una con su nombre en español y, debajo, el nombre que se escribe en el filtro **Acción**:
+
+| Acción | Nombre para el filtro | Qué guarda en «Cambios guardados» |
+| --- | --- | --- |
+| Inicio de sesión | `auth.login_succeeded` | Nada; el usuario es el actor y la empresa es la que eligió. |
+| Inicio de sesión fallido | `auth.login_failed` | El motivo: contraseña equivocada, usuario inactivo o bloqueado. Solo si el correo es de un usuario; nunca la contraseña. |
+| Cierre de sesión | `auth.logout` | Nada. |
+| Contraseña restablecida | `auth.password_reset` | Nada; nunca el enlace ni la contraseña. |
+| Empresa creada | `company.created` | Los datos de la empresa. |
+| Datos de la empresa actualizados | `company.updated` | Solo los campos que cambiaron, con su valor nuevo. |
+| Software DIAN actualizado | `company.software_updated` | La familia, el ambiente y lo que cambió; del PIN solo `pin_changed: true`. |
+| Certificado cargado | `company.certificate_uploaded` | El titular, el emisor y la vigencia; nunca el archivo ni su contraseña. |
+| Resolución creada o actualizada | `company.resolution_created`, `company.resolution_updated` | Los datos de la resolución o lo que cambió (también el próximo número); de la clave técnica solo `technical_key_changed: true`. |
+| Paso a producción o cambio de ambiente | `company.production_switched`, `company.environment_changed` | Las familias que cambiaron y su ambiente nuevo. |
+| Empresa desactivada o reactivada | `company.deactivated`, `company.reactivated` | El estado y, al desactivar, cuántas llaves de API se revocaron. |
+| Usuario creado | `user.created` | Correo, nombre, teléfono y rol; nunca la contraseña. |
+| Rol cambiado, usuario desactivado o reactivado | `user.role_changed`, `user.deactivated`, `user.reactivated` | El rol nuevo o el estado nuevo en la empresa. |
+| Llave de API creada o revocada | `api_key.created`, `api_key.revoked` | El nombre, los alcances y el vencimiento; nunca la llave. |
+| Plan creado, actualizado o asignado | `plan.created`, `plan.updated`, `plan.assigned` | Los valores del plan, lo que cambió o el plan y su fecha de inicio. |
+
+Una solicitud rechazada (por ejemplo, con un dato inválido) no deja registro, salvo el inicio de sesión fallido. Los documentos no están aquí: tienen su propio historial de estados y eventos.
+
 > **Nota:** los datos sensibles nunca se muestran: el PIN del software, las contraseñas, los certificados, las llaves y los tokens aparecen como `***`. Solo el administrador de la plataforma ve esta pantalla.
 
 ## Configurar la empresa

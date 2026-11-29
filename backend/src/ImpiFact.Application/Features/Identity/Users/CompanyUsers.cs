@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -76,6 +78,27 @@ internal static class CompanyUserRules
         var staysActiveOwner = isActive && role == RoleNames.Owner;
         return wasActiveOwner && !staysActiveOwner && activeOwners <= 1 ? IdentityErrors.LastOwner : null;
     }
+
+    /// <summary>The audit rows of an allowed change: one per kind of change that really happened, none if nothing changed.</summary>
+    public static IEnumerable<AuditEntry> AuditEntries(Guid companyId, CompanyMember target, string role, bool isActive)
+    {
+        var userId = target.UserId.ToString();
+        if (role != target.Role)
+        {
+            yield return new AuditEntry(
+                AuditActions.UserRoleChanged, AuditEntityTypes.User, userId, companyId, new JsonObject { ["role"] = role });
+        }
+
+        if (isActive != target.IsActive)
+        {
+            yield return new AuditEntry(
+                isActive ? AuditActions.UserReactivated : AuditActions.UserDeactivated,
+                AuditEntityTypes.User,
+                userId,
+                companyId,
+                new JsonObject { ["is_active"] = isActive });
+        }
+    }
 }
 
 /// <summary>
@@ -135,6 +158,11 @@ internal sealed class ListCompanyUsersHandler(
 /// session is closed. Refresh tokens do not record a company, so the user signs in again everywhere, but only this
 /// membership is refused afterwards. Access tokens already issued keep working until they expire (15 minutes at most),
 /// except for the operations that check the role in the database.
+/// <para>
+/// Audit (phase 7b, S3.4): one row per kind of change that really happened, <c>user.role_changed</c> with the new role
+/// and <c>user.deactivated</c> or <c>user.reactivated</c>; a request that changes nothing records nothing. The
+/// <paramref name="audit"/> parameter is optional only for the tests that build the use case by hand.
+/// </para>
 /// </summary>
 internal sealed class UpdateCompanyUserHandler(
     ITenantContext tenant,
@@ -143,7 +171,8 @@ internal sealed class UpdateCompanyUserHandler(
     ICompanyMemberStore members,
     IRefreshTokenStore refreshTokens,
     IClock clock,
-    ILogger<UpdateCompanyUserHandler> logger) : IHandler<UpdateCompanyUserCommand, CompanyUser>
+    ILogger<UpdateCompanyUserHandler> logger,
+    IAuditTrail? audit = null) : IHandler<UpdateCompanyUserCommand, CompanyUser>
 {
     public async Task<Result<CompanyUser>> HandleAsync(UpdateCompanyUserCommand request, CancellationToken ct)
     {
@@ -185,6 +214,11 @@ internal sealed class UpdateCompanyUserHandler(
         logger.LogInformation(
             "Membership of user {UserId} in company {CompanyId} set to role {Role}, active {IsActive}, by {Actor} {ActorUserId}.",
             target.UserId, company.Value, role, isActive, tenant.Actor, tenant.UserId);
+        foreach (var entry in CompanyUserRules.AuditEntries(company.Value, target, role, isActive))
+        {
+            audit?.Record(entry);
+        }
+
         return CompanyUser.From(target with { Role = role, IsActive = isActive });
     }
 }

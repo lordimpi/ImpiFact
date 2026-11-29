@@ -82,6 +82,8 @@ test('opens the audit viewer with a filter in the URL, pages and shows the detai
     'page',
   );
   const table = page.getByRole('table', { name: 'Registros de auditoría' });
+  // A known action shows its Spanish label with its name below; an unknown one, only its name.
+  await expect(table.getByText('Datos de la empresa actualizados')).toBeVisible();
   await expect(table.getByText('company.updated')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Actor' })).toHaveText('Usuario del panel');
   expect(requests.at(-1)).toEqual({ cursor: null, actorType: 'user', limit: '20' });
@@ -96,7 +98,9 @@ test('opens the audit viewer with a filter in the URL, pages and shows the detai
   await expect(table.getByText('company.updated')).toBeVisible();
   expect(requests.at(-1)?.cursor).toBeNull();
 
-  await page.getByRole('button', { name: /Ver el detalle de company\.updated/ }).click();
+  await page
+    .getByRole('button', { name: /Ver el detalle de Datos de la empresa actualizados/ })
+    .click();
   const dialog = page.getByRole('dialog', { name: 'Registro 42' });
   await expect(dialog).toBeVisible();
   const changes = dialog.getByRole('region', { name: 'Cambios guardados' });
@@ -117,7 +121,9 @@ test('fits a phone without scrolling sideways, list and detail', async ({ page }
   await expect(table.getByText('company.updated')).toBeVisible();
   expect(await noSidewaysScroll(page, 'Registros de auditoría')).toEqual([false, false]);
 
-  await page.getByRole('button', { name: /Ver el detalle de company\.updated/ }).click();
+  await page
+    .getByRole('button', { name: /Ver el detalle de Datos de la empresa actualizados/ })
+    .click();
   const changes = page.getByRole('dialog').getByRole('region', { name: 'Cambios guardados' });
   await expect(changes).toBeVisible();
   expect(await changes.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(

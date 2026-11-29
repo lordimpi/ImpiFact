@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -59,8 +60,12 @@ internal sealed class CreateApiKeyValidator : AbstractValidator<CreateApiKeyComm
 /// plataforma solo lleva <c>platform:*</c>. Si la pide
 /// un usuario del panel para su empresa, se confirma en la base que sea <c>owner</c> de ella.
 /// </summary>
+/// <remarks>
+/// Auditoría (fase 7b, S3.4): queda el nombre, los alcances y el vencimiento, nunca el texto de la llave, su prefijo ni
+/// su resumen. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </remarks>
 internal sealed class CreateApiKeyHandler(
-    ITenantContext tenant, IUserStore users, IApiKeyGenerator generator, IApiKeyStore keys)
+    ITenantContext tenant, IUserStore users, IApiKeyGenerator generator, IApiKeyStore keys, IAuditTrail? audit = null)
     : IHandler<CreateApiKeyCommand, CreatedApiKey>
 {
     public async Task<Result<CreatedApiKey>> HandleAsync(CreateApiKeyCommand request, CancellationToken ct)
@@ -97,6 +102,25 @@ internal sealed class CreateApiKeyHandler(
         await keys.AddAsync(
             new NewApiKey(id, tenant.CompanyId, request.Name.Trim(), generated.DisplayPrefix, generated.Hash, scopes, request.ExpiresAt, tenant.UserId),
             ct);
+        audit?.Record(ApiKeyAudit.Created(id, tenant.CompanyId, request.Name.Trim(), scopes, request.ExpiresAt));
         return new CreatedApiKey(id, request.Name.Trim(), generated.PlainText, generated.DisplayPrefix, scopes, tenant.CompanyId, request.ExpiresAt);
     }
+}
+
+/// <summary>Los registros de auditoría de las API keys: sin el texto de la llave, su prefijo ni su resumen.</summary>
+internal static class ApiKeyAudit
+{
+    public static AuditEntry Created(Guid id, Guid? companyId, string name, IReadOnlyList<string> scopes, DateTimeOffset? expiresAt) =>
+        new(AuditActions.ApiKeyCreated, AuditEntityTypes.ApiKey, id.ToString(), companyId, AuditChanges.Of(new Dictionary<string, object?>
+        {
+            ["name"] = name,
+            ["scopes"] = scopes,
+            ["expires_at"] = expiresAt,
+        }));
+
+    public static AuditEntry Revoked(Guid id, Guid? companyId, IReadOnlyList<string> scopes) =>
+        new(AuditActions.ApiKeyRevoked, AuditEntityTypes.ApiKey, id.ToString(), companyId, AuditChanges.Of(new Dictionary<string, object?>
+        {
+            ["scopes"] = scopes,
+        }));
 }

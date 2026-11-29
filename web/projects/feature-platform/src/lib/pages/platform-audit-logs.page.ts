@@ -33,6 +33,7 @@ import {
   PlatformAuditLogsStore,
   auditLogFiltersFromParams,
   auditLogFiltersToQueryParams,
+  isKnownAuditAction,
 } from '../state/platform-audit-logs.store';
 
 /** Fecha y hora de cada registro, en la hora de Colombia. */
@@ -46,7 +47,8 @@ const DATE_TIME = new Intl.DateTimeFormat('es-CO', {
  * Página `/plataforma/logs`: el visor de auditoría de la plataforma (`listPlatformAuditLogs`), del registro más reciente
  * al más viejo, con paginación por cursor en el servidor. Los filtros (empresa por NIT, acción, tipo de entidad, tipo
  * de actor y rango de fechas del calendario de Colombia) viven en la URL: se pueden compartir y sobreviven a una
- * recarga. «Ver» abre un diálogo con todos los datos del registro y sus cambios; el Api ya enmascara los secretos
+ * recarga. Cada acción conocida se muestra con su etiqueta en español y, debajo, su nombre (el que se usa en el filtro);
+ * una acción desconocida, solo con su nombre. «Ver» abre un diálogo con todos los datos del registro y sus cambios; el Api ya enmascara los secretos
  * (`***`). No hay botón para recargar: cada filtro aplicado es una consulta nueva.
  */
 @Component({
@@ -197,8 +199,20 @@ export class PlatformAuditLogsPage {
       : (type ?? '');
   }
 
+  /** La etiqueta en español de la acción; su nombre tal cual si no la tiene. */
+  protected actionLabel(action: string | undefined): string {
+    return isKnownAuditAction(action) ? this.text(`auditLogs.actions.${action}`) : (action ?? '');
+  }
+
+  protected isKnownAction(action: string | undefined): boolean {
+    return isKnownAuditAction(action);
+  }
+
   protected rowText(key: string, row: PlatformAuditLogItem): string {
-    return this.text(key, { action: row.action ?? '', date: this.date(row.created_at) });
+    return this.text(key, {
+      action: this.actionLabel(row.action),
+      date: this.date(row.created_at),
+    });
   }
 
   private navigate(filters: AuditLogFilters): void {
