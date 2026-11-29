@@ -92,6 +92,22 @@ describe('navItemAllowed (phase 7b staff roles)', () => {
     ]);
   });
 
+  it('still hides the families the plan does not include, whatever the role', () => {
+    const access = {
+      isAuthenticated: () => true,
+      hasRole: (...wanted: string[]) => wanted.includes('admin'),
+      hasScope: (scope: string) => ['documents:read', 'documents:write'].includes(scope),
+    };
+    const plan = { includes: (family: string) => family === 'invoice' };
+    const paths = ITEMS.filter((item) => navItemAllowed(item, access, plan)).map(
+      (item) => item.path,
+    );
+
+    expect(paths).toContain('/documentos/nuevo');
+    expect(paths).not.toContain('/documentos/documento-soporte');
+    expect(paths).not.toContain('/documentos/recibidos');
+  });
+
   it('shows the accountant only what it reads: documents, plan and notifications', () => {
     expect(menuOf(['accountant'], ['documents:read'])).toEqual([
       '/',

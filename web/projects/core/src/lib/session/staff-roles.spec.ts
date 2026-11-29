@@ -1,6 +1,7 @@
 import {
   COMPANY_MANAGER_ROLES,
   DOCUMENT_READER_ROLES,
+  PLAN_READER_ROLES,
   ISSUER_ROLES,
   STAFF_ROLES,
   canIssueInvoices,
@@ -27,6 +28,10 @@ describe('staff roles', () => {
   it('lets every staff role read documents and every role but the accountant issue', () => {
     expect(DOCUMENT_READER_ROLES).toEqual([...STAFF_ROLES]);
     expect(ISSUER_ROLES).toEqual(['owner', 'admin', 'seller', 'billing_assistant']);
+  });
+
+  it('lets the owner, the administrator and the accountant read the plan', () => {
+    expect(PLAN_READER_ROLES).toEqual(['owner', 'admin', 'accountant']);
   });
 
   it('issues invoices with documents:write or invoices:write, never with documents:read only', () => {

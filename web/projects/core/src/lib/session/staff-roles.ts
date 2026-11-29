@@ -33,6 +33,9 @@ export const DOCUMENT_READER_ROLES: readonly string[] = [...STAFF_ROLES];
 /** Roles que emiten y por eso usan clientes y productos: todo el personal menos el contador. */
 export const ISSUER_ROLES: readonly string[] = ['owner', 'admin', 'seller', 'billing_assistant'];
 
+/** Roles que consultan el plan de la empresa: el dueño, el administrador y el contador. */
+export const PLAN_READER_ROLES: readonly string[] = ['owner', 'admin', 'accountant'];
+
 /** Lo que se necesita de la sesión para decidir por alcance. */
 export interface ScopeHolder {
   hasScope(scope: string): boolean;

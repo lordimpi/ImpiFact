@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard, companyGuard } from '@impifact/core';
+import { STAFF_ROLES, authGuard, companyGuard } from '@impifact/core';
 import { notificationsTextsResolver } from './notifications-i18n';
 
 /*
@@ -10,8 +10,8 @@ import { notificationsTextsResolver } from './notifications-i18n';
  */
 const loadFeature = () => import('./feature-notifications');
 
-/** Roles de empresa que ven los avisos en el menú (todos los que entran con una empresa activa). */
-export const NOTIFICATIONS_ROLES: readonly string[] = ['owner', 'seller', 'customer'];
+/** Roles de empresa que ven los avisos en el menú (todos los que entran con una empresa activa: el personal y el cliente). */
+export const NOTIFICATIONS_ROLES: readonly string[] = [...STAFF_ROLES, 'customer'];
 
 export const notificationsRoutes: Routes = [
   {
