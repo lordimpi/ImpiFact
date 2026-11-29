@@ -111,3 +111,30 @@ test('runs under the CSP: styles, sign-in and the PDF preview frame', async ({ p
 
   expect(await page.evaluate(() => (window as unknown as CspWindow).cspViolations)).toEqual([]);
 });
+
+test('serves the public web manual as static pages under the same headers and CSP', async ({
+  page,
+  request,
+}) => {
+  // Archivos de public/manual (npm run manual:web): páginas propias, no index.html del panel, revalidadas siempre.
+  const start = await request.get('/manual/index.html');
+  expect(start.status()).toBe(200);
+  expect(start.headers()['cache-control']).toBe('no-cache');
+  expect(start.headers()['content-security-policy']).toContain("script-src 'self'");
+  const html = await start.text();
+  expect(html).toContain('Manual de uso de ImpiFact');
+  expect(html).not.toContain('<app-root');
+  expect((await request.get('/manual/search-index.json')).status()).toBe(200);
+  expect((await request.get('/manual/no-existe.html')).status()).toBe(404);
+
+  await page.addInitScript(() => {
+    const target = window as unknown as CspWindow;
+    target.cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) =>
+      target.cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`),
+    );
+  });
+  await page.goto('/manual/buscar.html?q=factura');
+  await expect(page.getByRole('status')).toHaveText(/resultados para «factura»/);
+  expect(await page.evaluate(() => (window as unknown as CspWindow).cspViolations)).toEqual([]);
+});

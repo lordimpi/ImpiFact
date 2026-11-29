@@ -4,6 +4,7 @@ Nota para quien mantiene este documento (no aparece en el PDF):
   web/projects/app/public/ayuda/manual-de-uso.pdf y el panel lo sirve en /ayuda/manual-de-uso.pdf.
 - Desde la carpeta web/: `npm run manual` vuelve a tomar las capturas (docs/manual/img) y genera el PDF.
   `npm run manual:screenshots` solo toma las capturas y `npm run manual:pdf` solo genera el PDF.
+- `npm run manual:web` genera el manual web (web/projects/app/public/manual) desde este archivo; `npm run manual` también lo regenera.
 - Las capturas salen del panel real con datos de ejemplo ficticios (web/e2e/manual). Los textos entre comillas
   («Ingresar», «Emitir factura»…) son los del panel: si cambian en el panel, cámbielos también aquí.
 -->
@@ -73,7 +74,7 @@ Todo lo que haga después (emitir, consultar, configurar) se hace sobre esa empr
 La pantalla tiene tres partes:
 
 1. **La barra lateral**, a la izquierda, con las secciones agrupadas: «Inicio»; **Emisión** («Nueva factura», «Nota crédito», «Nota débito»); **Consulta** («Documentos», «Clientes», «Productos»), y **Ajustes** («Empresa», «Paso a producción», «Usuarios», «Llaves de API», «Mi plan», «Avisos»). Solo aparecen las secciones que su rol permite.
-2. **La barra superior**, con el nombre de la empresa activa, el botón de la luna o el sol (cambia entre el modo claro y el oscuro), «Ayuda» (abre este manual en PDF en otra pestaña), la campana de avisos (con el número de avisos sin leer) y el menú de su cuenta.
+2. **La barra superior**, con el nombre de la empresa activa, el botón de la luna o el sol (cambia entre el modo claro y el oscuro), «Ayuda» (abre este manual en otra pestaña), la campana de avisos (con el número de avisos sin leer) y el menú de su cuenta.
 3. **El contenido** de la sección elegida.
 
 ![Estructura de la pantalla: barra lateral, barra superior y contenido (aquí, el tablero).](img/04-estructura-pantalla.png)

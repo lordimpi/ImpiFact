@@ -79,7 +79,7 @@ test('offers the user manual from the top bar in a new tab', async ({ page }) =>
 
   const help = page.getByRole('banner').getByRole('link', { name: /Ayuda/ });
 
-  await expect(help).toHaveAttribute('href', '/ayuda/manual-de-uso.pdf');
+  await expect(help).toHaveAttribute('href', '/manual/index.html');
   await expect(help).toHaveAttribute('target', '_blank');
   await expect(help).toHaveAttribute('rel', /noopener/);
   await expect(help).toHaveAccessibleName(/manual de uso/i);
