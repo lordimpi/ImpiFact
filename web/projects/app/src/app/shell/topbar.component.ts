@@ -78,10 +78,10 @@ import { UserMenuComponent } from './user-menu.component';
           }
         </svg>
       </button>
-      <!-- The manual is a static PDF built by \`npm run manual\`; it opens in a new tab so the panel keeps its state. -->
+      <!-- The public web manual is static HTML built by \`npm run manual:web\`; a new tab keeps the panel state. -->
       <a
         class="topbar__help"
-        href="/ayuda/manual-de-uso.pdf"
+        href="/manual/index.html"
         target="_blank"
         rel="noopener"
         [attr.aria-label]="'topbar.helpLabel' | transloco"

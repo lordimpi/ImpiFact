@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions.Results;
+using ImpiFact.Domain.Common;
 
 namespace ImpiFact.Application.Features.Billing;
 
@@ -28,6 +29,28 @@ public static class BillingErrors
         "plan.limit_reached",
         "La empresa ha llegado al limite de documentos del plan por paquetes, por favor renueve su membresia...",
         ErrorType.Forbidden);
+
+    /// <summary>
+    /// El plan no incluye la familia del documento (fase 7b, S2.1): no tiene su fila de cupo. Es distinto de
+    /// <c>plan.limit_reached</c>, que es para una familia incluida que se agotó o venció. Texto propio, sin equivalente
+    /// en el PHP.
+    /// </summary>
+    public static Error FamilyNotIncluded(DocumentKind kind) => new(
+        "plan.family_not_included",
+        $"El plan de la empresa no incluye {FamilyName(kind)}. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.",
+        ErrorType.Forbidden);
+
+    /// <summary>Nombre de la familia en los mensajes, con su artículo.</summary>
+    private static string FamilyName(DocumentKind kind) => kind switch
+    {
+        DocumentKind.Invoice => "la factura electrónica y sus notas",
+        DocumentKind.Payroll => "la nómina electrónica",
+        DocumentKind.EquivalentDocument => "el documento equivalente electrónico",
+        DocumentKind.SupportDocument => "el documento soporte y su nota de ajuste",
+        DocumentKind.Events => "los eventos RADIAN",
+        DocumentKind.HealthInvoice => "la factura del sector salud",
+        _ => kind.ToString(),
+    };
 
     /// <summary>Administrar planes es una operación de plataforma (credencial sin empresa con alcance <c>platform:*</c>).</summary>
     public static readonly Error PlatformOnly = new(

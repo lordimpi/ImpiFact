@@ -21,6 +21,8 @@ public sealed class FakePlanStore : IPlanStore
 
     public void Add(PlanQuota quota) => throw new NotSupportedException();
 
+    public void Remove(PlanQuota quota) => throw new NotSupportedException();
+
     public Task<IReadOnlyList<PlanWithQuotas>> ListPlansAsync(int? planId, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<CurrentPlan?> FindCurrentAsync(Guid companyId, CancellationToken ct) => Task.FromResult(Current);

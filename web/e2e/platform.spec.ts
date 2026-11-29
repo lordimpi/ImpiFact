@@ -412,11 +412,73 @@ test('lists the plans with the platform menu', async ({ page }) => {
   expect(await seriousViolations(page)).toEqual([]);
 
   await dialog.getByLabel('Nombre').fill('Micro 50');
-  await dialog.getByLabel('Facturas y notas').pressSequentially('50a');
-  await expect(dialog.getByLabel('Facturas y notas')).toHaveValue('50');
+  await dialog.getByLabel('Facturas y notas', { exact: true }).pressSequentially('50a');
+  await expect(dialog.getByLabel('Facturas y notas', { exact: true })).toHaveValue('50');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();
   expect(createdPlans).toHaveLength(1);
   expect(createdPlans[0]).not.toHaveProperty('id');
   expect(createdPlans[0]).toMatchObject({ name: 'Micro 50', qty_docs_invoice: 50 });
+});
+
+test('sells the health-sector invoice as its own package with its quota', async ({ page }) => {
+  const savedPlans: unknown[] = [];
+  await signInAt(page, '/plataforma/planes', asPlatformAdmin);
+  await page.route('**/api/v1/plans', (route) => {
+    if (route.request().method() === 'POST') {
+      savedPlans.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 201,
+        json: { success: true, plan: { id: 3, name: 'IPS 500' } },
+      });
+    }
+    return route.fulfill({
+      json: {
+        success: true,
+        data: [
+          ...PLANS,
+          {
+            id: 4,
+            name: 'Salud 200',
+            period: 3,
+            qty_docs_invoice: 100,
+            qty_docs_health: 200,
+            families: ['invoice', 'health_invoice'],
+            state: true,
+          },
+        ],
+      },
+    });
+  });
+  await page.reload();
+
+  const table = page.getByRole('table', { name: 'Planes' });
+  await expect(table.getByRole('columnheader', { name: 'Sector salud' })).toBeVisible();
+  await expect(table.getByRole('row', { name: /Salud 200/ }).getByText('No incluido')).toHaveCount(
+    3,
+  );
+
+  await page.getByRole('button', { name: 'Nuevo plan' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo plan' });
+  const health = dialog.getByLabel('Factura del sector salud', { exact: true });
+  await expect(health).toHaveCount(0);
+  await dialog.getByLabel('Incluye factura del sector salud').check();
+  await expect(health).toBeVisible();
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await dialog.getByLabel('Nombre').fill('IPS 500');
+  await dialog.getByLabel('Incluye documento soporte').uncheck();
+  await dialog.getByLabel('Facturas y notas', { exact: true }).fill('50');
+  await dialog.getByLabel('Nómina electrónica', { exact: true }).fill('0');
+  await dialog.getByLabel('Eventos RADIAN', { exact: true }).fill('0');
+  await health.fill('500');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+
+  await expect(dialog).toBeHidden();
+  expect(savedPlans[0]).toMatchObject({
+    name: 'IPS 500',
+    families: ['invoice', 'payroll', 'events', 'health_invoice'],
+    qty_docs_ds: 0,
+    qty_docs_health: 500,
+  });
 });

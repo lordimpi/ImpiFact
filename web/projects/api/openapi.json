@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "ImpiFact API",
-    "description": "ImpiFact emite documentos electr\u00F3nicos ante la DIAN (Direcci\u00F3n de Impuestos y Aduanas Nacionales, la autoridad\ntributaria de Colombia): facturas, notas cr\u00E9dito y notas d\u00E9bito. Arma y firma el XML UBL (el formato XML que\nexige la DIAN), lo env\u00EDa a la DIAN, guarda su respuesta, genera el PDF y lo env\u00EDa por correo al comprador.\n\nAqu\u00ED solo se documentan las rutas \u0060/api/v1\u0060.\n\n## Pruebe en este orden\n\nCada ruta trae ejemplos listos para enviar (el\u00EDjalos en el selector de ejemplos del cuerpo). La empresa de\nejemplo es el NIT \u0060900123456\u0060 con d\u00EDgito de verificaci\u00F3n \u00608\u0060.\n\n1. **Consiga una credencial.** Desde la carpeta \u0060backend/\u0060, una llave de plataforma:\n   \u0060dotnet run --project src/ImpiFact.Migrator -- create-platform-key \u003Cnombre\u003E\u0060. O, m\u00E1s r\u00E1pido, una empresa de\n   prueba ya configurada: \u0060dotnet run --project src/ImpiFact.Migrator -- seed-demo\u0060, que muestra la llave de esa\n   empresa; con ella siga directo al paso 5.\n2. **P\u00E9guela en la secci\u00F3n de autenticaci\u00F3n** de esta p\u00E1gina (sin la palabra Bearer).\n3. **Cree la empresa** con la llave de plataforma: \u0060POST /api/v1/companies/{nit}/{dv}\u0060 con su ejemplo. Copie el\n   \u0060token\u0060 de la respuesta (la llave de la empresa) y c\u00E1mbielo en la secci\u00F3n de autenticaci\u00F3n: los pasos\n   siguientes usan esa llave.\n4. **Configure la empresa** con la llave de la empresa: \u0060PUT /api/v1/companies/{nit}/software\u0060 (con el \u0060id\u0060 y el\n   \u0060pin\u0060 que le dio la DIAN), \u0060PUT .../certificate\u0060 (su archivo .p12 en Base64) y \u0060PUT .../resolution\u0060 (los tres\n   ejemplos: la resoluci\u00F3n de habilitaci\u00F3n SETP para facturas y las numeraciones NC y ND para las notas).\n5. **Emita una factura** con la llave de la empresa: \u0060POST /api/v1/documents/invoices\u0060 con el ejemplo \u00ABFactura\n   simple\u00BB. Copie el \u0060document.id\u0060 de la respuesta.\n6. **Consulte su estado** con la llave de la empresa: \u0060GET /api/v1/documents/{id}\u0060. Pasa de \u0060Queued\u0060 a\n   \u0060Accepted\u0060 cuando el Worker la env\u00EDa y la DIAN la acepta.\n\n## Flujo de integraci\u00F3n\n\n1. **Crear la empresa** con una llave de plataforma: \u0060POST /api/v1/companies/{nit}/{dv}\u0060. La respuesta trae en\n   \u0060token\u0060 la API key de la empresa. Se muestra una sola vez: gu\u00E1rdela en un lugar seguro.\n2. **Configurar la empresa** con su propia llave: software ante la DIAN (\u0060PUT /api/v1/companies/{nit}/software\u0060),\n   certificado de firma (\u0060PUT .../certificate\u0060) y resoluci\u00F3n de numeraci\u00F3n (\u0060PUT .../resolution\u0060). Si la empresa\n   tiene un plan de documentos, la plataforma se lo asigna con \u0060PUT /api/v1/companies/{nit}/plan\u0060.\n3. **Emitir** una factura o una nota: \u0060POST /api/v1/documents/invoices\u0060, \u0060.../credit-notes\u0060 o \u0060.../debit-notes\u0060.\n   La respuesta es inmediata: el documento queda firmado, con su CUFE o CUDE (c\u00F3digo \u00FAnico de la factura o de la\n   nota) y en cola (\u0060Queued\u0060), todav\u00EDa sin respuesta de la DIAN.\n4. **Env\u00EDo a la DIAN**: el Worker (el proceso de ImpiFact que trabaja en segundo plano) toma el documento de la\n   cola, lo env\u00EDa y guarda la respuesta. Si la DIAN no responde o contesta \u00ABen proceso\u00BB, el documento queda\n   \u0060Unconfirmed\u0060 y el Worker vuelve a consultar su estado m\u00E1s tarde.\n5. **Consultar el estado** cuando lo necesite: \u0060GET /api/v1/documents/{id}\u0060 o\n   \u0060GET /api/v1/documents/by-cufe/{cufe}/dian-status\u0060. Estados: \u0060Queued\u0060 (en cola), \u0060Sent\u0060 (enviado, sin\n   respuesta), \u0060Accepted\u0060 o \u0060AcceptedWithWarnings\u0060 (aceptado), \u0060Rejected\u0060 (rechazado por la DIAN),\n   \u0060Unconfirmed\u0060 (sin confirmar, se vuelve a consultar) y \u0060Failed\u0060 (error t\u00E9cnico tras agotar los reintentos).\n6. **Despu\u00E9s de la aceptaci\u00F3n** el Worker arma el AttachedDocument (el contenedor electr\u00F3nico que se entrega al\n   comprador), genera el PDF y, si la solicitud lo pidi\u00F3, env\u00EDa el correo. Los archivos se descargan con\n   \u0060GET /api/v1/documents/{id}/files/{kind}\u0060.\n\n## Ambientes de la DIAN\n\nCada familia de documentos de la empresa trabaja en un ambiente: **habilitaci\u00F3n** (c\u00F3digo 2, pruebas sin\nvalidez fiscal; es el ambiente con el que se crea la empresa, salvo que la solicitud diga otro) o\n**producci\u00F3n** (c\u00F3digo 1, documentos con validez fiscal). Se cambia con \u0060PUT /api/v1/companies/{nit}/environment\u0060.\nLas rutas \u0060.../test-set/{testSetId}\u0060 env\u00EDan el set de pruebas que la DIAN pide en habilitaci\u00F3n para autorizar el\nsoftware; esos documentos no cuentan en el plan.\n\n## Autenticaci\u00F3n\n\nToda ruta, salvo el inicio, la renovaci\u00F3n y el cierre de la sesi\u00F3n, pide el encabezado\n\u0060Authorization: Bearer \u003Ccredencial\u003E\u0060. En esta p\u00E1gina, escr\u00EDbala una vez en la secci\u00F3n de autenticaci\u00F3n.\n\n- **Llave de plataforma** (\u0060apk_...\u0060, sin empresa, alcance \u0060platform:*\u0060): la crea el operador de\n  ImpiFact con \u0060ImpiFact.Migrator create-platform-key \u003Cnombre\u003E\u0060. Sirve para crear empresas y administrar planes.\n- **Llave de empresa** (\u0060apk_...\u0060): la devuelve la creaci\u00F3n de la empresa en \u0060token\u0060, con los alcances\n  \u0060documents:write\u0060, \u0060documents:read\u0060 y \u0060config:write\u0060. Se pueden crear\n  otras con \u0060POST /api/v1/api-keys\u0060.\n- **JWT de un usuario del panel** (JSON Web Token, credencial firmada de vida corta): lo entrega\n  \u0060POST /api/v1/auth/login\u0060 con correo y contrase\u00F1a, se renueva con \u0060POST /api/v1/auth/refresh\u0060 y se cierra con\n  \u0060POST /api/v1/auth/logout\u0060. El panel web manda \u0060X-Client: panel\u0060 y recibe el \u0060refresh_token\u0060 en una cookie\n  \u0060HttpOnly\u0060 en lugar del cuerpo.\n\nAlcances (lo que una credencial puede hacer):\n\n| Alcance | Permite |\n| --- | --- |\n| \u0060documents:write\u0060 | Emitir facturas y notas, regenerar el PDF o el AttachedDocument y reenviar el correo. |\n| \u0060invoices:write\u0060 | Solo facturas (todas sus variantes) y sus notas cr\u00E9dito y d\u00E9bito: emitir, calcular, ver la vista previa, armar lotes, manejar clientes y productos, regenerar el PDF y reenviar el correo. No emite documento soporte ni su nota de ajuste, no env\u00EDa eventos RADIAN y no configura. \u0060documents:write\u0060 lo incluye. |\n| \u0060documents:read\u0060 | Consultar documentos y su estado en la DIAN, descargar sus archivos y ver el plan vigente. |\n| \u0060config:write\u0060 | Cambiar la configuraci\u00F3n de la empresa (datos, ambiente, software, certificado, resoluciones) y administrar sus API keys. |\n| \u0060platform:*\u0060 | Administrar la plataforma: crear empresas y planes y asignarlos. Solo lo tienen las llaves sin empresa. |\n\nLos usuarios del panel reciben los alcances de su rol en la empresa: due\u00F1o (\u0060owner\u0060) y administrador (\u0060admin\u0060),\n\u0060documents:read\u0060, \u0060documents:write\u0060 y \u0060config:write\u0060; vendedor (\u0060seller\u0060),\n\u0060documents:read\u0060 y \u0060documents:write\u0060; auxiliar de facturaci\u00F3n (\u0060billing_assistant\u0060),\n\u0060documents:read\u0060 y \u0060invoices:write\u0060; contador (\u0060accountant\u0060) y cliente (\u0060customer\u0060),\n\u0060documents:read\u0060. El administrador no crea, cambia ni desactiva due\u00F1os, no da el rol de due\u00F1o y no\ncambia su propio rol (403 \u0060user.owner_only\u0060 o 422 \u0060user.cannot_change_own_role\u0060).\n\nEn las rutas que llevan \u0060{nit}\u0060, el NIT (n\u00FAmero de identificaci\u00F3n tributaria) debe ser el de la empresa de la\ncredencial; otro NIT responde 403.\n\n## Errores\n\nLos errores llegan como \u0060application/problem\u002Bjson\u0060 (RFC 9457, el formato est\u00E1ndar de errores en JSON):\n\n\u0060\u0060\u0060json\n{\n  \u0022title\u0022: \u0022Datos no procesables\u0022,\n  \u0022status\u0022: 422,\n  \u0022detail\u0022: \u0022La solicitud tiene datos inv\u00E1lidos.\u0022,\n  \u0022code\u0022: \u0022validation.failed\u0022,\n  \u0022message\u0022: \u0022La solicitud tiene datos inv\u00E1lidos.\u0022,\n  \u0022errors\u0022: { \u0022nit\u0022: [\u0022El NIT es obligatorio.\u0022] },\n  \u0022success\u0022: false,\n  \u0022correlation_id\u0022: \u00220HN8\u2026\u0022\n}\n\u0060\u0060\u0060\n\n- \u0060code\u0060: c\u00F3digo estable para tomar decisiones en su programa (por ejemplo \u0060plan.limit_reached\u0060).\n- \u0060message\u0060: texto en espa\u00F1ol para mostrar a la persona.\n- \u0060errors\u0060: errores por campo; solo en validaciones y rechazos de la DIAN.\n- \u0060correlation_id\u0060: identificador de la solicitud; incl\u00FAyalo al pedir soporte. Tambi\u00E9n\n  llega en el encabezado \u0060X-Correlation-Id\u0060.\n\nC\u00F3digos HTTP: 401 falta la credencial o no es v\u00E1lida, 403 sin permiso, 404 no existe, 409 conflicto, 422 datos no\nv\u00E1lidos o rechazo de la DIAN, 429 demasiadas solicitudes y 503 servicio no disponible (reintente despu\u00E9s de los\nsegundos que indica \u0060Retry-After\u0060).\n\n## Idempotencia\n\nLas rutas de emisi\u00F3n aceptan el encabezado opcional \u0060Idempotency-Key\u0060 (hasta 100\ncaracteres). Si repite la solicitud con la misma llave y el mismo cuerpo dentro de 24 horas, recibe el documento\nya emitido y no se emite otro; la misma llave con otro cuerpo responde 409 (\u0060idempotency.key_reused\u0060). Enviar el\nmismo \u0060number\u0060 con el mismo cuerpo tambi\u00E9n responde con el documento existente.",
+    "description": "ImpiFact emite documentos electr\u00F3nicos ante la DIAN (Direcci\u00F3n de Impuestos y Aduanas Nacionales, la autoridad\ntributaria de Colombia): facturas, notas cr\u00E9dito y notas d\u00E9bito. Arma y firma el XML UBL (el formato XML que\nexige la DIAN), lo env\u00EDa a la DIAN, guarda su respuesta, genera el PDF y lo env\u00EDa por correo al comprador.\n\nAqu\u00ED solo se documentan las rutas \u0060/api/v1\u0060.\n\n## Pruebe en este orden\n\nCada ruta trae ejemplos listos para enviar (el\u00EDjalos en el selector de ejemplos del cuerpo). La empresa de\nejemplo es el NIT \u0060900123456\u0060 con d\u00EDgito de verificaci\u00F3n \u00608\u0060.\n\n1. **Consiga una credencial.** Desde la carpeta \u0060backend/\u0060, una llave de plataforma:\n   \u0060dotnet run --project src/ImpiFact.Migrator -- create-platform-key \u003Cnombre\u003E\u0060. O, m\u00E1s r\u00E1pido, una empresa de\n   prueba ya configurada: \u0060dotnet run --project src/ImpiFact.Migrator -- seed-demo\u0060, que muestra la llave de esa\n   empresa; con ella siga directo al paso 5.\n2. **P\u00E9guela en la secci\u00F3n de autenticaci\u00F3n** de esta p\u00E1gina (sin la palabra Bearer).\n3. **Cree la empresa** con la llave de plataforma: \u0060POST /api/v1/companies/{nit}/{dv}\u0060 con su ejemplo. Copie el\n   \u0060token\u0060 de la respuesta (la llave de la empresa) y c\u00E1mbielo en la secci\u00F3n de autenticaci\u00F3n: los pasos\n   siguientes usan esa llave.\n4. **Configure la empresa** con la llave de la empresa: \u0060PUT /api/v1/companies/{nit}/software\u0060 (con el \u0060id\u0060 y el\n   \u0060pin\u0060 que le dio la DIAN), \u0060PUT .../certificate\u0060 (su archivo .p12 en Base64) y \u0060PUT .../resolution\u0060 (los tres\n   ejemplos: la resoluci\u00F3n de habilitaci\u00F3n SETP para facturas y las numeraciones NC y ND para las notas).\n5. **Emita una factura** con la llave de la empresa: \u0060POST /api/v1/documents/invoices\u0060 con el ejemplo \u00ABFactura\n   simple\u00BB. Copie el \u0060document.id\u0060 de la respuesta.\n6. **Consulte su estado** con la llave de la empresa: \u0060GET /api/v1/documents/{id}\u0060. Pasa de \u0060Queued\u0060 a\n   \u0060Accepted\u0060 cuando el Worker la env\u00EDa y la DIAN la acepta.\n\n## Flujo de integraci\u00F3n\n\n1. **Crear la empresa** con una llave de plataforma: \u0060POST /api/v1/companies/{nit}/{dv}\u0060. La respuesta trae en\n   \u0060token\u0060 la API key de la empresa. Se muestra una sola vez: gu\u00E1rdela en un lugar seguro.\n2. **Configurar la empresa** con su propia llave: software ante la DIAN (\u0060PUT /api/v1/companies/{nit}/software\u0060),\n   certificado de firma (\u0060PUT .../certificate\u0060) y resoluci\u00F3n de numeraci\u00F3n (\u0060PUT .../resolution\u0060). Si la empresa\n   tiene un plan de documentos, la plataforma se lo asigna con \u0060PUT /api/v1/companies/{nit}/plan\u0060. El plan se\n   vende por paquetes de familias (factura, n\u00F3mina, documento soporte, eventos RADIAN y factura del sector salud):\n   emitir una familia que el plan no incluye responde 403 (\u0060plan.family_not_included\u0060).\n3. **Emitir** una factura o una nota: \u0060POST /api/v1/documents/invoices\u0060, \u0060.../credit-notes\u0060 o \u0060.../debit-notes\u0060.\n   La respuesta es inmediata: el documento queda firmado, con su CUFE o CUDE (c\u00F3digo \u00FAnico de la factura o de la\n   nota) y en cola (\u0060Queued\u0060), todav\u00EDa sin respuesta de la DIAN.\n4. **Env\u00EDo a la DIAN**: el Worker (el proceso de ImpiFact que trabaja en segundo plano) toma el documento de la\n   cola, lo env\u00EDa y guarda la respuesta. Si la DIAN no responde o contesta \u00ABen proceso\u00BB, el documento queda\n   \u0060Unconfirmed\u0060 y el Worker vuelve a consultar su estado m\u00E1s tarde.\n5. **Consultar el estado** cuando lo necesite: \u0060GET /api/v1/documents/{id}\u0060 o\n   \u0060GET /api/v1/documents/by-cufe/{cufe}/dian-status\u0060. Estados: \u0060Queued\u0060 (en cola), \u0060Sent\u0060 (enviado, sin\n   respuesta), \u0060Accepted\u0060 o \u0060AcceptedWithWarnings\u0060 (aceptado), \u0060Rejected\u0060 (rechazado por la DIAN),\n   \u0060Unconfirmed\u0060 (sin confirmar, se vuelve a consultar) y \u0060Failed\u0060 (error t\u00E9cnico tras agotar los reintentos).\n6. **Despu\u00E9s de la aceptaci\u00F3n** el Worker arma el AttachedDocument (el contenedor electr\u00F3nico que se entrega al\n   comprador), genera el PDF y, si la solicitud lo pidi\u00F3, env\u00EDa el correo. Los archivos se descargan con\n   \u0060GET /api/v1/documents/{id}/files/{kind}\u0060.\n\n## Ambientes de la DIAN\n\nCada familia de documentos de la empresa trabaja en un ambiente: **habilitaci\u00F3n** (c\u00F3digo 2, pruebas sin\nvalidez fiscal; es el ambiente con el que se crea la empresa, salvo que la solicitud diga otro) o\n**producci\u00F3n** (c\u00F3digo 1, documentos con validez fiscal). Se cambia con \u0060PUT /api/v1/companies/{nit}/environment\u0060.\nLas rutas \u0060.../test-set/{testSetId}\u0060 env\u00EDan el set de pruebas que la DIAN pide en habilitaci\u00F3n para autorizar el\nsoftware; esos documentos no cuentan en el plan.\n\n## Autenticaci\u00F3n\n\nToda ruta, salvo el inicio, la renovaci\u00F3n y el cierre de la sesi\u00F3n, pide el encabezado\n\u0060Authorization: Bearer \u003Ccredencial\u003E\u0060. En esta p\u00E1gina, escr\u00EDbala una vez en la secci\u00F3n de autenticaci\u00F3n.\n\n- **Llave de plataforma** (\u0060apk_...\u0060, sin empresa, alcance \u0060platform:*\u0060): la crea el operador de\n  ImpiFact con \u0060ImpiFact.Migrator create-platform-key \u003Cnombre\u003E\u0060. Sirve para crear empresas y administrar planes.\n- **Llave de empresa** (\u0060apk_...\u0060): la devuelve la creaci\u00F3n de la empresa en \u0060token\u0060, con los alcances\n  \u0060documents:write\u0060, \u0060documents:read\u0060 y \u0060config:write\u0060. Se pueden crear\n  otras con \u0060POST /api/v1/api-keys\u0060.\n- **JWT de un usuario del panel** (JSON Web Token, credencial firmada de vida corta): lo entrega\n  \u0060POST /api/v1/auth/login\u0060 con correo y contrase\u00F1a, se renueva con \u0060POST /api/v1/auth/refresh\u0060 y se cierra con\n  \u0060POST /api/v1/auth/logout\u0060. El panel web manda \u0060X-Client: panel\u0060 y recibe el \u0060refresh_token\u0060 en una cookie\n  \u0060HttpOnly\u0060 en lugar del cuerpo.\n\nAlcances (lo que una credencial puede hacer):\n\n| Alcance | Permite |\n| --- | --- |\n| \u0060documents:write\u0060 | Emitir facturas y notas, regenerar el PDF o el AttachedDocument y reenviar el correo. |\n| \u0060invoices:write\u0060 | Solo facturas (todas sus variantes) y sus notas cr\u00E9dito y d\u00E9bito: emitir, calcular, ver la vista previa, armar lotes, manejar clientes y productos, regenerar el PDF y reenviar el correo. No emite documento soporte ni su nota de ajuste, no env\u00EDa eventos RADIAN y no configura. \u0060documents:write\u0060 lo incluye. |\n| \u0060documents:read\u0060 | Consultar documentos y su estado en la DIAN, descargar sus archivos y ver el plan vigente. |\n| \u0060config:write\u0060 | Cambiar la configuraci\u00F3n de la empresa (datos, ambiente, software, certificado, resoluciones) y administrar sus API keys. |\n| \u0060platform:*\u0060 | Administrar la plataforma: crear empresas y planes y asignarlos. Solo lo tienen las llaves sin empresa. |\n\nLos usuarios del panel reciben los alcances de su rol en la empresa: due\u00F1o (\u0060owner\u0060) y administrador (\u0060admin\u0060),\n\u0060documents:read\u0060, \u0060documents:write\u0060 y \u0060config:write\u0060; vendedor (\u0060seller\u0060),\n\u0060documents:read\u0060 y \u0060documents:write\u0060; auxiliar de facturaci\u00F3n (\u0060billing_assistant\u0060),\n\u0060documents:read\u0060 y \u0060invoices:write\u0060; contador (\u0060accountant\u0060) y cliente (\u0060customer\u0060),\n\u0060documents:read\u0060. El administrador no crea, cambia ni desactiva due\u00F1os, no da el rol de due\u00F1o y no\ncambia su propio rol (403 \u0060user.owner_only\u0060 o 422 \u0060user.cannot_change_own_role\u0060).\n\nEn las rutas que llevan \u0060{nit}\u0060, el NIT (n\u00FAmero de identificaci\u00F3n tributaria) debe ser el de la empresa de la\ncredencial; otro NIT responde 403.\n\n## Errores\n\nLos errores llegan como \u0060application/problem\u002Bjson\u0060 (RFC 9457, el formato est\u00E1ndar de errores en JSON):\n\n\u0060\u0060\u0060json\n{\n  \u0022title\u0022: \u0022Datos no procesables\u0022,\n  \u0022status\u0022: 422,\n  \u0022detail\u0022: \u0022La solicitud tiene datos inv\u00E1lidos.\u0022,\n  \u0022code\u0022: \u0022validation.failed\u0022,\n  \u0022message\u0022: \u0022La solicitud tiene datos inv\u00E1lidos.\u0022,\n  \u0022errors\u0022: { \u0022nit\u0022: [\u0022El NIT es obligatorio.\u0022] },\n  \u0022success\u0022: false,\n  \u0022correlation_id\u0022: \u00220HN8\u2026\u0022\n}\n\u0060\u0060\u0060\n\n- \u0060code\u0060: c\u00F3digo estable para tomar decisiones en su programa (por ejemplo \u0060plan.limit_reached\u0060).\n- \u0060message\u0060: texto en espa\u00F1ol para mostrar a la persona.\n- \u0060errors\u0060: errores por campo; solo en validaciones y rechazos de la DIAN.\n- \u0060correlation_id\u0060: identificador de la solicitud; incl\u00FAyalo al pedir soporte. Tambi\u00E9n\n  llega en el encabezado \u0060X-Correlation-Id\u0060.\n\nC\u00F3digos HTTP: 401 falta la credencial o no es v\u00E1lida, 403 sin permiso, 404 no existe, 409 conflicto, 422 datos no\nv\u00E1lidos o rechazo de la DIAN, 429 demasiadas solicitudes y 503 servicio no disponible (reintente despu\u00E9s de los\nsegundos que indica \u0060Retry-After\u0060).\n\n## Idempotencia\n\nLas rutas de emisi\u00F3n aceptan el encabezado opcional \u0060Idempotency-Key\u0060 (hasta 100\ncaracteres). Si repite la solicitud con la misma llave y el mismo cuerpo dentro de 24 horas, recibe el documento\nya emitido y no se emite otro; la misma llave con otro cuerpo responde 409 (\u0060idempotency.key_reused\u0060). Enviar el\nmismo \u0060number\u0060 con el mismo cuerpo tambi\u00E9n responde con el documento existente.",
     "version": "v1"
   },
   "paths": {
@@ -64127,7 +64127,7 @@
           "Planes"
         ],
         "summary": "Listar los planes",
-        "description": "Lista todos los planes de la plataforma en \u0060data\u0060, con la cantidad de documentos por familia (\u0060qty_docs_invoice\u0060, \u0060qty_docs_payroll\u0060, \u0060qty_docs_radian\u0060, \u0060qty_docs_ds\u0060), el periodo y el estado.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "description": "Lista todos los planes de la plataforma en \u0060data\u0060, con la cantidad de documentos por familia (\u0060qty_docs_invoice\u0060, \u0060qty_docs_payroll\u0060, \u0060qty_docs_radian\u0060, \u0060qty_docs_ds\u0060 y \u0060qty_docs_health\u0060), las familias que incluye cada uno (\u0060families\u0060), el periodo y el estado.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
         "operationId": "listPlans",
         "responses": {
           "200": {
@@ -64152,7 +64152,7 @@
           "Planes"
         ],
         "summary": "Crear un plan",
-        "description": "Crea un plan nuevo y le asigna el \u0060id\u0060 siguiente al mayor que existe (un \u0060id\u0060 en el cuerpo se ignora; nunca reemplaza un plan). Responde 201 con el plan en \u0060plan\u0060 y su direcci\u00F3n en \u0060Location\u0060. Campos: \u0060name\u0060 (\u00FAnico y obligatorio), la cantidad de documentos que la empresa puede emitir en cada periodo por familia (\u0060qty_docs_invoice\u0060 para facturas y notas, \u0060qty_docs_payroll\u0060 para n\u00F3mina, \u0060qty_docs_radian\u0060 para eventos RADIAN y \u0060qty_docs_ds\u0060 para documentos soporte; 0 no deja emitir esa familia), \u0060period\u0060 (1 mensual, 2 anual, 3 paquete sin vencimiento), \u0060state\u0060 (activo si no llega) y \u0060observations\u0060. Nombre repetido o campos que faltan: 422. Para cambiar un plan existente se usa \u0060PUT /api/v1/plans/{id}\u0060.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "description": "Crea un plan nuevo y le asigna el \u0060id\u0060 siguiente al mayor que existe (un \u0060id\u0060 en el cuerpo se ignora; nunca reemplaza un plan). Responde 201 con el plan en \u0060plan\u0060 y su direcci\u00F3n en \u0060Location\u0060. Campos: \u0060name\u0060 (\u00FAnico y obligatorio), la cantidad de documentos que la empresa puede emitir en cada periodo por familia (\u0060qty_docs_invoice\u0060 para facturas y notas, \u0060qty_docs_payroll\u0060 para n\u00F3mina, \u0060qty_docs_radian\u0060 para eventos RADIAN y \u0060qty_docs_ds\u0060 para documentos soporte; 0 no deja emitir esa familia), \u0060period\u0060 (1 mensual, 2 anual, 3 paquete sin vencimiento), \u0060state\u0060 (activo si no llega) y \u0060observations\u0060. Paquetes por familia, opcionales: \u0060families\u0060 lista las familias que incluye el plan (\u0060invoice\u0060, \u0060payroll\u0060, \u0060support_document\u0060, \u0060events\u0060 y \u0060health_invoice\u0060, la factura del sector salud) y \u0060qty_docs_health\u0060 es la cantidad del paquete de salud, obligatoria si \u0060families\u0060 incluye \u0060health_invoice\u0060. Sin \u0060families\u0060, un plan nuevo incluye las cuatro familias de \u0060qty_docs_*\u0060 m\u00E1s la de salud si llega \u0060qty_docs_health\u0060. Emitir una familia que el plan no incluye responde 403 (\u0060plan.family_not_included\u0060), distinto de \u0060plan.limit_reached\u0060. Las notas de una factura del sector salud son de la familia \u0060invoice\u0060. Nombre repetido o campos que faltan: 422. Para cambiar un plan existente se usa \u0060PUT /api/v1/plans/{id}\u0060.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
         "operationId": "createPlan",
         "requestBody": {
           "content": {
@@ -64182,6 +64182,24 @@
                     "qty_docs_radian": 0,
                     "qty_docs_ds": 0,
                     "period": 3
+                  }
+                },
+                "salud": {
+                  "summary": "Paquetes de factura y de factura del sector salud",
+                  "description": "Con \u0060families\u0060 el plan incluye solo esas familias; las dem\u00E1s responden 403 (\u0060plan.family_not_included\u0060) al emitir.",
+                  "value": {
+                    "name": "Salud 500",
+                    "families": [
+                      "invoice",
+                      "health_invoice"
+                    ],
+                    "qty_docs_invoice": 200,
+                    "qty_docs_payroll": 0,
+                    "qty_docs_radian": 0,
+                    "qty_docs_ds": 0,
+                    "qty_docs_health": 500,
+                    "period": 2,
+                    "observations": "IPS: facturas y notas, y facturas del sector salud."
                   }
                 }
               }
@@ -64252,7 +64270,7 @@
           "Planes"
         ],
         "summary": "Crear o actualizar un plan",
-        "description": "Crea el plan con ese \u0060id\u0060 o lo actualiza si ya existe; para crear uno sin elegir el id est\u00E1 \u0060POST /api/v1/plans\u0060. Campos: \u0060name\u0060 (\u00FAnico; obligatorio al crear), la cantidad de documentos por familia (\u0060qty_docs_invoice\u0060 para facturas y notas, \u0060qty_docs_payroll\u0060, \u0060qty_docs_radian\u0060, \u0060qty_docs_ds\u0060), \u0060period\u0060 (1 mensual, 2 anual, 3 paquete), \u0060state\u0060 (activo si no llega) y \u0060observations\u0060. Los n\u00FAmeros pueden llegar como n\u00FAmero o como texto. Nombre repetido: 422.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "description": "Crea el plan con ese \u0060id\u0060 o lo actualiza si ya existe; para crear uno sin elegir el id est\u00E1 \u0060POST /api/v1/plans\u0060. Campos: \u0060name\u0060 (\u00FAnico; obligatorio al crear), la cantidad de documentos por familia (\u0060qty_docs_invoice\u0060 para facturas y notas, \u0060qty_docs_payroll\u0060, \u0060qty_docs_radian\u0060, \u0060qty_docs_ds\u0060), \u0060period\u0060 (1 mensual, 2 anual, 3 paquete), \u0060state\u0060 (activo si no llega) y \u0060observations\u0060. Los n\u00FAmeros pueden llegar como n\u00FAmero o como texto. Paquetes por familia, opcionales: \u0060families\u0060 lista las familias que incluye el plan (\u0060invoice\u0060, \u0060payroll\u0060, \u0060support_document\u0060, \u0060events\u0060 y \u0060health_invoice\u0060, la factura del sector salud) y \u0060qty_docs_health\u0060 es la cantidad del paquete de salud, obligatoria si \u0060families\u0060 incluye \u0060health_invoice\u0060. Sin \u0060families\u0060, un plan nuevo incluye las cuatro familias de \u0060qty_docs_*\u0060 m\u00E1s la de salud si llega \u0060qty_docs_health\u0060. Emitir una familia que el plan no incluye responde 403 (\u0060plan.family_not_included\u0060), distinto de \u0060plan.limit_reached\u0060. Las notas de una factura del sector salud son de la familia \u0060invoice\u0060. Al actualizar sin \u0060families\u0060, el plan conserva las familias que ten\u00EDa. Nombre repetido: 422.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
         "operationId": "savePlan",
         "parameters": [
           {
@@ -64295,6 +64313,24 @@
                     "qty_docs_radian": 0,
                     "qty_docs_ds": 0,
                     "period": 3
+                  }
+                },
+                "salud": {
+                  "summary": "Paquetes de factura y de factura del sector salud",
+                  "description": "Con \u0060families\u0060 el plan incluye solo esas familias; las dem\u00E1s responden 403 (\u0060plan.family_not_included\u0060) al emitir.",
+                  "value": {
+                    "name": "Salud 500",
+                    "families": [
+                      "invoice",
+                      "health_invoice"
+                    ],
+                    "qty_docs_invoice": 200,
+                    "qty_docs_payroll": 0,
+                    "qty_docs_radian": 0,
+                    "qty_docs_ds": 0,
+                    "qty_docs_health": 500,
+                    "period": 2,
+                    "observations": "IPS: facturas y notas, y facturas del sector salud."
                   }
                 }
               }
@@ -64367,7 +64403,7 @@
           "Planes"
         ],
         "summary": "Plan vigente de la empresa",
-        "description": "Plan vigente de la empresa de la credencial con los documentos que le quedan en el periodo. El consumo sube cuando la DIAN acepta un documento; al llegar al l\u00EDmite, la emisi\u00F3n responde 403 (\u0060plan.limit_reached\u0060).\n\n**Permiso:** alcance \u0060documents:read\u0060.",
+        "description": "Plan vigente de la empresa de la credencial con los documentos que le quedan en el periodo. El consumo sube cuando la DIAN acepta un documento; al llegar al l\u00EDmite, la emisi\u00F3n responde 403 (\u0060plan.limit_reached\u0060). Una familia que el plan no incluye responde 403 (\u0060plan.family_not_included\u0060).\n\n**Permiso:** alcance \u0060documents:read\u0060.",
         "operationId": "getCurrentPlan",
         "responses": {
           "200": {
@@ -65111,7 +65147,7 @@
           "Tablero"
         ],
         "summary": "Resumen del tablero de la empresa",
-        "description": "Lo que muestra el tablero, armado en el servidor con una cantidad fija de consultas: \u0060current_month\u0060, los documentos emitidos en el mes actual por estado (\u0060by_status\u0060, solo los estados con documentos, de m\u00E1s a menos); \u0060months\u0060, los \u00FAltimos 12 meses del m\u00E1s antiguo al actual (tambi\u00E9n los vac\u00EDos) con los documentos de cada familia (\u0060invoice\u0060, \u0060credit_note\u0060, \u0060debit_note\u0060, \u0060support_document\u0060, \u0060support_document_adjustment_note\u0060 y \u0060other\u0060, los dem\u00E1s tipos) en todos los estados; \u0060plan\u0060, el plan vigente con lo usado, el l\u00EDmite y lo que queda por familia (\u0060limit\u0060 y \u0060remaining\u0060 nulos si no tiene l\u00EDmites) y el fin del periodo (\u0060period_end\u0060), o nulo sin plan contratado; \u0060certificate\u0060, el certificado de firma activo con los d\u00EDas que le quedan (\u0060days_left\u0060), o nulo; y \u0060resolutions\u0060, las resoluciones activas a las que les queda menos del 10 % del rango o menos de 30 d\u00EDas de vigencia (las mismas reglas de los avisos de la campana). Los meses y los d\u00EDas se cuentan en el calendario de Colombia.\n\n**Permiso:** alcance \u0060documents:read\u0060.",
+        "description": "Lo que muestra el tablero, armado en el servidor con una cantidad fija de consultas: \u0060current_month\u0060, los documentos emitidos en el mes actual por estado (\u0060by_status\u0060, solo los estados con documentos, de m\u00E1s a menos); \u0060months\u0060, los \u00FAltimos 12 meses del m\u00E1s antiguo al actual (tambi\u00E9n los vac\u00EDos) con los documentos de cada familia (\u0060invoice\u0060, \u0060credit_note\u0060, \u0060debit_note\u0060, \u0060support_document\u0060, \u0060support_document_adjustment_note\u0060 y \u0060other\u0060, los dem\u00E1s tipos) en todos los estados; \u0060plan\u0060, el plan vigente con lo usado, el l\u00EDmite y lo que queda por familia (\u0060limit\u0060 y \u0060remaining\u0060 nulos si no tiene l\u00EDmites) y el fin del periodo (\u0060period_end\u0060), m\u00E1s las familias que deja emitir (\u0060families\u0060; todas si no tiene l\u00EDmites), o nulo sin plan contratado (sin l\u00EDmites); \u0060certificate\u0060, el certificado de firma activo con los d\u00EDas que le quedan (\u0060days_left\u0060), o nulo; y \u0060resolutions\u0060, las resoluciones activas a las que les queda menos del 10 % del rango o menos de 30 d\u00EDas de vigencia (las mismas reglas de los avisos de la campana). Los meses y los d\u00EDas se cuentan en el calendario de Colombia.\n\n**Permiso:** alcance \u0060documents:read\u0060.",
         "operationId": "getDashboardSummary",
         "responses": {
           "200": {
@@ -66793,6 +66829,24 @@
             ],
             "format": "int64"
           },
+          "qty_docs_health": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "families": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "period": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -67367,6 +67421,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DashboardQuotaResponse"
+            }
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -69696,6 +69756,21 @@
           },
           "updated_at": {
             "type": "string"
+          },
+          "qty_docs_health": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -71256,6 +71331,24 @@
               "string"
             ],
             "format": "int64"
+          },
+          "qty_docs_health": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "families": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           },
           "period": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

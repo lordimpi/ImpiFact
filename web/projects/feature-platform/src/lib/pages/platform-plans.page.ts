@@ -23,9 +23,9 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { PlatformNavComponent } from '../components/platform-nav.component';
 import {
   PLAN_FIELDS,
+  PLAN_PACKAGES,
   PLAN_PERIODS,
   PlanModel,
-  QUANTITY_FIELDS,
   createPlanForm,
   emptyPlan,
   fieldMessage,
@@ -33,6 +33,7 @@ import {
   planCommand,
   planModel,
   serverFieldErrors,
+  withoutFamilies,
 } from '../forms/platform.forms';
 import { platformText, providePlatformI18n } from '../platform-i18n';
 import { PlatformPlan, PlatformPlansStore } from '../state/platform-plans.store';
@@ -43,7 +44,9 @@ const NUMBER = new Intl.NumberFormat('es-CO');
  * Página `/plataforma/planes`: los planes de la plataforma (el Api los da todos juntos, sin paginar) y un diálogo
  * para crear uno con `createPlan` (`POST /plans`; el Api le asigna el id, no se pide) o editarlo con `savePlan`
  * (`PUT /plans/{id}`; el id se muestra sin poder cambiarlo). Cada campo tiene un ejemplo y un tooltip que explica qué
- * poner. Los errores por campo del Api (por ejemplo, el nombre repetido) aparecen junto a su campo.
+ * poner. Los errores por campo del Api (por ejemplo, el nombre repetido) aparecen junto a su campo. Un plan se vende por
+ * paquetes (fase 7b, S2.1): se marcan las familias que incluye, con la cantidad de cada una; la factura del sector
+ * salud es un paquete aparte.
  */
 @Component({
   selector: 'feat-platform-plans-page',
@@ -79,7 +82,7 @@ export class PlatformPlansPage {
   protected readonly periodOptions = computed(() =>
     PLAN_PERIODS.map((id) => ({ id, name: this.periodLabel(id) })),
   );
-  protected readonly quantityFields = QUANTITY_FIELDS;
+  protected readonly packages = PLAN_PACKAGES;
 
   /** Plan que se edita; `null` al crear uno nuevo. */
   protected readonly editing = signal<PlatformPlan | null>(null);
@@ -88,6 +91,8 @@ export class PlatformPlansPage {
   protected readonly planForm = createPlanForm(this.model, () => this.editing() !== null);
   protected readonly submitting = computed(() => this.planForm().submitting());
   protected readonly generalError = signal<string | null>(null);
+  /** Ninguna familia marcada: el plan no dejaría emitir nada y el Api lo rechaza. */
+  protected readonly noFamily = computed(() => withoutFamilies(this.planForm().value()));
 
   protected readonly dialogTitle = computed(() => {
     const plan = this.editing();
@@ -111,6 +116,7 @@ export class PlatformPlansPage {
     { key: 'qtyPayroll', header: this.text('plans.payroll'), align: 'end' },
     { key: 'qtyRadian', header: this.text('plans.radian'), align: 'end' },
     { key: 'qtyDs', header: this.text('plans.ds'), align: 'end' },
+    { key: 'qtyHealth', header: this.text('plans.health'), align: 'end' },
     { key: 'active', header: this.text('plans.state') },
     { key: 'actions', header: this.text('common.actions') },
   ]);
@@ -141,7 +147,11 @@ export class PlatformPlansPage {
       : this.text('periods.unknown', { period });
   }
 
-  protected quantity(value: number | null): string {
+  /** Cantidad de una familia en la tabla, o «No incluido» si el plan no tiene ese paquete. */
+  protected quantity(row: PlatformPlan, family: string, value: number | null): string {
+    if (!row.families.includes(family)) {
+      return this.text('plans.notIncluded');
+    }
     return value === null ? '' : NUMBER.format(value);
   }
 
@@ -167,6 +177,9 @@ export class PlatformPlansPage {
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     this.generalError.set(null);
+    if (this.noFamily()) {
+      return;
+    }
     await submit(this.planForm, {
       action: async () => {
         const model = this.model();

@@ -44,8 +44,13 @@ public sealed record DocumentCountRow(string Month, int DocumentTypeId, string? 
 /// <param name="IsActive">Falso si la plataforma desactivó el plan: no deja emitir.</param>
 /// <param name="PeriodEnd">Fin del periodo contratado; nulo si el plan no vence.</param>
 /// <param name="Quotas">Familias que el plan incluye o que ya tienen consumo, en el orden de <see cref="DocumentKind"/>.</param>
+/// <param name="Families">
+/// Familias que el plan deja emitir (fase 7b, S2.1): las que tienen fila de cupo, o todas si el plan no tiene límites; en
+/// el orden de <see cref="PlanFamilies.All"/>.
+/// </param>
 public sealed record DashboardPlan(
-    string Name, string Period, bool IsActive, DateTimeOffset StartsAt, DateTimeOffset? PeriodEnd, IReadOnlyList<DashboardQuota> Quotas);
+    string Name, string Period, bool IsActive, DateTimeOffset StartsAt, DateTimeOffset? PeriodEnd, IReadOnlyList<DashboardQuota> Quotas,
+    IReadOnlyList<DocumentKind> Families);
 
 /// <summary>Consumo de una familia de documentos en el plan contratado.</summary>
 /// <param name="Limit">Documentos que incluye el plan; nulo si el plan no tiene límites.</param>

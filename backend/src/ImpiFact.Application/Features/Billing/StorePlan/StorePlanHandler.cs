@@ -42,7 +42,8 @@ internal sealed class StorePlanHandler(IPlanStore plans, ITenantContext tenant, 
 
         var values = new PlanValues(
             (PlanPeriod)request.Period!.Value, request.State ?? true, request.Observations, request.QtyDocsInvoice!.Value,
-            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value);
+            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value, request.QtyDocsHealth,
+            StorePlanValidator.KindsOf(request.Families));
         return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, plan, id, name, values, clock.UtcNow, ct, audit) };
     }
 }

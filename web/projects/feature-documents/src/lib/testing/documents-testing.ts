@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter, withComponentInputBinding } from '@angular/router';
-import { SessionStore, ToastStore, errorInterceptor } from '@impifact/core';
+import { PlanFamiliesStore, SessionStore, ToastStore, errorInterceptor } from '@impifact/core';
 import { Translation, TranslocoLoader, provideTransloco } from '@jsverse/transloco';
 import { render } from '@testing-library/angular';
 import { of } from 'rxjs';
@@ -62,6 +62,20 @@ export function fakeSession(
   return { session, provider: { provide: SessionStore, useValue: session } };
 }
 
+/**
+ * Families of the current plan (phase 7b, S2.1) without asking the Api: `null` (the default) means unknown, so nothing
+ * is hidden; a list hides what it does not name.
+ */
+export function fakePlanFamilies(initial: string[] | null = null) {
+  const families = signal<string[] | null>(initial);
+  const store = {
+    families,
+    includes: (family: string) => families() === null || families()!.includes(family),
+    sync: vi.fn(async () => undefined),
+  };
+  return { store, provider: { provide: PlanFamiliesStore, useValue: store } };
+}
+
 @Component({
   selector: 'feat-stub-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,8 +90,10 @@ class StubPage {}
 export async function renderDocumentsRoute(
   url: string,
   session: Parameters<typeof fakeSession>[0] = {},
+  families: string[] | null = null,
 ) {
   const fake = fakeSession(session);
+  const plan = fakePlanFamilies(families);
   const view = await render('<router-outlet />', {
     imports: [RouterOutlet],
     // Deferred blocks (the health card of the invoice) render as in the app once their trigger fires.
@@ -97,6 +113,7 @@ export async function renderDocumentsRoute(
       ),
       provideDocumentsTestingI18n(),
       fake.provider,
+      plan.provider,
     ],
   });
   const router = TestBed.inject(Router);
@@ -105,6 +122,7 @@ export async function renderDocumentsRoute(
     view,
     router,
     session: fake.session,
+    planFamilies: plan.store,
     http: TestBed.inject(HttpTestingController),
     toasts: TestBed.inject(ToastStore),
   };

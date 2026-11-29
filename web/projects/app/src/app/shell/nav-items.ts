@@ -3,6 +3,7 @@ import {
   DOCUMENT_READER_ROLES,
   INVOICE_ISSUE_SCOPES,
   ISSUER_ROLES,
+  type PlanFamily,
 } from '@impifact/core';
 import { API_KEYS_ROLES } from '@impifact/feature-api-keys';
 import { COMPANY_ROLES } from '@impifact/feature-companies';
@@ -23,6 +24,8 @@ export interface NavItem {
   scope?: string;
   /** Token scopes of which the entry needs at least one (issuing invoices: `documents:write` or `invoices:write`). */
   scopes?: readonly string[];
+  /** Plan family the entry belongs to; hidden when the current plan does not include it (phase 7b, S2.1). */
+  family?: PlanFamily;
 }
 
 /** What the menu needs from the session to decide which entries to show. */
@@ -30,6 +33,11 @@ export interface NavAccess {
   isAuthenticated(): boolean;
   hasRole(...roles: string[]): boolean;
   hasScope(scope: string): boolean;
+}
+
+/** What the menu needs from the current plan: whether it includes a family. */
+export interface NavPlanFamilies {
+  includes(family: PlanFamily): boolean;
 }
 
 /** Section of the sidebar; without `label` it has no heading. Empty sections are hidden. */
@@ -98,6 +106,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ICONS.supportDocument,
         roles: ISSUER_ROLES,
         scope: DOCUMENTS_WRITE_SCOPE,
+        family: 'support_document',
       },
     ],
   },
@@ -115,6 +124,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'nav.receivedDocuments',
         icon: ICONS.receivedDocuments,
         roles: DOCUMENT_READER_ROLES,
+        // Received documents are where the company records its RADIAN events.
+        family: 'events',
       },
       { path: '/clientes', label: 'nav.customers', icon: ICONS.customers, roles: MASTERS_ROLES },
       { path: '/productos', label: 'nav.products', icon: ICONS.products, roles: MASTERS_ROLES },
@@ -181,12 +192,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-/** Whether the session sees the entry: one of its roles (with a session) and its scope, or one of its scopes. */
-export function navItemAllowed(item: NavItem, session: NavAccess): boolean {
+/**
+ * Whether the session sees the entry: one of its roles (with a session), its scope or one of its scopes, and its plan
+ * family when the current plan is given (without `plan`, families are not checked).
+ */
+export function navItemAllowed(item: NavItem, session: NavAccess, plan?: NavPlanFamilies): boolean {
   return (
     (!item.roles || (session.isAuthenticated() && session.hasRole(...item.roles))) &&
     (!item.scope || session.hasScope(item.scope)) &&
-    (!item.scopes || item.scopes.some((scope) => session.hasScope(scope)))
+    (!item.scopes || item.scopes.some((scope) => session.hasScope(scope))) &&
+    (!item.family || !plan || plan.includes(item.family))
   );
 }
 

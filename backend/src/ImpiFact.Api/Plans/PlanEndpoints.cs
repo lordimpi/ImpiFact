@@ -32,7 +32,8 @@ internal sealed class PlanEndpoints : IEndpointModule
             .WithOperationId("listPlans")
             .WithSummary("Listar los planes")
             .WithDescription("Lista todos los planes de la plataforma en `data`, con la cantidad de documentos por familia " +
-                "(`qty_docs_invoice`, `qty_docs_payroll`, `qty_docs_radian`, `qty_docs_ds`), el periodo y el estado.");
+                "(`qty_docs_invoice`, `qty_docs_payroll`, `qty_docs_radian`, `qty_docs_ds` y `qty_docs_health`), las familias " +
+                "que incluye cada uno (`families`), el periodo y el estado.");
         canonical.MapGet("/{id:int}", QueryPlans).RequireAuthorization(ApiScopes.Platform)
             .Produces<PlansResponse>()
             .WithOperationId("getPlan")
@@ -49,8 +50,8 @@ internal sealed class PlanEndpoints : IEndpointModule
                 "obligatorio), la cantidad de documentos que la empresa puede emitir en cada periodo por familia " +
                 "(`qty_docs_invoice` para facturas y notas, `qty_docs_payroll` para nómina, `qty_docs_radian` para eventos " +
                 "RADIAN y `qty_docs_ds` para documentos soporte; 0 no deja emitir esa familia), `period` (1 mensual, 2 anual, " +
-                "3 paquete sin vencimiento), `state` (activo si no llega) y `observations`. Nombre repetido o campos que " +
-                "faltan: 422. Para cambiar un plan existente se usa `PUT /api/v1/plans/{id}`.");
+                "3 paquete sin vencimiento), `state` (activo si no llega) y `observations`. " + PackageRules + " Nombre " +
+                "repetido o campos que faltan: 422. Para cambiar un plan existente se usa `PUT /api/v1/plans/{id}`.");
         canonical.MapPut("/{id:int}", (int id, StorePlanCommand body, IHandler<StorePlanCommand, PlanSavedResponse> handler, CancellationToken ct) =>
             StorePlan(body with { Id = id }, handler, ct)).RequireAuthorization(ApiScopes.Platform)
             .Produces<PlanSavedResponse>()
@@ -62,7 +63,8 @@ internal sealed class PlanEndpoints : IEndpointModule
                 "/api/v1/plans`. Campos: `name` (único; obligatorio al crear), la " +
                 "cantidad de documentos por familia (`qty_docs_invoice` para facturas y notas, `qty_docs_payroll`, " +
                 "`qty_docs_radian`, `qty_docs_ds`), `period` (1 mensual, 2 anual, 3 paquete), `state` (activo si no llega) " +
-                "y `observations`. Los números pueden llegar como número o como texto. Nombre repetido: 422.");
+                "y `observations`. Los números pueden llegar como número o como texto. " + PackageRules + " Al actualizar " +
+                "sin `families`, el plan conserva las familias que tenía. Nombre repetido: 422.");
         canonical.MapGet("/{id:int}/companies", QueryPlanCompanies).RequireAuthorization(ApiScopes.Platform)
             .Produces<PlanCompaniesResponse>()
             .WithOperationId("listPlanCompanies")
@@ -74,7 +76,8 @@ internal sealed class PlanEndpoints : IEndpointModule
             .WithSummary("Plan vigente de la empresa")
             .WithDescription(
                 "Plan vigente de la empresa de la credencial con los documentos que le quedan en el periodo. El consumo sube " +
-                "cuando la DIAN acepta un documento; al llegar al límite, la emisión responde 403 (`plan.limit_reached`).");
+                "cuando la DIAN acepta un documento; al llegar al límite, la emisión responde 403 (`plan.limit_reached`). Una " +
+                "familia que el plan no incluye responde 403 (`plan.family_not_included`).");
 
         endpoints.MapPut("/api/v1/companies/{nit}/plan", AssignPlan).WithTags(ApiTags.Plans).RequireAuthorization(ApiScopes.Platform)
             .Produces<PlanAssignedResponse>()
@@ -86,6 +89,15 @@ internal sealed class PlanEndpoints : IEndpointModule
                 "tenía activos se desactivan. Volver a asignar el mismo plan lo renueva: el periodo empieza de nuevo y el " +
                 "consumo vuelve a cero. Plan o empresa que no existen: 404 (`plan.not_found`, `company.not_found`).");
     }
+
+    /// <summary>Paquetes por familia (fase 7b, S2.1), lo que comparten el alta y el guardado por id.</summary>
+    private const string PackageRules =
+        "Paquetes por familia, opcionales: `families` lista las familias que incluye el plan (`invoice`, `payroll`, " +
+        "`support_document`, `events` y `health_invoice`, la factura del sector salud) y `qty_docs_health` es la cantidad del " +
+        "paquete de salud, obligatoria si `families` incluye `health_invoice`. Sin `families`, un plan nuevo incluye las " +
+        "cuatro familias de `qty_docs_*` más la de salud si llega `qty_docs_health`. Emitir una familia que el plan no " +
+        "incluye responde 403 (`plan.family_not_included`), distinto de `plan.limit_reached`. Las notas de una factura " +
+        "del sector salud son de la familia `invoice`.";
 
     private static async Task<IResult> StorePlan(StorePlanCommand body, IHandler<StorePlanCommand, PlanSavedResponse> handler, CancellationToken ct) =>
         (await handler.HandleAsync(body, ct)).ToHttpResult();

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clientes y productos · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li>
+            <a href="clientes-y-productos.html" aria-current="page">Clientes y productos</a>
+            <ol>
+              <li><a href="#clientes">Clientes</a></li>
+              <li><a href="#productos-y-servicios">Productos y servicios</a></li>
+            </ol>
+          </li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 7 de 11</p>
+          <h1 id="clientes-y-productos">Clientes y productos</h1>
+          <p>
+            Tener sus clientes y productos guardados hace más rápida la emisión: al facturar, los
+            busca por nombre o código en lugar de escribirlos.
+          </p>
+          <h2 id="clientes">Clientes</h2>
+          <ol>
+            <li>
+              En la barra lateral, haga clic en «Clientes». Verá la lista con la identificación, el
+              nombre, el correo y el estado de cada cliente. Use
+              <strong>Buscar por nombre o número de identificación</strong> y
+              <strong>Estado</strong> para filtrar.
+            </li>
+            <li>Para crear uno, haga clic en «Nuevo cliente».</li>
+            <li>
+              Elija el <strong>Tipo de identificación</strong> y escriba el
+              <strong>Número de identificación</strong> (sin dígito de verificación; el
+              <strong>Dígito de verificación (DV)</strong> se calcula solo).
+            </li>
+            <li>
+              Si quiere, haga clic en «Buscar en la DIAN»: si la DIAN tiene registrado al cliente,
+              el panel llena el nombre y el correo. Revíselos antes de guardar.
+            </li>
+            <li>
+              Complete los datos tributarios y de ubicación y contacto. El
+              <strong>Correo para recibir facturas</strong> es al que se envían los documentos.
+            </li>
+            <li>Haga clic en «Guardar».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/30-clientes.png"
+              ><img
+                src="img/30-clientes.png"
+                alt="Lista de clientes."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 27.</span> Lista de clientes.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/31-cliente-nuevo.png"
+              ><img
+                src="img/31-cliente-nuevo.png"
+                alt="Formulario «Nuevo cliente» con los datos traídos de la DIAN."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 28.</span> Formulario «Nuevo cliente» con los datos traídos de la DIAN.
+            </figcaption>
+          </figure>
+          <p>
+            Para cambiar los datos de un cliente, haga clic en «Editar» en su fila. «Desactivar» lo
+            oculta al emitir, pero no lo borra: los documentos emitidos lo conservan y puede
+            reactivarlo después con «Reactivar».
+          </p>
+          <h2 id="productos-y-servicios">Productos y servicios</h2>
+          <ol>
+            <li>
+              En la barra lateral, haga clic en «Productos». Verá la lista
+              <strong>Productos y servicios</strong> con el código, el nombre, el precio unitario y
+              el estado.
+            </li>
+            <li>Para crear uno, haga clic en «Nuevo producto».</li>
+            <li>
+              Escriba el <strong>Código</strong>, el <strong>Nombre</strong> y, si quiere, la
+              <strong>Descripción</strong>.
+            </li>
+            <li>
+              Elija la <strong>Unidad de medida</strong>: abra la lista, escriba en el buscador el
+              nombre o el código (por ejemplo KGM) y elíjala en los resultados.
+            </li>
+            <li>
+              Escriba el <strong>Precio unitario sin impuestos</strong>, con punto para los
+              decimales (por ejemplo 12500.50).
+            </li>
+            <li>Elija el <strong>Impuesto</strong> y su tarifa, o «Sin impuesto».</li>
+            <li>Haga clic en «Guardar».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/32-productos.png"
+              ><img
+                src="img/32-productos.png"
+                alt="Lista de productos y servicios."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 29.</span> Lista de productos y servicios.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/33-producto-nuevo.png"
+              ><img
+                src="img/33-producto-nuevo.png"
+                alt="Formulario «Nuevo producto»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 30.</span> Formulario «Nuevo producto».</figcaption>
+          </figure>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="usuarios-de-la-empresa.html" rel="prev"
+            ><span>Anterior</span> Usuarios de la empresa</a
+          >
+          <a class="pager__link pager__link--next" href="emitir-documentos.html" rel="next"
+            ><span>Siguiente</span> Emitir documentos</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Administración de la plataforma · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html" aria-current="page"
+              >Administración de la plataforma</a
+            >
+            <ol>
+              <li><a href="#crear-una-empresa">Crear una empresa</a></li>
+              <li><a href="#guardar-la-llave-de-la-empresa">Guardar la llave de la empresa</a></li>
+              <li><a href="#crear-el-primer-dueno">Crear el primer dueño</a></li>
+              <li>
+                <a href="#administrar-los-usuarios-de-una-empresa"
+                  >Administrar los usuarios de una empresa</a
+                >
+              </li>
+              <li>
+                <a href="#desactivar-o-reactivar-una-empresa">Desactivar o reactivar una empresa</a>
+              </li>
+              <li><a href="#alertas-de-las-empresas">Alertas de las empresas</a></li>
+              <li><a href="#exportar-la-lista-de-empresas">Exportar la lista de empresas</a></li>
+              <li><a href="#planes">Planes</a></li>
+              <li><a href="#asignar-un-plan-a-una-empresa">Asignar un plan a una empresa</a></li>
+              <li><a href="#monitoreo">Monitoreo</a></li>
+              <li><a href="#registros-de-auditoria">Registros de auditoría</a></li>
+            </ol>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 4 de 11</p>
+          <h1 id="administracion-de-la-plataforma">Administración de la plataforma</h1>
+          <p>
+            Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el
+            grupo <strong>Plataforma</strong>, con «Planes», «Empresas», «Monitoreo» y «Auditoría»,
+            y la barra superior dice «Administración de la plataforma».
+          </p>
+          <h2 id="crear-una-empresa">Crear una empresa</h2>
+          <ol>
+            <li>
+              En la barra lateral, haga clic en «Empresas». Verá la lista
+              <strong>Empresas de la plataforma</strong>, con su plan actual y su estado. Use
+              <strong>Buscar empresa</strong> para encontrar una por razón social o NIT.
+            </li>
+            <li>Haga clic en «Nueva empresa».</li>
+            <li>
+              Llene los datos de la empresa tal como aparecen en su RUT:
+              <ul>
+                <li>
+                  <strong>NIT</strong>: solo dígitos, sin puntos ni dígito de verificación. El
+                  <strong>Dígito de verificación</strong> se calcula solo.
+                </li>
+                <li>
+                  <strong>Razón social</strong>, <strong>Tipo de identificación</strong>,
+                  <strong>Tipo de organización</strong> y <strong>Régimen</strong>.
+                </li>
+                <li><strong>Responsabilidades fiscales</strong>: marque al menos una.</li>
+                <li>
+                  <strong>Departamento</strong> y <strong>Municipio</strong>: abra la lista, escriba
+                  parte del nombre en el buscador y elíjalo. El municipio queda bloqueado hasta que
+                  elija el departamento.
+                </li>
+                <li>
+                  <strong>Dirección</strong>, <strong>Teléfono</strong> (entre 7 y 10 dígitos),
+                  <strong>Correo electrónico</strong> y <strong>Matrícula mercantil</strong> (si no
+                  tiene, escriba 0000000-00).
+                </li>
+              </ul>
+            </li>
+            <li>Haga clic en «Crear empresa».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/11-plataforma-nueva-empresa.png"
+              ><img
+                src="img/11-plataforma-nueva-empresa.png"
+                alt="Formulario «Nueva empresa» con los datos de una empresa de ejemplo."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 7.</span> Formulario «Nueva empresa» con los datos de una empresa de
+              ejemplo.
+            </figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Consejo:</strong> cada campo tiene un ícono de información (una «i» en un
+              círculo) con una explicación de qué escribir. Pase el puntero sobre él o selecciónelo
+              con el teclado.
+            </p>
+          </div>
+          <p>
+            La empresa nueva queda en habilitación (pruebas) para todos sus documentos y recibe una
+            llave de API inicial para su integración.
+          </p>
+          <h2 id="guardar-la-llave-de-la-empresa">Guardar la llave de la empresa</h2>
+          <p>
+            Al crear la empresa, el panel muestra el diálogo
+            <strong>Copie la llave de la empresa</strong>.
+          </p>
+          <ol>
+            <li>Haga clic en «Copiar llave» y guárdela en un lugar seguro.</li>
+            <li>Haga clic en «Ya la copié».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/12-plataforma-llave-empresa.png"
+              ><img
+                src="img/12-plataforma-llave-empresa.png"
+                alt="Diálogo «Copie la llave de la empresa»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 8.</span> Diálogo «Copie la llave de la empresa».</figcaption>
+          </figure>
+          <div class="callout callout--warning" role="note">
+            <p>
+              <strong>Importante:</strong> la llave se muestra solo esta vez. Después de cerrar el
+              diálogo no se puede volver a ver.
+            </p>
+          </div>
+          <h2 id="crear-el-primer-dueno">Crear el primer dueño</h2>
+          <p>
+            Enseguida el panel abre <strong>Crear usuario</strong> para la empresa nueva. El dueño
+            es quien configura la empresa y crea los demás usuarios.
+          </p>
+          <ol>
+            <li>
+              Escriba el <strong>Correo electrónico</strong>, el <strong>Nombre</strong> y, si
+              quiere, el <strong>Teléfono</strong> de la persona.
+            </li>
+            <li>Escriba una <strong>Contraseña</strong> de al menos 10 caracteres.</li>
+            <li>
+              Deje el <strong>Rol</strong> en «Dueño» (o elija «Vendedor» para crear un vendedor).
+            </li>
+            <li>Haga clic en «Crear usuario».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/13-plataforma-crear-dueno.png"
+              ><img
+                src="img/13-plataforma-crear-dueno.png"
+                alt="Diálogo para crear el usuario dueño de la empresa."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 9.</span> Diálogo para crear el usuario dueño de la empresa.
+            </figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> el panel no guarda la contraseña. Entréguela a la persona por
+              un medio seguro. Para crear más usuarios de una empresa ya creada, abra «Acciones» en
+              su fila de la lista de empresas y elija «Crear usuario».
+            </p>
+          </div>
+          <figure class="figure">
+            <a href="img/10-plataforma-empresas.png"
+              ><img
+                src="img/10-plataforma-empresas.png"
+                alt="Lista «Empresas de la plataforma», con el botón «Acciones» de cada fila."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 10.</span> Lista «Empresas de la plataforma», con el botón «Acciones» de
+              cada fila.
+            </figcaption>
+          </figure>
+          <p>
+            Cada fila tiene un botón «Acciones» con «Asignar plan», «Crear usuario» y «Usuarios», y
+            además «Desactivar» si la empresa está activa o «Reactivar» si está inactiva.
+          </p>
+          <figure class="figure">
+            <a href="img/10-plataforma-empresas-acciones.png"
+              ><img
+                src="img/10-plataforma-empresas-acciones.png"
+                alt="Menú «Acciones» de una empresa abierto."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 11.</span> Menú «Acciones» de una empresa abierto.</figcaption>
+          </figure>
+          <h2 id="administrar-los-usuarios-de-una-empresa">
+            Administrar los usuarios de una empresa
+          </h2>
+          <ol>
+            <li>
+              En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Usuarios».
+            </li>
+            <li>
+              Se abre la página de usuarios de esa empresa, por ejemplo
+              <strong>Usuarios de Café La Montaña SAS</strong>, con la ruta «Empresas de la
+              plataforma › Usuarios de Café La Montaña SAS». Haga clic en «Empresas de la
+              plataforma» para volver a la lista.
+            </li>
+            <li>
+              Desde ahí cree usuarios con «Nuevo usuario», cambie su rol, desactívelos o
+              reactívelos, igual que el dueño de la empresa (vea «Usuarios de la empresa»).
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/17-plataforma-usuarios-empresa.png"
+              ><img
+                src="img/17-plataforma-usuarios-empresa.png"
+                alt="Página «Usuarios de Café La Montaña SAS» vista por el administrador de la plataforma."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 12.</span> Página «Usuarios de Café La Montaña SAS» vista por el
+              administrador de la plataforma.
+            </figcaption>
+          </figure>
+          <p>
+            Como el administrador de la plataforma no es usuario de la empresa, todas las filas
+            muestran sus acciones, también las de los dueños.
+          </p>
+          <h2 id="desactivar-o-reactivar-una-empresa">Desactivar o reactivar una empresa</h2>
+          <p>
+            Una empresa nunca se borra: sus facturas son documentos fiscales y se conservan. En su
+            lugar se desactiva.
+          </p>
+          <ol>
+            <li>
+              En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Desactivar».
+            </li>
+            <li>
+              El panel pregunta «¿Desactivar …?» y explica qué pasa: la empresa deja de emitir
+              documentos, sus API keys se revocan para siempre y sus usuarios pierden el acceso (se
+              cierran sus sesiones y ya no pueden elegirla). Las facturas y demás documentos se
+              conservan.
+            </li>
+            <li>
+              Haga clic en «Desactivar empresa» para seguir, o en «Cancelar» para dejarla como está.
+            </li>
+          </ol>
+          <p>
+            La fila pasa a «Inactiva» sin recargar la página, y el panel dice cuántas API keys se
+            revocaron y a cuántos usuarios se les cerró la sesión. Lo ya enviado a la DIAN se sigue
+            consultando; lo que faltaba enviar espera a que la empresa se reactive.
+          </p>
+          <p>
+            Para que vuelva a trabajar, abra «Acciones» en su fila, elija «Reactivar» y confirme con
+            «Reactivar empresa». Sus usuarios pueden volver a elegirla, pero las API keys revocadas
+            no vuelven: un dueño de la empresa debe crear llaves nuevas.
+          </p>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> solo el administrador de la plataforma puede desactivar o
+              reactivar una empresa.
+            </p>
+          </div>
+          <h2 id="alertas-de-las-empresas">Alertas de las empresas</h2>
+          <p>
+            Sobre la lista de «Empresas» hay seis tarjetas. Cada una muestra cuántas empresas tienen
+            esa alerta, contando solo las que coinciden con la búsqueda actual:
+          </p>
+          <ul>
+            <li><strong>Todas</strong>: el total de empresas.</li>
+            <li>
+              <strong>Certificado vencido</strong>: el certificado digital activo ya venció. La
+              empresa no puede firmar documentos.
+            </li>
+            <li>
+              <strong>Certificado por vencer</strong>: el certificado activo vence en 30 días o
+              menos.
+            </li>
+            <li><strong>Sin certificado</strong>: la empresa no tiene un certificado activo.</li>
+            <li>
+              <strong>Configuración incompleta</strong>: en el ambiente actual de la factura falta
+              el software de factura o una resolución de factura activa.
+            </li>
+            <li>
+              <strong>Resolución por agotar o vencer</strong>: a alguna resolución activa le queda
+              menos del 10 % de sus números o vence en menos de 30 días.
+            </li>
+          </ul>
+          <p>
+            Haga clic en una tarjeta para ver solo las empresas con esa alerta; la tarjeta elegida
+            queda resaltada. Para volver a la lista completa, haga clic en «Todas». La columna
+            <strong>Alertas</strong> de cada fila muestra un ícono por alerta, el mismo de su
+            tarjeta; pase el puntero sobre el ícono para leer su nombre. Las empresas sin alertas
+            dicen «Sin alertas».
+          </p>
+          <p>
+            La búsqueda y la tarjeta elegida quedan en la dirección de la página. Puede guardarla o
+            compartirla con otro administrador, y se abrirá con el mismo filtro; el botón «Atrás»
+            del navegador vuelve al filtro anterior.
+          </p>
+          <h2 id="exportar-la-lista-de-empresas">Exportar la lista de empresas</h2>
+          <ol>
+            <li>
+              En «Empresas», escriba la búsqueda o elija la tarjeta de la alerta que necesita.
+            </li>
+            <li>Haga clic en «Exportar» y elija «CSV» o «Excel (.xlsx)».</li>
+          </ol>
+          <p>
+            El archivo (<code>empresas.csv</code> o <code>empresas.xlsx</code>) trae las empresas
+            que cumplen la búsqueda y el filtro actuales, con su razón social, NIT, correo, plan,
+            estado y alertas. Admite hasta 50.000 empresas; si son más, el panel muestra un mensaje
+            para que acote la búsqueda o filtre por una alerta.
+          </p>
+          <h2 id="planes">Planes</h2>
+          <p>
+            Un plan define qué familias de documentos puede emitir una empresa y cuántos documentos
+            de cada una en cada periodo. Un documento cuenta cuando la DIAN lo acepta; al llegar al
+            límite, la emisión se rechaza.
+          </p>
+          <p>El plan se vende por paquetes, uno por familia de documentos:</p>
+          <div class="table-wrap" role="region" aria-label="Tabla: Planes" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Paquete</th>
+                  <th scope="col">Qué incluye</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Facturas y notas</td>
+                  <td>
+                    La factura electrónica en todos sus tipos (AIU, mandato, transporte,
+                    exportación…) y sus notas.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Nómina electrónica</td>
+                  <td>Los documentos de nómina electrónica.</td>
+                </tr>
+                <tr>
+                  <td>Eventos RADIAN</td>
+                  <td>
+                    Los eventos sobre las facturas recibidas (acuse de recibo, recibo del bien,
+                    aceptación, reclamo…).
+                  </td>
+                </tr>
+                <tr>
+                  <td>Documento soporte</td>
+                  <td>
+                    El documento soporte en adquisiciones a no obligados a facturar y su nota de
+                    ajuste.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Factura del sector salud</td>
+                  <td>
+                    La factura de los prestadores de servicios de salud (IPS, clínicas). Sus notas
+                    son del paquete de facturas y notas.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ol>
+            <li>
+              En la barra lateral, haga clic en «Planes». Verá la lista
+              <strong>Planes de la plataforma</strong> con el periodo, la cantidad de cada paquete y
+              el estado de cada plan. Un paquete que el plan no incluye aparece como «No incluido».
+            </li>
+            <li>
+              Para crear uno, haga clic en «Nuevo plan». Para cambiar uno existente, haga clic en
+              «Editar» en su fila.
+            </li>
+            <li>
+              Escriba el <strong>Nombre</strong> (no se puede repetir) y elija el
+              <strong>Periodo</strong> («Mensual», «Anual» o «Paquete»).
+            </li>
+            <li>
+              En <strong>Documentos por periodo</strong>, marque los paquetes que incluye el plan
+              (por ejemplo, «Incluye factura del sector salud») y escriba la cantidad de documentos
+              de cada uno (0 = el paquete está incluido pero no deja emitir documentos). Un plan
+              nuevo trae marcados facturas y notas, nómina, eventos RADIAN y documento soporte; la
+              factura del sector salud se marca aparte. Debe quedar al menos un paquete marcado.
+            </li>
+            <li>Deje marcado <strong>Plan activo</strong> y haga clic en «Guardar».</li>
+          </ol>
+          <p>
+            Si una empresa intenta emitir un documento de un paquete que su plan no incluye,
+            ImpiFact lo rechaza con un mensaje que nombra el paquete; ese rechazo es distinto del
+            que aparece cuando se agotan los documentos de un paquete incluido.
+          </p>
+          <figure class="figure">
+            <a href="img/14-plataforma-planes.png"
+              ><img
+                src="img/14-plataforma-planes.png"
+                alt="Lista de planes."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 13.</span> Lista de planes.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/15-plataforma-nuevo-plan.png"
+              ><img
+                src="img/15-plataforma-nuevo-plan.png"
+                alt="Diálogo «Nuevo plan»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 14.</span> Diálogo «Nuevo plan».</figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> un plan inactivo no deja emitir a las empresas que lo tienen
+              asignado. Para suspender un plan sin borrarlo, desmarque <strong>Plan activo</strong>.
+              Con «Empresas», en la fila de un plan, ve qué empresas lo tienen.
+            </p>
+          </div>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> el panel de la empresa oculta lo que su plan no incluye: sin el
+              paquete de documento soporte no aparece «Documento soporte», sin eventos RADIAN no
+              aparece «Documentos recibidos» y sin el paquete de salud el tipo «Factura del sector
+              salud» no aparece en «Tipo de factura». Una empresa sin plan asignado no tiene límites
+              y ve todo.
+            </p>
+          </div>
+          <h2 id="asignar-un-plan-a-una-empresa">Asignar un plan a una empresa</h2>
+          <ol>
+            <li>
+              En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Asignar plan».
+            </li>
+            <li>Elija el <strong>Plan</strong> y haga clic en «Asignar plan».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/16-plataforma-asignar-plan.png"
+              ><img
+                src="img/16-plataforma-asignar-plan.png"
+                alt="Diálogo «Asignar plan»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 15.</span> Diálogo «Asignar plan».</figcaption>
+          </figure>
+          <p>
+            El plan empieza en ese momento y queda activo; los que la empresa tenía activos se
+            desactivan. Asignar el mismo plan otra vez lo renueva: el periodo empieza de nuevo y el
+            consumo vuelve a cero.
+          </p>
+          <h2 id="monitoreo">Monitoreo</h2>
+          <p>
+            En la barra lateral, haga clic en «Monitoreo» para revisar en una sola página cómo va el
+            trabajo de todas las empresas. La tarjeta <strong>Estado de la DIAN</strong> resume las
+            llamadas al servicio de la DIAN de la última hora: «En línea» si la mayoría tuvo
+            respuesta, «Con fallas» si la mayoría quedó sin respuesta y «Sin datos» si no hubo
+            llamadas; también muestra la hora de la última respuesta y de la última falla. La
+            tarjeta <strong>Cola de envíos</strong> cuenta las tareas pendientes (y cuánto lleva
+            esperando la más antigua), en proceso y fallidas, los documentos que esperan la
+            respuesta de la DIAN y los lotes en cola. La tabla
+            <strong>Errores recientes</strong> lista los 20 más recientes, con la fecha, la empresa
+            y su NIT (o «Sistema» si la tarea no es de una empresa), qué falló y el detalle, por
+            ejemplo la regla de la DIAN que rechazó un documento. La página se actualiza sola cada
+            minuto y dice la hora de la última actualización; no hace falta recargarla. Si una
+            actualización falla, sigue mostrando los datos anteriores con un aviso y lo intenta de
+            nuevo en el minuto siguiente.
+          </p>
+          <h2 id="registros-de-auditoria">Registros de auditoría</h2>
+          <p>
+            En la barra lateral, «Auditoría» abre los <strong>Registros de auditoría</strong>: los
+            cambios sensibles de todas las empresas y de la propia plataforma, del más reciente al
+            más antiguo, con la fecha y hora de Colombia, la empresa (o «Sin empresa»), quién hizo
+            el cambio (un usuario del panel, una llave de API, la plataforma o el sistema), la
+            acción y la entidad afectada. Puede filtrar por <strong>NIT de la empresa</strong> (sin
+            dígito de verificación), <strong>Acción</strong>, <strong>Tipo de entidad</strong>,
+            <strong>Actor</strong> y un rango de días con <strong>Desde</strong> y
+            <strong>Hasta</strong>; haga clic en «Aplicar filtros» y la dirección de la página
+            guarda los filtros, así puede compartirla o recargarla y ver lo mismo. Use «Siguiente» y
+            «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su
+            correlación, la dirección IP, el navegador o cliente y los cambios guardados.
+          </p>
+          <p>
+            Quedan registradas estas acciones, cada una con su nombre en español y, debajo, el
+            nombre que se escribe en el filtro <strong>Acción</strong>:
+          </p>
+          <div
+            class="table-wrap"
+            role="region"
+            aria-label="Tabla: Registros de auditoría"
+            tabindex="0"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Acción</th>
+                  <th scope="col">Nombre para el filtro</th>
+                  <th scope="col">Qué guarda en «Cambios guardados»</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Inicio de sesión</td>
+                  <td><code>auth.login_succeeded</code></td>
+                  <td>Nada; el usuario es el actor y la empresa es la que eligió.</td>
+                </tr>
+                <tr>
+                  <td>Inicio de sesión fallido</td>
+                  <td><code>auth.login_failed</code></td>
+                  <td>
+                    El motivo: contraseña equivocada, usuario inactivo o bloqueado. Solo si el
+                    correo es de un usuario; nunca la contraseña.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Cierre de sesión</td>
+                  <td><code>auth.logout</code></td>
+                  <td>Nada.</td>
+                </tr>
+                <tr>
+                  <td>Contraseña restablecida</td>
+                  <td><code>auth.password_reset</code></td>
+                  <td>Nada; nunca el enlace ni la contraseña.</td>
+                </tr>
+                <tr>
+                  <td>Empresa creada</td>
+                  <td><code>company.created</code></td>
+                  <td>Los datos de la empresa.</td>
+                </tr>
+                <tr>
+                  <td>Datos de la empresa actualizados</td>
+                  <td><code>company.updated</code></td>
+                  <td>Solo los campos que cambiaron, con su valor nuevo.</td>
+                </tr>
+                <tr>
+                  <td>Software DIAN actualizado</td>
+                  <td><code>company.software_updated</code></td>
+                  <td>
+                    La familia, el ambiente y lo que cambió; del PIN, del identificador del software
+                    y del id del set de pruebas solo <code>pin_changed</code>,
+                    <code>software_id_changed</code> y <code>test_set_id_changed</code> con el valor
+                    <code>true</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Certificado cargado</td>
+                  <td><code>company.certificate_uploaded</code></td>
+                  <td>El titular, el emisor y la vigencia; nunca el archivo ni su contraseña.</td>
+                </tr>
+                <tr>
+                  <td>Servidor de correo actualizado</td>
+                  <td><code>company.mail_settings_updated</code></td>
+                  <td>
+                    Los campos que cambiaron (servidor, puerto, usuario, cifrado, remitente y si usa
+                    el servidor de la plataforma) con su valor nuevo; de la contraseña solo
+                    <code>password_changed: true</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Logo actualizado</td>
+                  <td><code>company.logo_updated</code></td>
+                  <td>El tipo de imagen y su tamaño en bytes; nunca el archivo.</td>
+                </tr>
+                <tr>
+                  <td>Resolución creada o actualizada</td>
+                  <td>
+                    <code>company.resolution_created</code>, <code>company.resolution_updated</code>
+                  </td>
+                  <td>
+                    Los datos de la resolución o lo que cambió (también el próximo número); de la
+                    clave técnica solo <code>technical_key_changed: true</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Paso a producción o cambio de ambiente</td>
+                  <td>
+                    <code>company.production_switched</code>,
+                    <code>company.environment_changed</code>
+                  </td>
+                  <td>Las familias que cambiaron y su ambiente nuevo.</td>
+                </tr>
+                <tr>
+                  <td>Empresa desactivada o reactivada</td>
+                  <td><code>company.deactivated</code>, <code>company.reactivated</code></td>
+                  <td>El estado y, al desactivar, cuántas llaves de API se revocaron.</td>
+                </tr>
+                <tr>
+                  <td>Usuario creado</td>
+                  <td><code>user.created</code></td>
+                  <td>Correo, nombre, teléfono y rol; nunca la contraseña.</td>
+                </tr>
+                <tr>
+                  <td>Rol cambiado, usuario desactivado o reactivado</td>
+                  <td>
+                    <code>user.role_changed</code>, <code>user.deactivated</code>,
+                    <code>user.reactivated</code>
+                  </td>
+                  <td>El rol nuevo o el estado nuevo en la empresa.</td>
+                </tr>
+                <tr>
+                  <td>Llave de API creada o revocada</td>
+                  <td><code>api_key.created</code>, <code>api_key.revoked</code></td>
+                  <td>El nombre, los alcances y el vencimiento; nunca la llave.</td>
+                </tr>
+                <tr>
+                  <td>Plan creado, actualizado o asignado</td>
+                  <td>
+                    <code>plan.created</code>, <code>plan.updated</code>, <code>plan.assigned</code>
+                  </td>
+                  <td>Los valores del plan, lo que cambió o el plan y su fecha de inicio.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Una solicitud rechazada (por ejemplo, con un dato inválido) no deja registro, salvo el
+            inicio de sesión fallido. Los documentos no están aquí: tienen su propio historial de
+            estados y eventos.
+          </p>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> los datos sensibles nunca se muestran: el PIN del software, las
+              contraseñas, los certificados, las llaves y los tokens aparecen como <code>***</code>.
+              Solo el administrador de la plataforma ve esta pantalla.
+            </p>
+          </div>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="la-pantalla-del-panel.html" rel="prev"
+            ><span>Anterior</span> La pantalla del panel</a
+          >
+          <a class="pager__link pager__link--next" href="configurar-la-empresa.html" rel="next"
+            ><span>Siguiente</span> Configurar la empresa</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

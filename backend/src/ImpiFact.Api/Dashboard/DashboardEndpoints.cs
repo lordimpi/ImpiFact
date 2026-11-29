@@ -28,7 +28,8 @@ internal sealed class DashboardEndpoints : IEndpointModule
                 "cada familia (`invoice`, `credit_note`, `debit_note`, `support_document`, `support_document_adjustment_note` " +
                 "y `other`, los demás tipos) en todos los estados; `plan`, el plan " +
                 "vigente con lo usado, el límite y lo que queda por familia (`limit` y `remaining` nulos si no tiene límites) " +
-                "y el fin del periodo (`period_end`), o nulo sin plan contratado; `certificate`, el certificado de firma " +
+                "y el fin del periodo (`period_end`), más las familias que deja emitir (`families`; todas si no tiene " +
+                "límites), o nulo sin plan contratado (sin límites); `certificate`, el certificado de firma " +
                 "activo con los días que le quedan (`days_left`), o nulo; y `resolutions`, las resoluciones activas a las que " +
                 "les queda menos del 10 % del rango o menos de 30 días de vigencia (las mismas reglas de los avisos de la " +
                 "campana). Los meses y los días se cuentan en el calendario de Colombia.");

@@ -149,6 +149,21 @@ describe('DashboardPage', () => {
     expect(within(resolutions).getByText(/Nota de ajuste DS NDS/)).toBeTruthy();
   });
 
+  it('names the quota of the health-sector invoice package', async () => {
+    const { http } = await renderDashboardRoute('/');
+    (await expectRequest(http, SUMMARY_URL)).flush({
+      ...SUMMARY,
+      plan: {
+        ...SUMMARY.plan,
+        families: ['invoice', 'health_invoice'],
+        quotas: [{ kind: 'health_invoice', used: 1, limit: 50, remaining: 49 }],
+      },
+    });
+
+    const meter = await screen.findByRole('meter', { name: 'Factura del sector salud' });
+    expect(meter.getAttribute('aria-valuetext')).toBe('1 de 50 usados, quedan 49');
+  });
+
   it('shows the empty states of a new company', async () => {
     const { http } = await renderDashboardRoute('/');
     (await expectRequest(http, SUMMARY_URL)).flush({

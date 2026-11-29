@@ -79,7 +79,7 @@ test('offers the user manual from the top bar in a new tab', async ({ page }) =>
 
   const help = page.getByRole('banner').getByRole('link', { name: /Ayuda/ });
 
-  await expect(help).toHaveAttribute('href', '/ayuda/manual-de-uso.pdf');
+  await expect(help).toHaveAttribute('href', '/manual/index.html');
   await expect(help).toHaveAttribute('target', '_blank');
   await expect(help).toHaveAttribute('rel', /noopener/);
   await expect(help).toHaveAccessibleName(/manual de uso/i);
@@ -92,6 +92,40 @@ test('hides the issuing entries from a seller without the issuing scope', async 
   await expect(nav.getByRole('link', { name: 'Documentos', exact: true })).toBeVisible();
   await expect(nav.getByRole('list', { name: 'Emisión' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Llaves de API' })).toHaveCount(0);
+});
+
+test('hides the support document and RADIAN entries and screens when the plan does not include them', async ({
+  page,
+}) => {
+  await signInAt(page, '/', { planFamilies: ['invoice', 'health_invoice'] });
+
+  const nav = mainNav(page);
+  await expect(nav.getByRole('list', { name: 'Emisión' }).getByRole('link')).toHaveText([
+    'Nueva factura',
+    'Nota crédito',
+    'Nota débito',
+  ]);
+  await expect(nav.getByRole('list', { name: 'Consulta' }).getByRole('link')).toHaveText([
+    'Documentos',
+    'Clientes',
+    'Productos',
+  ]);
+
+  // A screen outside the plan sends to the home page, even from its address.
+  await page.goto('/documentos/documento-soporte');
+  await expect(page).toHaveURL('/');
+  await page.goto('/documentos/recibidos');
+  await expect(page).toHaveURL('/');
+});
+
+test('shows the support document and RADIAN entries when the plan includes them', async ({
+  page,
+}) => {
+  await signInAt(page, '/', { planFamilies: ['invoice', 'support_document', 'events'] });
+
+  const nav = mainNav(page);
+  await expect(nav.getByRole('link', { name: 'Documento soporte' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Documentos recibidos' })).toBeVisible();
 });
 
 test('shows only the home and the notices to a customer', async ({ page }) => {

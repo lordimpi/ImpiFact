@@ -76,6 +76,7 @@
     "support_document": "Documento soporte",
     "support_document_adjustment_note": "Nota de ajuste DS",
     "events": "Eventos RADIAN",
+    "health_invoice": "Factura del sector salud",
     "other": "Otros ({{ kind }})"
   },
   "statuses": {
