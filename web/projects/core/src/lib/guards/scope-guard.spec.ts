@@ -42,9 +42,9 @@ describe('scopeGuard', () => {
   const route = {} as ActivatedRouteSnapshot;
   const state = (url: string) => ({ url }) as RouterStateSnapshot;
 
-  async function run(url: string, scope: string): Promise<GuardResult> {
+  async function run(url: string, ...scopes: string[]): Promise<GuardResult> {
     const result: MaybeAsync<GuardResult> = TestBed.runInInjectionContext(() =>
-      scopeGuard(scope)(route, state(url)),
+      scopeGuard(...scopes)(route, state(url)),
     );
     return isObservable(result) ? firstValueFrom(result) : result;
   }
@@ -68,6 +68,18 @@ describe('scopeGuard', () => {
     signIn(['documents:read']);
 
     expect(serialize(await run('/documentos/nuevo', 'documents:write'))).toBe('/');
+  });
+
+  it('lets through a session with any of several scopes (invoices:write issues invoices)', async () => {
+    signIn(['documents:read', 'invoices:write']);
+
+    expect(await run('/documentos/nuevo', 'documents:write', 'invoices:write')).toBe(true);
+  });
+
+  it('sends a session with none of the scopes to the home page', async () => {
+    signIn(['documents:read', 'invoices:write']);
+
+    expect(serialize(await run('/documentos/documento-soporte', 'documents:write'))).toBe('/');
   });
 
   it('sends a visitor without session to login with the return url', async () => {

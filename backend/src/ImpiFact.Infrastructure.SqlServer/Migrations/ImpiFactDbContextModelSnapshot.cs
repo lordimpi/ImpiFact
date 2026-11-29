@@ -3888,6 +3888,21 @@ namespace ImpiFact.Infrastructure.SqlServer.Migrations
                         {
                             Id = new Guid("0193a000-0000-7000-8000-000000000005"),
                             Name = "customer"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000006"),
+                            Name = "admin"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Name = "accountant"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000008"),
+                            Name = "billing_assistant"
                         });
                 });
 

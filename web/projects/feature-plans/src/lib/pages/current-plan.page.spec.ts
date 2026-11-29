@@ -70,6 +70,20 @@ describe('CurrentPlanPage', () => {
     ).toBe('2 de 500 usados, quedan 498');
   });
 
+  it.each([['admin'], ['accountant']])('lets the %s read the plan', async (role) => {
+    const { http } = await renderPlansRoute('/plan', { roles: [role] });
+    (await expectRequest(http, SUMMARY_URL)).flush(summary(PLAN));
+
+    expect(await screen.findByText('Pyme 300')).toBeTruthy();
+  });
+
+  it.each([['seller'], ['billing_assistant']])('sends the %s home from the plan', async (role) => {
+    const { router, http } = await renderPlansRoute('/plan', { roles: [role] });
+
+    expect(router.url).toBe('/');
+    http.expectNone(SUMMARY_URL);
+  });
+
   it('explains when the company has no plan', async () => {
     const { http } = await renderPlansRoute('/plan');
     (await expectRequest(http, SUMMARY_URL)).flush(summary(null));

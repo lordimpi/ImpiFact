@@ -55,6 +55,31 @@ public sealed class UserScopeTests
         Assert.That(response.StatusCode, Is.EqualTo(expected));
     }
 
+    [TestCase("admin", new[] { ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite, ApiScopes.ConfigWrite })]
+    [TestCase("accountant", new[] { ApiScopes.DocumentsRead })]
+    [TestCase("billing_assistant", new[] { ApiScopes.DocumentsRead, ApiScopes.InvoicesWrite })]
+    public void A_staff_role_of_phase_7b_carries_its_scopes(string role, string[] expected)
+    {
+        var token = Issue([role], Guid.CreateVersion7());
+
+        var scopes = new JsonWebTokenHandler().ReadJsonWebToken(token).Claims
+            .Where(claim => claim.Type == "scope").Select(claim => claim.Value);
+
+        Assert.That(scopes, Is.EqualTo(expected));
+    }
+
+    [TestCase("/test/documents-read", HttpStatusCode.OK)]
+    [TestCase("/test/documents-write", HttpStatusCode.Forbidden)]
+    [TestCase("/test/config-write", HttpStatusCode.Forbidden)]
+    public async Task A_billing_assistant_does_not_pass_the_documents_write_policy(string path, HttpStatusCode expected)
+    {
+        using var client = _factory.CreateClient(Issue(["billing_assistant"], Guid.CreateVersion7()));
+
+        using var response = await client.GetAsync(path);
+
+        Assert.That(response.StatusCode, Is.EqualTo(expected));
+    }
+
     private string Issue(string[] roles, Guid? companyId) =>
         _factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(Guid.CreateVersion7(), roles, companyId).Value;
 }

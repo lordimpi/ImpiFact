@@ -57,6 +57,22 @@
   margin: 0;
 }
 
+/* «Qué puede hacer cada rol»: one entry per staff role, its name over its description. */
+.users-guide {
+  display: grid;
+  gap: var(--if-space-3);
+  margin: 0;
+}
+
+.users-guide__item dt {
+  font-weight: 600;
+}
+
+.users-guide__item dd {
+  margin: var(--if-space-1) 0 0;
+  color: var(--if-color-text-muted);
+}
+
 /* Way back to the platform list under the «company not found» message. */
 .users-back {
   /* Pulls the link up into the bottom padding of the error state, so it reads as part of the message. */

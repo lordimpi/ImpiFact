@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api, DocumentDetailResponse, getDocument } from '@impifact/api';
-import { SessionStore } from '@impifact/core';
+import { SessionStore, canIssueInvoices } from '@impifact/core';
 import {
   ButtonComponent,
   ButtonLinkDirective,
@@ -89,7 +89,13 @@ export class DocumentDetailPage {
   protected readonly accepted = computed(() => filesAvailable(this.document()?.status));
   /** Paid «de contado»: the RADIAN events do not apply (DIAN rule LGC62). */
   protected readonly cashInvoice = computed(() => isCashInvoice(this.document()?.payment_form_id));
+  /** Support document family and RADIAN events: `documents:write` only. */
   protected readonly canWrite = computed(() => this.session.hasScope(ISSUE_SCOPE));
+  /**
+   * Notes of an invoice, resending the email and regenerating the PDF: `documents:write` or `invoices:write` (the
+   * billing assistant, phase 7b).
+   */
+  protected readonly canIssueInvoices = computed(() => canIssueInvoices(this.session));
   /** El XML firmado existe desde que el documento quedó en cola. */
   protected readonly signed = computed(() => {
     const status = this.document()?.status;

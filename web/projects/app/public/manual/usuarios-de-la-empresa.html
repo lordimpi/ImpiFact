@@ -102,16 +102,16 @@
           <p class="eyebrow">Capítulo 6 de 11</p>
           <h1 id="usuarios-de-la-empresa">Usuarios de la empresa</h1>
           <p>
-            El dueño administra las personas que trabajan con la empresa en el panel. En la barra
-            lateral, en <strong>Ajustes</strong>, haga clic en «Usuarios». Solo los dueños ven esta
-            sección.
+            El dueño y el administrador manejan las personas que trabajan con la empresa en el
+            panel. En la barra lateral, en <strong>Ajustes</strong>, haga clic en «Usuarios». Solo
+            los dueños y los administradores ven esta sección.
           </p>
           <p>
             La página <strong>Usuarios</strong> muestra el <strong>Nombre</strong>, el
-            <strong>Correo</strong>, el <strong>Teléfono</strong>, el <strong>Rol</strong> («Dueño»
-            o «Vendedor») y el <strong>Estado</strong> («Activo» o «Inactivo») de cada usuario. Su
-            propia fila dice «(usted)» y no tiene acciones: «Es su cuenta: no puede cambiar su rol
-            ni desactivarla.».
+            <strong>Correo</strong>, el <strong>Teléfono</strong>, el <strong>Rol</strong> («Dueño»,
+            «Administrador», «Vendedor», «Auxiliar de facturación» o «Contador») y el
+            <strong>Estado</strong> («Activo» o «Inactivo») de cada usuario. Su propia fila dice
+            «(usted)» y no tiene acciones: «Es su cuenta: no puede cambiar su rol ni desactivarla.».
           </p>
           <figure class="figure">
             <a href="img/29-usuarios-empresa.png"
@@ -126,6 +126,37 @@
               <span>Figura 25.</span> Página «Usuarios» con la lista de usuarios de la empresa.
             </figcaption>
           </figure>
+          <p>
+            Debajo de la lista, el recuadro <strong>Qué puede hacer cada rol</strong> resume los
+            cinco roles:
+          </p>
+          <ul>
+            <li>
+              <strong>Dueño:</strong> configura la empresa, administra los usuarios y las llaves de
+              API, y emite y consulta todos los documentos.
+            </li>
+            <li>
+              <strong>Administrador:</strong> hace lo mismo que el dueño, salvo administrar dueños.
+            </li>
+            <li>
+              <strong>Vendedor:</strong> emite y consulta todos los documentos, incluidos el
+              documento soporte y los eventos RADIAN. No configura la empresa.
+            </li>
+            <li>
+              <strong>Auxiliar de facturación:</strong> emite facturas y sus notas crédito y débito,
+              y consulta documentos. No emite documento soporte, no registra eventos RADIAN y no
+              configura la empresa.
+            </li>
+            <li>
+              <strong>Contador:</strong> consulta documentos, reportes y exportaciones, y el plan.
+              No emite ni configura.
+            </li>
+          </ul>
+          <p>
+            Cada persona ve en la barra lateral solo las opciones de su rol. Si escribe en el
+            navegador la dirección de una página que su rol no permite, el panel la lleva a la
+            página de inicio.
+          </p>
           <h2 id="crear-un-usuario">Crear un usuario</h2>
           <ol>
             <li>Haga clic en «Nuevo usuario».</li>
@@ -135,8 +166,9 @@
             </li>
             <li>Escriba una <strong>Contraseña</strong> de al menos 10 caracteres.</li>
             <li>
-              Elija el <strong>Rol</strong>: «Dueño» configura la empresa y administra los usuarios;
-              «Vendedor» emite y consulta documentos. Viene en «Vendedor».
+              Elija el <strong>Rol</strong>. Debajo del campo aparece lo que esa persona podrá
+              hacer. Viene en «Vendedor». El administrador no ve la opción «Dueño»: solo un dueño o
+              el administrador de la plataforma crean dueños.
             </li>
             <li>
               Haga clic en «Crear usuario». El usuario aparece en la lista y ya puede iniciar
@@ -165,7 +197,10 @@
           </h2>
           <p>En la fila del usuario:</p>
           <ul>
-            <li>«Cambiar a dueño» o «Cambiar a vendedor» cambia su rol enseguida.</li>
+            <li>
+              «Cambiar rol» abre la lista de los otros roles. Al elegir uno, el rol cambia
+              enseguida.
+            </li>
             <li>
               «Desactivar» le quita el acceso. Lea el diálogo de confirmación y haga clic en
               «Desactivar». La persona pierde el acceso a esta empresa y se cierran sus sesiones
@@ -173,6 +208,11 @@
             </li>
             <li>«Reactivar» le devuelve el acceso a un usuario inactivo.</li>
           </ul>
+          <p>
+            El administrador no cambia ni desactiva a un dueño: en la fila de un dueño ve «Solo un
+            dueño puede cambiar el rol de un dueño o desactivarlo.». Tampoco puede cambiar su propio
+            rol.
+          </p>
           <div class="callout callout--warning" role="note">
             <p>
               <strong>Importante:</strong> la empresa siempre debe tener al menos un dueño activo.
@@ -187,7 +227,7 @@
           </p>
           <p>
             Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su cuenta de
-            dueño.
+            dueño o de administrador.
           </p>
         </article>
         <nav class="pager" aria-label="Anterior y siguiente">
