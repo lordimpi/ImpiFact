@@ -46,12 +46,10 @@ const REQUIRED_KEYS = {
 
 type CheckedField = keyof typeof REQUIRED_KEYS;
 
-let nextId = 0;
-
 /**
- * «Sector salud» card of the invoice: off by default; turned on, it asks for the billing period, the health operation
- * and, when the operation carries the health extension, the provider and coverage data shared by every user plus the
- * optional patients. The rules live in `health.form.ts`; this component only shows the fields and their messages
+ * «Sector salud» card of the invoice, shown when the person chooses that invoice type (the page turns `enabled` on). It
+ * asks for the billing period, the health operation and, when the operation carries the health extension, the provider
+ * and coverage data shared by every user plus the optional patients. The rules live in `health.form.ts`; this component only shows the fields and their messages
  * (client errors after the person leaves a field, and the Api's errors that `submit` places on them).
  */
 @Component({
@@ -72,12 +70,7 @@ let nextId = 0;
   template: `
     @let h = health();
     <ui-card [title]="'documents.issue.health.title' | transloco">
-      <ui-checkbox
-        [formField]="h.enabled"
-        [label]="'documents.issue.health.enabled' | transloco"
-        [ariaDescribedBy]="hintId"
-      />
-      <p class="health__hint" [id]="hintId">
+      <p class="health__hint">
         {{ 'documents.issue.health.enabledHint' | transloco }}
       </p>
 
@@ -361,8 +354,6 @@ export class HealthFieldsComponent {
   private readonly transloco = inject(TranslocoService);
 
   readonly health = input.required<FieldTree<HealthModel>>();
-
-  protected readonly hintId = `health-hint-${nextId++}`;
 
   protected readonly value = computed(() => this.health()().value());
   protected readonly enabled = computed(() => this.value().enabled);

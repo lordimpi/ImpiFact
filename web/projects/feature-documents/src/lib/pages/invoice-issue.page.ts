@@ -6,7 +6,6 @@ import {
   Api,
   CustomerResponse,
   DocumentTotalsCalculation,
-  issueInvoice,
   listCustomers,
   listProducts,
   previewInvoice,
@@ -33,7 +32,11 @@ import {
 } from '@impifact/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, map } from 'rxjs';
+import { AiuFieldsComponent } from '../components/aiu-fields.component';
+import { ExportFieldsComponent } from '../components/export-fields.component';
 import { HealthFieldsComponent } from '../components/health-fields.component';
+import { MandateFieldsComponent } from '../components/mandate-fields.component';
+import { TransportFieldsComponent } from '../components/transport-fields.component';
 import { LineFieldsComponent } from '../components/line-fields.component';
 import {
   PickerLabels,
@@ -44,6 +47,7 @@ import { TotalsPanelComponent } from '../components/totals-panel.component';
 import { DOCUMENTS_I18N_SCOPE, provideDocumentsI18n } from '../documents-i18n';
 import {
   CREDIT_PAYMENT_FORM,
+  InvoiceLineModel,
   PAYMENT_FORMS,
   PAYMENT_METHODS,
   buildCalculationRequest,
@@ -53,6 +57,15 @@ import {
   lineFromProduct,
 } from '../forms/invoice.form';
 import { contributionTotals, createHealthForm, healthServerErrors } from '../forms/health.form';
+import { PlacedServerErrors } from '../forms/server-errors';
+import { FieldErrors, VariantFieldsStore } from '../forms/variant-models';
+import {
+  INVOICE_VARIANTS,
+  InvoiceVariant,
+  hasPreview,
+  isInvoiceVariant,
+  issueOperationOf,
+} from '../forms/variant.form';
 import { PdfPreviewComponent } from '../components/pdf-preview.component';
 import { DocumentActions, previewProblem } from '../state/document-actions';
 import { debouncedSearch } from '../state/debounced-search';
@@ -65,7 +78,9 @@ const silent = () => new HttpContext().set(SKIP_ERROR_TOAST, true);
  * Emisión de factura (`/documentos/nuevo`, sección 8.1). Los totales e impuestos siempre vienen del servidor
  * (`calculateDocumentTotals`, pedido de nuevo cada vez que cambian las líneas) y «Emitir» manda esos mismos valores
  * con la `Idempotency-Key` generada al abrir el formulario: reintentar no emite dos veces. «Vista previa» manda el
- * mismo cuerpo a `previewInvoice` y abre el PDF sin número ni CUFE, sin gastar consecutivo.
+ * mismo cuerpo a `previewInvoice` y abre el PDF sin número ni CUFE, sin gastar consecutivo. «Tipo de factura» elige la
+ * variante (estándar, AIU, mandato, transporte de carga, exportación o sector salud): cada una muestra solo sus campos,
+ * en su propio componente diferido, y se emite por su ruta del Api.
  */
 @Component({
   selector: 'feat-invoice-issue-page',
@@ -86,11 +101,15 @@ const silent = () => new HttpContext().set(SKIP_ERROR_TOAST, true);
     SelectComponent,
     LineFieldsComponent,
     HealthFieldsComponent,
+    AiuFieldsComponent,
+    MandateFieldsComponent,
+    TransportFieldsComponent,
+    ExportFieldsComponent,
     SearchPickerComponent,
     TotalsPanelComponent,
     PdfPreviewComponent,
   ],
-  providers: [provideDocumentsI18n(), DocumentActions],
+  providers: [provideDocumentsI18n(), DocumentActions, VariantFieldsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoice-issue.page.html',
   styleUrls: ['./documents-page.css', './invoice-issue.page.css'],
@@ -101,6 +120,11 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   private readonly toasts = inject(ToastStore);
   private readonly transloco = inject(TranslocoService);
   private readonly actions = inject(DocumentActions);
+  /**
+   * Data of the AIU, mandate, transport and export variants; their rules live in their deferred cards, which attach
+   * their form here while shown (`active`).
+   */
+  private readonly variantData = inject(VariantFieldsStore);
 
   /** Una llave por formulario abierto: un reintento del mismo envío devuelve el mismo documento. */
   private readonly idempotencyKey = crypto.randomUUID();
@@ -108,6 +132,16 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   protected readonly invoiceForm = createInvoiceForm();
   /** «Sector salud» section: off by default; its rules only apply once the person turns it on. */
   protected readonly healthForm = createHealthForm();
+
+  /** «Tipo de factura»: the variant decides which fields show and which Api route issues it. */
+  protected readonly variant = signal<InvoiceVariant>('standard');
+  protected readonly variants = computed(() =>
+    INVOICE_VARIANTS.map((id) => ({ id, name: this.text(`issue.variant.options.${id}`) })),
+  );
+  protected readonly variantHint = computed(() =>
+    this.text(`issue.variant.hints.${this.variant()}`),
+  );
+  protected readonly canPreview = computed(() => hasPreview(this.variant()));
   protected readonly paymentForms = computed(() =>
     PAYMENT_FORMS.map((id) => ({ id, name: this.text(`issue.paymentForms.${id}`) })),
   );
@@ -133,6 +167,13 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
     () => this.invoiceForm.paymentFormId().value() === CREDIT_PAYMENT_FORM,
   );
   protected readonly lineCount = computed(() => this.invoiceForm.lines().value().length);
+  /** Descriptions of the lines, for the variant cards (titles of the per-line fields, the AIU administration line). */
+  protected readonly lineNames = computed(() =>
+    this.invoiceForm
+      .lines()
+      .value()
+      .map((line) => line.description),
+  );
 
   // Búsquedas de clientes y productos en el Api (nunca se descarga la lista completa).
   private readonly customerTerm = signal('');
@@ -187,14 +228,43 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
       this.calculated() !== null &&
       !this.contributionTooHigh() &&
       this.invoiceForm().valid() &&
-      this.healthForm().valid(),
+      this.variantValid(),
+  );
+
+  /**
+   * Only the chosen variant's fields count: the health section (its rules are off unless chosen) or the form the
+   * variant card attached, which must be on screen.
+   */
+  private readonly variantValid = computed(() => {
+    if (!this.cardVariant()) {
+      return this.healthForm().valid();
+    }
+    return this.variantData.active()?.valid() ?? false;
+  });
+
+  /** Whether the chosen variant keeps its fields in a card of its own (AIU, mandate, transport, export). */
+  private readonly cardVariant = computed(
+    () => this.variant() !== 'standard' && this.variant() !== 'health',
   );
 
   hasUnsavedChanges(): boolean {
     return (
       !this.issued &&
-      (this.invoiceForm().dirty() || this.healthForm().dirty() || this.customer() !== null)
+      (this.invoiceForm().dirty() ||
+        this.healthForm().dirty() ||
+        this.variantData.active()?.dirty() === true ||
+        this.variant() !== 'standard' ||
+        this.customer() !== null)
     );
+  }
+
+  /** Changes the invoice type; the health section's rules apply only while it is the chosen one. */
+  protected chooseVariant(value: string): void {
+    if (!isInvoiceVariant(value)) return;
+    this.variant.set(value);
+    this.healthForm.enabled().value.set(value === 'health');
+    this.issueError.set(null);
+    this.previewError.set(null);
   }
 
   protected searchCustomers(term: string): void {
@@ -217,17 +287,24 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   protected addProduct(id: string): void {
     const product = this.productSearch().items.find((item) => item.id === id);
     if (product) {
-      this.invoiceForm.lines().value.update((lines) => [...lines, lineFromProduct(product)]);
+      this.addLines([lineFromProduct(product)]);
       this.productTerm.set('');
     }
   }
 
   protected addFreeLine(): void {
-    this.invoiceForm.lines().value.update((lines) => [...lines, emptyLine()]);
+    this.addLines([emptyLine()]);
   }
 
+  /** Lines at the end of the invoice (the AIU card adds administration, contingencies and profit). */
+  protected addLines(added: InvoiceLineModel[]): void {
+    this.invoiceForm.lines().value.update((lines) => [...lines, ...added]);
+  }
+
+  /** Removes the line and its per-line data in the variants, so the indexes stay aligned. */
   protected removeLine(index: number): void {
     this.invoiceForm.lines().value.update((lines) => lines.filter((_, i) => i !== index));
+    this.variantData.removeLine(index);
   }
 
   /** Campos de la línea `index` (siempre existe: la plantilla recorre las líneas del modelo). */
@@ -259,24 +336,37 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
     }
     this.submitting.set(true);
     this.issueError.set(null);
+    const send = (place: (errors: FieldErrors) => PlacedServerErrors) => () =>
+      this.send(customer, calculated, place);
     try {
-      // `submit` places the Api's errors of `health_fields` on their fields until the person changes them.
-      await submit(this.healthForm, { action: () => this.send(customer, calculated) });
+      // `submit` places the Api's errors of the chosen variant on its fields until the person changes them.
+      const card = this.cardVariant() ? this.variantData.active() : null;
+      if (card) {
+        await card.submit((place) => this.send(customer, calculated, place));
+      } else {
+        await submit(this.healthForm, {
+          action: send((errors) => healthServerErrors(this.healthForm, errors)),
+        });
+      }
     } finally {
       this.submitting.set(false);
     }
   }
 
-  /** Issues the invoice; on a 422 it returns the health errors for their fields and lists the others. */
+  /**
+   * Issues the invoice on the route of its variant; on a 422 it returns the errors `place` puts on the variant's fields
+   * and lists the others.
+   */
   private async send(
     customer: CustomerResponse,
     calculated: DocumentTotalsCalculation,
+    place: (errors: FieldErrors) => PlacedServerErrors,
   ): Promise<ValidationError.WithFieldTree[] | undefined> {
     try {
       const body = this.body(customer, calculated);
       const response = await firstValueFrom(
         this.api.invoke(
-          issueInvoice,
+          issueOperationOf(this.variant()),
           { body },
           new HttpContext().set(IDEMPOTENCY_KEY, this.idempotencyKey),
         ),
@@ -293,24 +383,27 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
       if (!(error instanceof AppError) || !error.hasFieldErrors) {
         return undefined;
       }
-      const health = healthServerErrors(this.healthForm, error.fieldErrors);
+      const variant = place(error.fieldErrors);
       this.issueError.set({
         message: error.message,
         details: Object.entries(error.fieldErrors)
-          .filter(([key]) => !health.placed.includes(key))
+          .filter(([key]) => !variant.placed.includes(key))
           .flatMap(([, messages]) => messages),
       });
-      return health.errors;
+      return variant.errors;
     }
   }
 
+  /** The body of the national invoice with the fields of the chosen variant. */
   private body(customer: CustomerResponse, calculated: DocumentTotalsCalculation) {
-    return buildInvoiceBody(
+    const body = buildInvoiceBody(
       this.invoiceForm().value(),
       customer,
       calculated,
       this.healthForm().value(),
     );
+    const card = this.cardVariant() ? this.variantData.active() : null;
+    return card ? card.apply(body) : body;
   }
 
   protected savePreview(): void {
@@ -322,7 +415,7 @@ export class InvoiceIssuePage implements HasUnsavedChanges {
   protected async preview(): Promise<void> {
     const customer = this.customer();
     const calculated = this.calculated();
-    if (!this.canIssue() || this.previewing() || !customer || !calculated) {
+    if (!this.canIssue() || !this.canPreview() || this.previewing() || !customer || !calculated) {
       return;
     }
     this.previewing.set(true);
