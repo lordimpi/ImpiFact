@@ -9,10 +9,10 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace ImpiFact.Infrastructure.MySql.Migrations
+namespace ImpiFact.Infrastructure.SqlServer.Migrations
 {
     [DbContext(typeof(ImpiFactDbContext))]
-    [Migration("20261129103118_AddCompanyBackups")]
+    [Migration("20261129121133_AddCompanyBackups")]
     partial class AddCompanyBackups
     {
         /// <inheritdoc />
@@ -20,35 +20,39 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .UseCollation("utf8mb4_0900_as_cs")
                 .HasAnnotation("ProductVersion", "10.0.15")
-                .HasAnnotation("Relational:MaxIdentifierLength", 64);
+                .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
-            MySqlModelBuilderExtensions.HasCharSet(modelBuilder, "utf8mb4");
-            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.HasSequence("audit_logs_id_seq");
+
+            modelBuilder.HasSequence("data_protection_keys_id_seq");
+
+            modelBuilder.HasSequence("plans_id_seq");
 
             modelBuilder.Entity("ImpiFact.Domain.Billing.CompanyPlan", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<DateTimeOffset?>("EndsAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("ends_at");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_active");
 
                     b.Property<int>("PlanId")
@@ -61,11 +65,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("StartsAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("starts_at");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -85,28 +89,31 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("NEXT VALUE FOR [plans_id_seq]");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseSequence(b.Property<int>("Id"), "plans_id_seq");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Observations")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("observations");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("observations")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<short>("Period")
                         .HasColumnType("smallint")
@@ -119,7 +126,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -155,7 +162,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
             modelBuilder.Entity("ImpiFact.Domain.Billing.PlanUsage", b =>
                 {
                     b.Property<Guid>("CompanyPlanId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_plan_id");
 
                     b.Property<short>("DocumentKind")
@@ -187,19 +194,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(5)
-                        .HasColumnType("varchar(5)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(5)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -227,19 +236,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -268,19 +279,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -309,19 +322,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -350,23 +365,25 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("CountryId")
                         .HasColumnType("int")
                         .HasColumnName("country_id");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -398,19 +415,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -439,19 +458,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -480,19 +501,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -521,19 +544,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -561,8 +586,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long?>("Codefacturador")
                         .HasColumnType("bigint")
@@ -573,15 +599,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("department_id");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -610,19 +637,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -651,19 +680,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -692,19 +723,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -733,19 +766,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -774,25 +809,28 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("description");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -821,19 +859,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -862,19 +902,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -903,29 +945,33 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("CufeAlgorithm")
                         .HasMaxLength(16)
-                        .HasColumnType("varchar(16)")
-                        .HasColumnName("cufe_algorithm");
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("cufe_algorithm")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Prefix")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("prefix");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("prefix")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -954,24 +1000,27 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("RipsCode")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("rips_code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("rips_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1000,19 +1049,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1041,19 +1092,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1082,24 +1135,27 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("CodeAgency")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("code_agency");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("code_agency")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1128,19 +1184,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1169,19 +1227,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1209,19 +1269,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1250,19 +1312,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1291,19 +1355,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1332,19 +1398,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1373,19 +1441,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly?>("ValidFrom")
                         .HasColumnType("date")
@@ -1408,46 +1478,42 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
-
-                    b.Property<Guid?>("ActiveCompanyId")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("char(36)")
-                        .HasColumnName("active_company_id")
-                        .HasComputedColumnSql("case when `is_active` then `company_id` end", false);
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_active");
 
                     b.Property<string>("Issuer")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("issuer");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("issuer")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("NotAfter")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("not_after");
 
                     b.Property<DateTimeOffset>("NotBefore")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("not_before");
 
                     b.Property<long>("RowVersion")
@@ -1458,38 +1524,39 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("SecretRef")
                         .IsRequired()
                         .HasMaxLength(512)
-                        .HasColumnType("varchar(512)")
-                        .HasColumnName("secret_ref");
+                        .HasColumnType("nvarchar(512)")
+                        .HasColumnName("secret_ref")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("subject");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("subject")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Thumbprint")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("thumbprint");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("thumbprint")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<Guid?>("UploadedBy")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("uploaded_by");
 
                     b.HasKey("Id")
                         .HasName("pk_certificates");
 
-                    b.HasIndex("ActiveCompanyId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_certificates_active");
-
                     b.HasIndex("CompanyId")
-                        .HasDatabaseName("ix_certificates_company_id");
+                        .IsUnique()
+                        .HasDatabaseName("ux_certificates_active")
+                        .HasFilter("[is_active] = 1");
 
                     b.HasIndex("NotAfter")
                         .HasDatabaseName("ix_certificates_not_after");
@@ -1504,17 +1571,18 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Address")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("address");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("address")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("AllowSellerLogin")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(false)
                         .HasColumnName("allow_seller_login");
 
@@ -1523,21 +1591,23 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("country_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Dv")
                         .IsRequired()
                         .HasMaxLength(1)
-                        .HasColumnType("char(1)")
+                        .HasColumnType("nchar(1)")
                         .HasColumnName("dv")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("email");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("email")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("GraphicRepresentationTemplate")
                         .HasColumnType("int")
@@ -1547,11 +1617,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("IdentificationNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("identification_number");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("identification_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
@@ -1561,8 +1632,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("MerchantRegistration")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("merchant_registration");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("merchant_registration")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("MunicipalityId")
                         .HasColumnType("int")
@@ -1571,17 +1643,19 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)")
-                        .HasColumnName("phone");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("phone")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid?>("ResellerId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("reseller_id");
 
                     b.Property<long>("RowVersion")
@@ -1618,7 +1692,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_regime_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -1665,29 +1739,30 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("completed_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("error_message");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("error_message")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("ExpiresAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
                     b.Property<short>("Kind")
@@ -1695,7 +1770,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("kind");
 
                     b.Property<Guid?>("RequestedById")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("requested_by_id");
 
                     b.Property<short>("RequestedByType")
@@ -1712,7 +1787,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("size_bytes");
 
                     b.Property<DateTimeOffset?>("StartedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("started_at");
 
                     b.Property<short>("Status")
@@ -1721,11 +1796,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("StorageKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("storage_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("storage_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -1746,11 +1822,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<short>("Frequency")
@@ -1758,11 +1834,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("frequency");
 
                     b.Property<DateTimeOffset?>("LastRequestedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("last_requested_at");
 
                     b.Property<DateTimeOffset?>("NextRunAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("next_run_at");
 
                     b.Property<long>("RowVersion")
@@ -1771,7 +1847,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("CompanyId")
@@ -1787,16 +1863,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<short>("DocumentKind")
@@ -1813,7 +1889,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -1833,7 +1909,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<int>("TypeLiabilityId")
@@ -1841,7 +1917,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_liability_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<long>("RowVersion")
@@ -1850,7 +1926,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("CompanyId", "TypeLiabilityId")
@@ -1867,17 +1943,18 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("content_type");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("content_type")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<long>("RowVersion")
@@ -1888,11 +1965,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("StorageKey")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("storage_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("storage_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("CompanyId")
@@ -1906,37 +1984,42 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Encryption")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("encryption");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("encryption")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("FromAddress")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("from_address");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("from_address")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("FromName")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("from_name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("from_name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Host")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("host");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("host")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("PasswordCipher")
                         .HasMaxLength(512)
-                        .HasColumnType("varchar(512)")
-                        .HasColumnName("password_cipher");
+                        .HasColumnType("nvarchar(512)")
+                        .HasColumnName("password_cipher")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int?>("Port")
                         .HasColumnType("int")
@@ -1948,17 +2031,18 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<bool>("UsePlatformDefault")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("use_platform_default");
 
                     b.Property<string>("Username")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("username");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("username")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("CompanyId")
                         .HasName("pk_company_mail_settings");
@@ -1970,23 +2054,24 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("DianUrl")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("dian_url");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("dian_url")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<short>("DocumentKind")
                         .HasColumnType("smallint")
@@ -1995,8 +2080,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("PinCipher")
                         .IsRequired()
                         .HasMaxLength(512)
-                        .HasColumnType("varchar(512)")
-                        .HasColumnName("pin_cipher");
+                        .HasColumnType("nvarchar(512)")
+                        .HasColumnName("pin_cipher")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -2006,20 +2092,22 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("SoftwareIdentifier")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("software_identifier");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("software_identifier")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("TestSetId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("test_set_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("test_set_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("TypeEnvironmentId")
                         .HasColumnType("int")
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -2039,16 +2127,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<int>("DocumentTypeId")
@@ -2056,13 +2144,14 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("document_type_id");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_active");
 
                     b.Property<string>("Prefix")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("prefix");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("prefix")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RangeFrom")
                         .HasColumnType("bigint")
@@ -2078,8 +2167,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("ResolutionNumber")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("resolution_number");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("resolution_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -2088,15 +2178,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("TechnicalKey")
                         .HasMaxLength(128)
-                        .HasColumnType("varchar(128)")
-                        .HasColumnName("technical_key");
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("technical_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("TypeEnvironmentId")
                         .HasColumnType("int")
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<DateOnly?>("ValidFrom")
@@ -2132,7 +2223,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<int>("Attempt")
@@ -2141,25 +2232,27 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("DianStatusCode")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("dian_status_code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("dian_status_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("DianStatusDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("dian_status_description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("dian_status_description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<int?>("DurationMs")
@@ -2167,12 +2260,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("duration_ms");
 
                     b.Property<string>("ErrorMessages")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("error_messages")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<DateTimeOffset?>("FinishedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("finished_at");
 
                     b.Property<int?>("HttpStatus")
@@ -2180,7 +2273,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("http_status");
 
                     b.Property<bool?>("IsValid")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_valid");
 
                     b.Property<short>("Operation")
@@ -2188,11 +2281,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("operation");
 
                     b.Property<Guid?>("RequestFileId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("request_file_id");
 
                     b.Property<Guid?>("ResponseFileId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("response_file_id");
 
                     b.Property<long>("RowVersion")
@@ -2201,26 +2294,28 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("StartedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("started_at");
 
                     b.Property<string>("TrackId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("track_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("track_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("TypeEnvironmentId")
                         .HasColumnType("int")
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("ZipKey")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("zip_key");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("zip_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_dian_submissions");
@@ -2244,18 +2339,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_dian_submissions_document_id_attempt");
 
-                    b.ToTable("dian_submissions", (string)null);
+                    b.ToTable("dian_submissions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dian_submissions_error_messages_json", "ISJSON([error_messages]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Documents.Document", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<DateTimeOffset?>("AcceptedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("accepted_at");
 
                     b.Property<decimal>("AllowanceTotalAmount")
@@ -2265,7 +2363,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("allowance_total_amount");
 
                     b.Property<Guid?>("BatchId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("batch_id");
 
                     b.Property<decimal>("ChargeTotalAmount")
@@ -2276,15 +2374,15 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid?>("CreatedById")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("created_by_id");
 
                     b.Property<short>("CreatedByType")
@@ -2293,32 +2391,35 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Cufe")
                         .HasMaxLength(96)
-                        .HasColumnType("varchar(96)")
-                        .HasColumnName("cufe");
+                        .HasColumnType("nvarchar(96)")
+                        .HasColumnName("cufe")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("CurrencyId")
                         .HasColumnType("int")
                         .HasColumnName("currency_id");
 
                     b.Property<Guid?>("CustomerId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("CustomerSnapshot")
                         .IsRequired()
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("customer_snapshot")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<string>("DianStatusCode")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("dian_status_code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("dian_status_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("DianStatusDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("dian_status_description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("dian_status_description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int?>("DiscrepancyCode")
                         .HasColumnType("int")
@@ -2326,15 +2427,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("DiscrepancyDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("discrepancy_description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("discrepancy_description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("DocumentTypeId")
                         .HasColumnType("int")
                         .HasColumnName("document_type_id");
 
                     b.Property<DateTimeOffset?>("EmailSentAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("email_sent_at");
 
                     b.Property<short>("EmailStatus")
@@ -2348,36 +2450,39 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("exchange_rate");
 
                     b.Property<string>("Extensions")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("extensions")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<string>("FootNote")
                         .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)")
-                        .HasColumnName("foot_note");
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("foot_note")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("FullNumber")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)")
-                        .HasColumnName("full_number");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("full_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("HeadNote")
                         .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)")
-                        .HasColumnName("head_note");
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("head_note")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateOnly>("IssueDate")
                         .HasColumnType("date")
                         .HasColumnName("issue_date");
 
                     b.Property<TimeOnly>("IssueTime")
-                        .HasColumnType("time(6)")
+                        .HasColumnType("time")
                         .HasColumnName("issue_time");
 
                     b.Property<DateTimeOffset>("IssuedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("issued_at");
 
                     b.Property<decimal>("LineExtensionAmount")
@@ -2387,8 +2492,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)")
-                        .HasColumnName("notes");
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("notes")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("Number")
                         .HasColumnType("bigint")
@@ -2406,9 +2512,10 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Prefix")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
+                        .HasColumnType("nvarchar(10)")
                         .HasDefaultValue("")
-                        .HasColumnName("prefix");
+                        .HasColumnName("prefix")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<decimal>("PrepaidAmount")
                         .HasPrecision(18, 2)
@@ -2417,11 +2524,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("prepaid_amount");
 
                     b.Property<Guid?>("ReferenceDocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("reference_document_id");
 
                     b.Property<Guid?>("ResolutionId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("resolution_id");
 
                     b.Property<long>("RowVersion")
@@ -2430,7 +2537,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset?>("SentAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("sent_at");
 
                     b.Property<short>("Status")
@@ -2449,8 +2556,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("TrackId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("track_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("track_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("TypeEnvironmentId")
                         .HasColumnType("int")
@@ -2461,13 +2569,14 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_operation_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("UuidAlgorithm")
                         .HasMaxLength(16)
-                        .HasColumnType("varchar(16)")
-                        .HasColumnName("uuid_algorithm");
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("uuid_algorithm")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_documents");
@@ -2482,7 +2591,8 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasDatabaseName("ix_documents_document_type_id");
 
                     b.HasIndex("TrackId")
-                        .HasDatabaseName("ix_documents_track");
+                        .HasDatabaseName("ix_documents_track")
+                        .HasFilter("[track_id] IS NOT NULL");
 
                     b.HasIndex("TypeEnvironmentId")
                         .HasDatabaseName("ix_documents_type_environment_id");
@@ -2495,7 +2605,8 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.HasIndex("CompanyId", "Cufe")
                         .IsUnique()
-                        .HasDatabaseName("ux_documents_cufe");
+                        .HasDatabaseName("ux_documents_cufe")
+                        .HasFilter("[cufe] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "IssuedAt")
                         .IsDescending(false, true)
@@ -2518,14 +2629,19 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_documents_number");
 
-                    b.ToTable("documents", (string)null);
+                    b.ToTable("documents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_documents_customer_snapshot_json", "ISJSON([customer_snapshot]) = 1");
+
+                            t.HasCheckConstraint("ck_documents_extensions_json", "ISJSON([extensions]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Documents.DocumentAllowanceCharge", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<decimal>("Amount")
@@ -2539,16 +2655,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("base_amount");
 
                     b.Property<bool>("ChargeIndicator")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("charge_indicator");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<int?>("DiscountId")
@@ -2556,11 +2672,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("discount_id");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<Guid?>("LineId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("line_id");
 
                     b.Property<decimal?>("MultiplierFactor")
@@ -2570,8 +2686,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Reason")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("reason");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("reason")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -2579,7 +2696,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -2601,60 +2718,64 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("completed_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("DianStatusCode")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("dian_status_code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("dian_status_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("DianStatusDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("dian_status_description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("dian_status_description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("DocumentCount")
                         .HasColumnType("int")
                         .HasColumnName("document_count");
 
                     b.Property<string>("Entries")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("entries")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<string>("ErrorMessages")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("error_messages")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("QueuedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("queued_at");
 
                     b.Property<string>("ResponseFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("response_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("response_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -2662,7 +2783,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset?>("SentAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("sent_at");
 
                     b.Property<short>("Status")
@@ -2674,23 +2795,26 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("ZipFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("zip_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("zip_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("ZipFileName")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("zip_file_name");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("zip_file_name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("ZipKey")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("zip_key");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("zip_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_document_batches");
@@ -2709,47 +2833,55 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_document_batches_company_id_name");
 
-                    b.ToTable("document_batches", (string)null);
+                    b.ToTable("document_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_document_batches_entries_json", "ISJSON([entries]) = 1");
+
+                            t.HasCheckConstraint("ck_document_batches_error_messages_json", "ISJSON([error_messages]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Documents.DocumentEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Cude")
                         .IsRequired()
                         .HasMaxLength(96)
-                        .HasColumnType("varchar(96)")
-                        .HasColumnName("cude");
+                        .HasColumnType("nvarchar(96)")
+                        .HasColumnName("cude")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("DianStatusCode")
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
-                        .HasColumnName("dian_status_code");
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("dian_status_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("DianStatusDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("dian_status_description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("dian_status_description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid?>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<string>("ErrorMessages")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("error_messages")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
@@ -2758,31 +2890,34 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("event_id");
 
                     b.Property<DateTimeOffset>("IssuedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("issued_at");
 
                     b.Property<string>("Number")
                         .HasMaxLength(120)
-                        .HasColumnType("varchar(120)")
-                        .HasColumnName("number");
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid?>("PayloadFileId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("payload_file_id");
 
                     b.Property<Guid?>("ReceivedDocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("received_document_id");
 
                     b.Property<string>("RejectionCode")
                         .HasMaxLength(2)
-                        .HasColumnType("varchar(2)")
-                        .HasColumnName("rejection_code");
+                        .HasColumnType("nvarchar(2)")
+                        .HasColumnName("rejection_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("ResponseFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("response_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("response_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -2795,17 +2930,19 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("TrackId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("track_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("track_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("XmlFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("xml_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("xml_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_document_events");
@@ -2834,6 +2971,8 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.ToTable("document_events", null, t =>
                         {
+                            t.HasCheckConstraint("ck_document_events_error_messages_json", "ISJSON([error_messages]) = 1");
+
                             t.HasCheckConstraint("ck_document_events_target", "(document_id IS NOT NULL AND received_document_id IS NULL) OR (document_id IS NULL AND received_document_id IS NOT NULL)");
                         });
                 });
@@ -2842,26 +2981,27 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("content_type");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("content_type")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<short>("Kind")
@@ -2881,9 +3021,10 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Sha256")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("char(64)")
+                        .HasColumnType("nchar(64)")
                         .HasColumnName("sha256")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint")
@@ -2892,15 +3033,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("StorageKey")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("storage_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("storage_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<short>("StorageProvider")
                         .HasColumnType("smallint")
                         .HasColumnName("storage_provider");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -2923,7 +3065,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<decimal>("BaseQuantity")
@@ -2933,35 +3075,37 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Code")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("description");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<string>("Extensions")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("extensions")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<bool>("FreeOfCharge")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("free_of_charge");
 
                     b.Property<decimal>("LineExtensionAmount")
@@ -2975,8 +3119,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)")
-                        .HasColumnName("notes");
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("notes")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 6)
@@ -3006,7 +3151,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("unit_price");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3031,31 +3176,34 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_document_lines_document_id_line_number");
 
-                    b.ToTable("document_lines", (string)null);
+                    b.ToTable("document_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_document_lines_extensions_json", "ISJSON([extensions]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Documents.DocumentLineTax", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<Guid>("LineId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("line_id");
 
                     b.Property<decimal?>("PerUnitAmount")
@@ -3092,7 +3240,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("unit_measure_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3120,20 +3268,20 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<DateOnly?>("DueDate")
@@ -3142,8 +3290,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("DurationMeasure")
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("duration_measure");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("duration_measure")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("PaymentFormId")
                         .HasColumnType("int")
@@ -3159,7 +3308,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3181,20 +3330,20 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<DateOnly?>("IssueDate")
@@ -3207,8 +3356,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("Number")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("number");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -3216,13 +3366,14 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("Uuid")
                         .HasMaxLength(96)
-                        .HasColumnType("varchar(96)")
-                        .HasColumnName("uuid");
+                        .HasColumnType("nvarchar(96)")
+                        .HasColumnName("uuid")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_document_references");
@@ -3237,20 +3388,20 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid>("DocumentId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("document_id");
 
                     b.Property<decimal?>("Percent")
@@ -3278,7 +3429,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("taxable_amount");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3300,16 +3451,16 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<long>("NextNumber")
@@ -3324,11 +3475,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("ScopeKey")
                         .IsRequired()
                         .HasMaxLength(120)
-                        .HasColumnType("varchar(120)")
-                        .HasColumnName("scope_key");
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("scope_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3345,7 +3497,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<decimal>("AllowanceTotalAmount")
@@ -3355,18 +3507,19 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Cufe")
                         .IsRequired()
                         .HasMaxLength(96)
-                        .HasColumnType("varchar(96)")
-                        .HasColumnName("cufe");
+                        .HasColumnType("nvarchar(96)")
+                        .HasColumnName("cufe")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int>("DocumentTypeId")
                         .HasColumnType("int")
@@ -3384,8 +3537,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("number");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<decimal>("PayableAmount")
                         .HasPrecision(18, 2)
@@ -3394,15 +3548,17 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
 
                     b.Property<string>("PdfFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("pdf_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("pdf_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Prefix")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
+                        .HasColumnType("nvarchar(10)")
                         .HasDefaultValue("")
-                        .HasColumnName("prefix");
+                        .HasColumnName("prefix")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -3412,36 +3568,42 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("SupplierDv")
                         .IsRequired()
                         .HasMaxLength(1)
-                        .HasColumnType("char(1)")
+                        .HasColumnType("nchar(1)")
                         .HasColumnName("supplier_dv")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("SupplierEmail")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("supplier_email");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("supplier_email")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("SupplierIdentificationNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("supplier_identification_number");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("supplier_identification_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("SupplierName")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("supplier_name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("supplier_name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("SupplierOrganizationTypeCode")
                         .HasMaxLength(2)
-                        .HasColumnType("varchar(2)")
-                        .HasColumnName("supplier_organization_type_code");
+                        .HasColumnType("nvarchar(2)")
+                        .HasColumnName("supplier_organization_type_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("SupplierRegimeCode")
                         .HasMaxLength(2)
-                        .HasColumnType("varchar(2)")
-                        .HasColumnName("supplier_regime_code");
+                        .HasColumnType("nvarchar(2)")
+                        .HasColumnName("supplier_regime_code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<decimal>("TaxAmount")
                         .HasPrecision(18, 2)
@@ -3458,13 +3620,14 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_environment_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("XmlFileKey")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("xml_file_key");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("xml_file_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_received_documents");
@@ -3496,60 +3659,64 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid?>("CompanyId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("created_by");
 
                     b.Property<DateTimeOffset?>("ExpiresAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
                     b.Property<string>("KeyHash")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("char(64)")
+                        .HasColumnType("nchar(64)")
                         .HasColumnName("key_hash")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("KeyPrefix")
                         .IsRequired()
                         .HasMaxLength(12)
-                        .HasColumnType("varchar(12)")
-                        .HasColumnName("key_prefix");
+                        .HasColumnType("nvarchar(12)")
+                        .HasColumnName("key_prefix")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("LastUsedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("last_used_at");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("revoked_at");
 
                     b.Property<string>("Scopes")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("scopes");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("scopes")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3572,24 +3739,25 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
                     b.Property<string>("RequestedIp")
                         .HasMaxLength(45)
-                        .HasColumnType("varchar(45)")
-                        .HasColumnName("requested_ip");
+                        .HasColumnType("nvarchar(45)")
+                        .HasColumnName("requested_ip")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("revoked_at");
 
                     b.Property<long>("RowVersion")
@@ -3600,20 +3768,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("char(64)")
+                        .HasColumnType("nchar(64)")
                         .HasColumnName("token_hash")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<DateTimeOffset?>("UsedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("used_at");
 
                     b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
@@ -3633,28 +3802,29 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("CreatedIp")
                         .HasMaxLength(45)
-                        .HasColumnType("varchar(45)")
-                        .HasColumnName("created_ip");
+                        .HasColumnType("nvarchar(45)")
+                        .HasColumnName("created_ip")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
                     b.Property<Guid?>("ReplacedBy")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("replaced_by");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("revoked_at");
 
                     b.Property<long>("RowVersion")
@@ -3665,21 +3835,23 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("char(64)")
+                        .HasColumnType("nchar(64)")
                         .HasColumnName("token_hash")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(300)
-                        .HasColumnType("varchar(300)")
-                        .HasColumnName("user_agent");
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("user_agent")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
@@ -3702,66 +3874,75 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Address")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("address");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("address")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("ContactName")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("contact_name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("contact_name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Dv")
                         .HasMaxLength(1)
-                        .HasColumnType("char(1)")
+                        .HasColumnType("nchar(1)")
                         .HasColumnName("dv")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("email");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("email")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("IdentificationNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("identification_number");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("identification_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Observation")
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("observation");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("observation")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)")
-                        .HasColumnName("phone");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("phone")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("PlanLabel")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("plan_label");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("plan_label")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -3769,7 +3950,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3790,14 +3971,15 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_roles");
@@ -3833,6 +4015,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         {
                             Id = new Guid("0193a000-0000-7000-8000-000000000005"),
                             Name = "customer"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000006"),
+                            Name = "admin"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Name = "accountant"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000008"),
+                            Name = "billing_assistant"
                         });
                 });
 
@@ -3840,7 +4037,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<int>("AccessFailedCount")
@@ -3848,46 +4045,50 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("access_failed_count");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("email");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("email")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("EmailConfirmed")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("email_confirmed");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasColumnName("is_active");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("lockout_end");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("password_hash");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("password_hash")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)")
-                        .HasColumnName("phone");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("phone")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid?>("ResellerId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("reseller_id");
 
                     b.Property<long>("RowVersion")
@@ -3898,11 +4099,12 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("SecurityStamp")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("security_stamp");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("security_stamp")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -3922,29 +4124,29 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<Guid?>("CustomerId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<Guid>("RoleId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("role_id");
 
                     b.Property<long>("RowVersion")
@@ -3953,11 +4155,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
@@ -3979,11 +4181,11 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
             modelBuilder.Entity("ImpiFact.Domain.Identity.UserRole", b =>
                 {
                     b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
                     b.Property<Guid>("RoleId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("role_id");
 
                     b.HasKey("UserId", "RoleId")
@@ -3999,53 +4201,58 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Address")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("address");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("address")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("deleted_at");
 
                     b.Property<string>("Dv")
                         .HasMaxLength(1)
-                        .HasColumnType("char(1)")
+                        .HasColumnType("nchar(1)")
                         .HasColumnName("dv")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Email")
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("email");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("email")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("IdentificationNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasColumnName("identification_number");
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("identification_number")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("MerchantRegistration")
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("merchant_registration");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("merchant_registration")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<int?>("MunicipalityId")
                         .HasColumnType("int")
@@ -4054,13 +4261,15 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
-                        .HasColumnType("varchar(30)")
-                        .HasColumnName("phone");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("phone")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -4084,7 +4293,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("type_regime_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -4119,43 +4328,46 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("code");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("code")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("deleted_at");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)")
-                        .HasColumnName("description");
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("varchar(500)")
-                        .HasColumnName("name");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
@@ -4190,7 +4402,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("unit_measure_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -4217,18 +4429,20 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("NEXT VALUE FOR [audit_logs_id_seq]");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseSequence(b.Property<long>("Id"), "audit_logs_id_seq");
 
                     b.Property<string>("Action")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("action");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("action")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid?>("ActorId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("actor_id");
 
                     b.Property<short>("ActorType")
@@ -4236,43 +4450,48 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("actor_type");
 
                     b.Property<string>("Changes")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("changes")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<Guid?>("CompanyId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<string>("CorrelationId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("correlation_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("correlation_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("EntityId")
                         .HasMaxLength(64)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("entity_id");
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("entity_id")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("EntityType")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("entity_type");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("entity_type")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Ip")
                         .HasMaxLength(45)
-                        .HasColumnType("varchar(45)")
-                        .HasColumnName("ip");
+                        .HasColumnType("nvarchar(45)")
+                        .HasColumnName("ip")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(300)
-                        .HasColumnType("varchar(300)")
-                        .HasColumnName("user_agent");
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("user_agent")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
@@ -4284,44 +4503,49 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.HasIndex("EntityType", "EntityId")
                         .HasDatabaseName("ix_audit_logs_entity_type_entity_id");
 
-                    b.ToTable("audit_logs", (string)null);
+                    b.ToTable("audit_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_audit_logs_changes_json", "ISJSON([changes]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Platform.IdempotencyKey", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("key");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("RequestHash")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("char(64)")
+                        .HasColumnType("nchar(64)")
                         .HasColumnName("request_hash")
-                        .IsFixedLength();
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("ResponseBody")
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("response_body")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
@@ -4335,7 +4559,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -4348,33 +4572,37 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_idempotency_keys_company_id_key");
 
-                    b.ToTable("idempotency_keys", (string)null);
+                    b.ToTable("idempotency_keys", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_idempotency_keys_response_body_json", "ISJSON([response_body]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Platform.Notification", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)")
-                        .HasColumnName("body");
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("body")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<Guid>("CompanyId")
                         .IsConcurrencyToken()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<bool>("IsRead")
-                        .HasColumnType("tinyint(1)")
+                        .HasColumnType("bit")
                         .HasDefaultValue(false)
                         .HasColumnName("is_read");
 
@@ -4386,21 +4614,23 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
-                        .HasColumnName("title");
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("title")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("type");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("type")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
                     b.Property<Guid?>("UserId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
@@ -4420,7 +4650,7 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
                     b.Property<int>("Attempts")
@@ -4429,39 +4659,41 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .HasColumnName("attempts");
 
                     b.Property<Guid?>("CompanyId")
-                        .HasColumnType("char(36)")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("company_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)")
-                        .HasColumnName("last_error");
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("last_error")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("LockedBy")
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("locked_by");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("locked_by")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<DateTimeOffset?>("LockedUntil")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("locked_until");
 
                     b.Property<DateTimeOffset>("NextAttemptAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("next_attempt_at");
 
                     b.Property<string>("Payload")
                         .IsRequired()
-                        .HasColumnType("json")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("payload")
                         .HasAnnotation("ImpiFact:JsonColumn", true);
 
                     b.Property<DateTimeOffset?>("ProcessedAt")
-                        .HasColumnType("datetime(6)")
+                        .HasColumnType("datetimeoffset")
                         .HasColumnName("processed_at");
 
                     b.Property<short>("Status")
@@ -4472,8 +4704,9 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)")
-                        .HasColumnName("type");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("type")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
@@ -4481,7 +4714,10 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.HasIndex("Status", "NextAttemptAt")
                         .HasDatabaseName("ix_outbox_messages_status_next_attempt_at");
 
-                    b.ToTable("outbox_messages", (string)null);
+                    b.ToTable("outbox_messages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_outbox_messages_payload_json", "ISJSON([payload]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -4489,18 +4725,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("NEXT VALUE FOR [data_protection_keys_id_seq]");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseSequence(b.Property<int>("Id"), "data_protection_keys_id_seq");
 
                     b.Property<string>("FriendlyName")
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)")
-                        .HasColumnName("friendly_name");
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("friendly_name")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.Property<string>("Xml")
-                        .HasColumnType("longtext")
-                        .HasColumnName("xml");
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("xml")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
 
                     b.HasKey("Id")
                         .HasName("pk_data_protection_keys");
