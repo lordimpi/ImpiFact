@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html" aria-current="page">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <h1 id="inicio">Manual de uso de ImpiFact</h1>
+          <p class="lead">
+            Guía paso a paso del panel de ImpiFact. Elija un capítulo o busque una palabra.
+          </p>
+          <ol class="chapters">
+            <li>
+              <h2><a href="introduccion.html">Introducción</a></h2>
+              <ul>
+                <li><a href="introduccion.html#quien-hace-que">Quién hace qué</a></li>
+                <li><a href="introduccion.html#requisitos">Requisitos</a></li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="ingresar-al-panel.html">Ingresar al panel</a></h2>
+              <ul>
+                <li><a href="ingresar-al-panel.html#iniciar-sesion">Iniciar sesión</a></li>
+                <li>
+                  <a href="ingresar-al-panel.html#recuperar-la-contrasena"
+                    >Recuperar la contraseña</a
+                  >
+                </li>
+                <li><a href="ingresar-al-panel.html#elegir-la-empresa">Elegir la empresa</a></li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="la-pantalla-del-panel.html">La pantalla del panel</a></h2>
+              <ul>
+                <li>
+                  <a href="la-pantalla-del-panel.html#en-el-celular-o-la-tableta"
+                    >En el celular o la tableta</a
+                  >
+                </li>
+                <li>
+                  <a href="la-pantalla-del-panel.html#modo-claro-y-oscuro">Modo claro y oscuro</a>
+                </li>
+                <li>
+                  <a href="la-pantalla-del-panel.html#campos-listas-y-fechas"
+                    >Campos, listas y fechas</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2>
+                <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+              </h2>
+              <ul>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#crear-una-empresa"
+                    >Crear una empresa</a
+                  >
+                </li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#guardar-la-llave-de-la-empresa"
+                    >Guardar la llave de la empresa</a
+                  >
+                </li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#crear-el-primer-dueno"
+                    >Crear el primer dueño</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="administracion-de-la-plataforma.html#administrar-los-usuarios-de-una-empresa"
+                    >Administrar los usuarios de una empresa</a
+                  >
+                </li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#desactivar-o-reactivar-una-empresa"
+                    >Desactivar o reactivar una empresa</a
+                  >
+                </li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#alertas-de-las-empresas"
+                    >Alertas de las empresas</a
+                  >
+                </li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#exportar-la-lista-de-empresas"
+                    >Exportar la lista de empresas</a
+                  >
+                </li>
+                <li><a href="administracion-de-la-plataforma.html#planes">Planes</a></li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#asignar-un-plan-a-una-empresa"
+                    >Asignar un plan a una empresa</a
+                  >
+                </li>
+                <li><a href="administracion-de-la-plataforma.html#monitoreo">Monitoreo</a></li>
+                <li>
+                  <a href="administracion-de-la-plataforma.html#registros-de-auditoria"
+                    >Registros de auditoría</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="configurar-la-empresa.html">Configurar la empresa</a></h2>
+              <ul>
+                <li>
+                  <a href="configurar-la-empresa.html#datos-de-la-empresa">Datos de la empresa</a>
+                </li>
+                <li><a href="configurar-la-empresa.html#ambientes">Ambientes</a></li>
+                <li><a href="configurar-la-empresa.html#software">Software</a></li>
+                <li>
+                  <a href="configurar-la-empresa.html#certificado-digital">Certificado digital</a>
+                </li>
+                <li>
+                  <a href="configurar-la-empresa.html#resoluciones-de-numeracion"
+                    >Resoluciones de numeración</a
+                  >
+                </li>
+                <li>
+                  <a href="configurar-la-empresa.html#paso-a-produccion">Paso a producción</a>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></h2>
+              <ul>
+                <li><a href="usuarios-de-la-empresa.html#crear-un-usuario">Crear un usuario</a></li>
+                <li>
+                  <a
+                    href="usuarios-de-la-empresa.html#cambiar-el-rol-desactivar-o-reactivar-un-usuario"
+                    >Cambiar el rol, desactivar o reactivar un usuario</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="clientes-y-productos.html">Clientes y productos</a></h2>
+              <ul>
+                <li><a href="clientes-y-productos.html#clientes">Clientes</a></li>
+                <li>
+                  <a href="clientes-y-productos.html#productos-y-servicios"
+                    >Productos y servicios</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="emitir-documentos.html">Emitir documentos</a></h2>
+              <ul>
+                <li><a href="emitir-documentos.html#emitir-una-factura">Emitir una factura</a></li>
+                <li>
+                  <a href="emitir-documentos.html#emitir-una-nota-credito"
+                    >Emitir una nota crédito</a
+                  >
+                </li>
+                <li>
+                  <a href="emitir-documentos.html#emitir-una-nota-debito">Emitir una nota débito</a>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2><a href="consultar-documentos.html">Consultar documentos</a></h2>
+              <ul>
+                <li>
+                  <a href="consultar-documentos.html#lista-de-documentos-y-filtros"
+                    >Lista de documentos y filtros</a
+                  >
+                </li>
+                <li>
+                  <a href="consultar-documentos.html#exportar-los-documentos"
+                    >Exportar los documentos</a
+                  >
+                </li>
+                <li>
+                  <a href="consultar-documentos.html#estados-de-la-dian">Estados de la DIAN</a>
+                </li>
+                <li>
+                  <a href="consultar-documentos.html#detalle-de-un-documento"
+                    >Detalle de un documento</a
+                  >
+                </li>
+                <li>
+                  <a href="consultar-documentos.html#descargas-y-reenvio-del-correo"
+                    >Descargas y reenvío del correo</a
+                  >
+                </li>
+              </ul>
+            </li>
+            <li>
+              <h2>
+                <a href="tablero-avisos-llaves-de-api-y-plan.html"
+                  >Tablero, avisos, llaves de API y plan</a
+                >
+              </h2>
+              <ul>
+                <li><a href="tablero-avisos-llaves-de-api-y-plan.html#tablero">Tablero</a></li>
+                <li><a href="tablero-avisos-llaves-de-api-y-plan.html#avisos">Avisos</a></li>
+                <li>
+                  <a href="tablero-avisos-llaves-de-api-y-plan.html#llaves-de-api">Llaves de API</a>
+                </li>
+                <li><a href="tablero-avisos-llaves-de-api-y-plan.html#mi-plan">Mi plan</a></li>
+              </ul>
+            </li>
+            <li>
+              <h2>
+                <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+                  >Preguntas frecuentes y solución de problemas</a
+                >
+              </h2>
+              <ul>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#la-dian-rechazo-un-documento"
+                    >La DIAN rechazó un documento</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#el-certificado-esta-por-vencer"
+                    >El certificado está por vencer</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#la-resolucion-se-esta-agotando-o-va-a-vencer"
+                    >La resolución se está agotando o va a vencer</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#se-acabaron-los-documentos-del-plan"
+                    >Se acabaron los documentos del plan</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#mi-sesion-se-cerro-sola"
+                    >Mi sesión se cerró sola</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="preguntas-frecuentes-y-solucion-de-problemas.html#no-veo-una-seccion-del-menu"
+                    >No veo una sección del menú</a
+                  >
+                </li>
+              </ul>
+            </li>
+          </ol>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--next" href="introduccion.html" rel="next"
+            ><span>Siguiente</span> Introducción</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

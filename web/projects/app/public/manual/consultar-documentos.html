@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consultar documentos · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li>
+            <a href="consultar-documentos.html" aria-current="page">Consultar documentos</a>
+            <ol>
+              <li><a href="#lista-de-documentos-y-filtros">Lista de documentos y filtros</a></li>
+              <li><a href="#exportar-los-documentos">Exportar los documentos</a></li>
+              <li><a href="#estados-de-la-dian">Estados de la DIAN</a></li>
+              <li><a href="#detalle-de-un-documento">Detalle de un documento</a></li>
+              <li><a href="#descargas-y-reenvio-del-correo">Descargas y reenvío del correo</a></li>
+            </ol>
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 9 de 11</p>
+          <h1 id="consultar-documentos">Consultar documentos</h1>
+          <h2 id="lista-de-documentos-y-filtros">Lista de documentos y filtros</h2>
+          <p>
+            En la barra lateral, haga clic en «Documentos». La lista muestra las facturas y notas de
+            la empresa activa, de la más reciente a la más antigua, con su número, tipo, fecha,
+            cliente, total y <strong>Estado DIAN</strong>. Use las flechas al pie de la lista para
+            ver la página anterior o la siguiente.
+          </p>
+          <p>Para filtrar:</p>
+          <ol>
+            <li>
+              Use <strong>Desde</strong> y <strong>Hasta</strong> (fechas),
+              <strong>Tipo de documento</strong>, <strong>Cliente</strong> (identificación o nombre)
+              y <strong>Número</strong> (con prefijo o solo los dígitos).
+            </li>
+            <li>
+              Para filtrar por estado, haga clic en «Más filtros» y marque uno o varios estados en
+              <strong>Estado DIAN</strong>. Para ocultarlos de nuevo, haga clic en «Menos filtros».
+            </li>
+            <li>
+              Si quiere saber cuántos documentos cumplen los filtros, marque «Mostrar cuántos
+              documentos hay».
+            </li>
+            <li>Haga clic en «Aplicar filtros». «Limpiar filtros» los quita.</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/50-documentos-lista.png"
+              ><img
+                src="img/50-documentos-lista.png"
+                alt="Lista de documentos."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 36.</span> Lista de documentos.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/51-documentos-filtros.png"
+              ><img
+                src="img/51-documentos-filtros.png"
+                alt="Filtros de la lista con «Más filtros» abierto."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 37.</span> Filtros de la lista con «Más filtros» abierto.
+            </figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Consejo:</strong> los filtros quedan en la dirección de la página. Puede
+              guardarla en favoritos o compartirla para volver a la misma consulta.
+            </p>
+          </div>
+          <h2 id="exportar-los-documentos">Exportar los documentos</h2>
+          <ol>
+            <li>
+              En «Documentos», aplique los filtros de los documentos que necesita (por ejemplo, un
+              rango de fechas).
+            </li>
+            <li>Haga clic en «Exportar».</li>
+            <li>
+              Elija el formato. El archivo trae los documentos que cumplen los filtros actuales:
+              <ul>
+                <li>
+                  «Excel (.xlsx)»: para trabajar con las cifras en una hoja de cálculo (sumar,
+                  filtrar, hacer tablas).
+                </li>
+                <li>
+                  «CSV»: para importar los documentos en otros sistemas, como su programa contable.
+                </li>
+                <li>
+                  «PDF»: un informe para imprimir o compartir. No trae la columna CUFE/CUDE y admite
+                  hasta 5.000 documentos.
+                </li>
+              </ul>
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/56-documentos-exportar.png"
+              ><img
+                src="img/56-documentos-exportar.png"
+                alt="Menú «Exportar» abierto en la lista de documentos."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 38.</span> Menú «Exportar» abierto en la lista de documentos.
+            </figcaption>
+          </figure>
+          <p>
+            El panel confirma la descarga con un mensaje, por ejemplo «Se descargó el archivo de
+            Excel.». Si la consulta tiene más documentos de los que admite el formato, el panel
+            muestra «La exportación tiene demasiadas filas. Acote el rango de fechas e intente de
+            nuevo.». Con más de 5.000 documentos, exporte a «Excel (.xlsx)» o use un rango de fechas
+            más corto.
+          </p>
+          <h2 id="estados-de-la-dian">Estados de la DIAN</h2>
+          <div class="table-wrap" role="region" aria-label="Tabla: Estados de la DIAN" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Qué significa</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Recibido</td>
+                  <td>ImpiFact recibió el documento y lo está preparando.</td>
+                </tr>
+                <tr>
+                  <td>En cola</td>
+                  <td>
+                    El documento está firmado y espera su turno para enviarse a la DIAN. El XML
+                    firmado ya se puede descargar.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Enviado a la DIAN</td>
+                  <td>El documento se envió y se espera la respuesta de la DIAN.</td>
+                </tr>
+                <tr>
+                  <td>Aceptado</td>
+                  <td>
+                    La DIAN validó el documento. Ya se pueden descargar su PDF, su AttachedDocument
+                    y el ZIP del correo.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Aceptado con advertencias</td>
+                  <td>
+                    La DIAN lo aceptó, con observaciones que no impiden su validez. Revíselas en el
+                    detalle.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Rechazado</td>
+                  <td>
+                    La DIAN no aceptó el documento. Revise el motivo en el detalle, corrija y emita
+                    un documento nuevo.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Sin confirmar</td>
+                  <td>La DIAN todavía no confirma el resultado. El panel sigue consultando.</td>
+                </tr>
+                <tr>
+                  <td>Con error</td>
+                  <td>El envío a la DIAN falló.</td>
+                </tr>
+                <tr>
+                  <td>Contingencia pendiente</td>
+                  <td>
+                    El documento está en contingencia, pendiente de completar su envío a la DIAN.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            El detalle muestra además el <strong>Correo al cliente</strong>: «Sin enviar», «Enviado»
+            o «Con error».
+          </p>
+          <h2 id="detalle-de-un-documento">Detalle de un documento</h2>
+          <p>
+            Haga clic en el número del documento (o en «Ver») para abrir su detalle. Ahí encuentra:
+          </p>
+          <ul>
+            <li>
+              El <strong>Estado en la DIAN</strong>, el <strong>Total a pagar</strong> y el estado
+              del <strong>Correo al cliente</strong>.
+            </li>
+            <li>
+              <strong>Archivos</strong>: el «XML firmado» (desde que el documento quedó en cola) y,
+              cuando la DIAN lo acepta, el «PDF», el «AttachedDocument» y el «ZIP del correo».
+            </li>
+            <li>
+              Las <strong>Líneas</strong>, los <strong>Totales</strong> y los datos del
+              <strong>Cliente</strong>.
+            </li>
+            <li>
+              La <strong>Respuesta de la DIAN</strong>: código, mensaje y CUFE (código único de la
+              factura).
+            </li>
+            <li>
+              En una factura aceptada, los botones «Emitir nota crédito» y «Emitir nota débito».
+            </li>
+          </ul>
+          <figure class="figure">
+            <a href="img/53-documento-detalle.png"
+              ><img
+                src="img/53-documento-detalle.png"
+                alt="Detalle de una factura aceptada."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 39.</span> Detalle de una factura aceptada.</figcaption>
+          </figure>
+          <h2 id="descargas-y-reenvio-del-correo">Descargas y reenvío del correo</h2>
+          <ul>
+            <li>
+              Para descargar un archivo, haga clic en su botón en <strong>Archivos</strong> del
+              detalle, o en «XML» o «PDF» en la fila de la lista.
+            </li>
+            <li>
+              En <strong>Acciones</strong> del detalle de un documento aceptado:
+              <ul>
+                <li>
+                  «Reenviar correo al cliente»: vuelve a enviar el documento al correo del cliente.
+                  El panel confirma «El correo quedó en cola para enviarse.».
+                </li>
+                <li>
+                  «Regenerar PDF» y «Regenerar AttachedDocument»: vuelven a generar esos archivos.
+                </li>
+              </ul>
+            </li>
+            <li>
+              En la lista, «Más» en la fila de un documento ofrece «Reenviar correo» y «Regenerar
+              PDF».
+            </li>
+          </ul>
+          <figure class="figure">
+            <a href="img/54-documento-acciones.png"
+              ><img
+                src="img/54-documento-acciones.png"
+                alt="Acciones del detalle de un documento aceptado."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 40.</span> Acciones del detalle de un documento aceptado.
+            </figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/52-documentos-mas-acciones.png"
+              ><img
+                src="img/52-documentos-mas-acciones.png"
+                alt="Menú «Más» en la fila de un documento."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 41.</span> Menú «Más» en la fila de un documento.</figcaption>
+          </figure>
+          <p>
+            En el celular, el detalle muestra lo mismo en una sola columna, con los botones de
+            descarga a mano.
+          </p>
+          <figure class="figure figure--phone">
+            <a href="img/55-celular-documento.png"
+              ><img
+                src="img/55-celular-documento.png"
+                alt="Detalle de un documento en un celular."
+                width="390"
+                height="844"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 42.</span> Detalle de un documento en un celular.</figcaption>
+          </figure>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="emitir-documentos.html" rel="prev"
+            ><span>Anterior</span> Emitir documentos</a
+          >
+          <a
+            class="pager__link pager__link--next"
+            href="tablero-avisos-llaves-de-api-y-plan.html"
+            rel="next"
+            ><span>Siguiente</span> Tablero, avisos, llaves de API y plan</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>
