@@ -27,17 +27,23 @@ internal sealed class BackupOperations(
     /// </summary>
     public async Task<Result<CompanyBackup>> RequestAsync(Guid companyId, BackupKind kind, CancellationToken ct)
     {
+        // The schedule row is the lock and is read first. With READ COMMITTED, a backup that another request commits
+        // after this read either shows up in HasActiveAsync or makes the row_version check of this save fail (409).
+        var schedule = await backups.GetScheduleAsync(companyId, ct);
         if (await backups.HasActiveAsync(companyId, ct))
         {
             return BackupErrors.AlreadyPending;
         }
 
         var now = clock.UtcNow;
-        var schedule = await backups.GetScheduleAsync(companyId, ct);
         if (schedule is null)
         {
             schedule = new CompanyBackupSchedule { CompanyId = companyId, Frequency = BackupFrequency.Off };
             backups.Add(schedule);
+        }
+        else
+        {
+            backups.MarkRequested(schedule);
         }
 
         schedule.LastRequestedAt = now;

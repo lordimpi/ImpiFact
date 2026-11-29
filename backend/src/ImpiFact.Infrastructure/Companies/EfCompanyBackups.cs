@@ -47,6 +47,15 @@ internal sealed class EfCompanyBackups(ImpiFactDbContext db) : ICompanyBackups
     public void Add<TEntity>(TEntity entity)
         where TEntity : class => db.Set<TEntity>().Add(entity);
 
+    public void MarkRequested(CompanyBackupSchedule schedule)
+    {
+        var entry = db.Entry(schedule);
+        if (entry.State == EntityState.Unchanged)
+        {
+            entry.State = EntityState.Modified;
+        }
+    }
+
     public void Discard() => db.ChangeTracker.Clear();
 
     private IQueryable<CompanyBackup> Backups() => db.Set<CompanyBackup>().IgnoreQueryFilters([QueryFilters.Tenant]);

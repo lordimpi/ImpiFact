@@ -63,6 +63,10 @@ public sealed class FakeCompanyBackups : ICompanyBackups, IUnitOfWork
         }
     }
 
+    public int MarkedRequested { get; private set; }
+
+    public void MarkRequested(CompanyBackupSchedule schedule) => MarkedRequested++;
+
     public void Discard() => Discards++;
 
     public Task<int> SaveChangesAsync(CancellationToken ct)

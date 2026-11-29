@@ -36,6 +36,12 @@ public interface ICompanyBackups
         where TEntity : class;
 
     /// <summary>
+    /// Marca la fila de programación como cambiada aunque ningún valor cambie, para que el guardado compare y suba su
+    /// <c>row_version</c>. Es el candado de «un solo respaldo pendiente»: de dos solicitudes simultáneas, una choca (409).
+    /// </summary>
+    void MarkRequested(CompanyBackupSchedule schedule);
+
+    /// <summary>
     /// Olvida los cambios sin guardar del ámbito. Lo usan las tareas que recorren varias empresas después de un guardado
     /// fallido, para que la empresa siguiente no vuelva a intentar los cambios de la anterior.
     /// </summary>
