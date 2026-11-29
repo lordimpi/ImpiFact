@@ -77,7 +77,8 @@ public sealed class CompaniesHost
 }
 
 /// <summary>La API con la base de las pruebas, una llave maestra temporal y un reloj fijo.</summary>
-public sealed class CompanyApiFactory(string connectionString) : WebApplicationFactory<Program>
+/// <param name="configure">Ajustes de más para un grupo de pruebas, por ejemplo el límite de inicio de sesión.</param>
+public sealed class CompanyApiFactory(string connectionString, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>
 {
     private readonly ProtectionScratch _protection = new();
     private readonly ECDsa _signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -170,6 +171,7 @@ public sealed class CompanyApiFactory(string connectionString) : WebApplicationF
                 .ConfigurePrimaryHttpMessageHandler(() => Gotenberg)
                 .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
+        configure?.Invoke(builder);
     }
 
     protected override void Dispose(bool disposing)

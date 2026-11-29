@@ -80,7 +80,7 @@
         [attr.aria-label]="'dashboard.plan.title' | transloco"
         [title]="'dashboard.plan.title' | transloco"
       >
-        @if (plan() && isOwner()) {
+        @if (plan() && canSeePlan()) {
           <a uiCardActions class="card-link" routerLink="/plan">{{
             'dashboard.plan.details' | transloco
           }}</a>

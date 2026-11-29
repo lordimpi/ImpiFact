@@ -203,7 +203,8 @@ public sealed class CompanyUsersTests
         {
             Assert.That(unknownRole.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
             Assert.That(unknownRoleBody.RootElement.GetProperty("errors").GetProperty("role")[0].GetString(),
-                Is.EqualTo("El rol debe ser «owner» (dueño) o «seller» (vendedor)."));
+                Is.EqualTo("El rol debe ser «owner» (dueño), «admin» (administrador), «seller» (vendedor), «accountant» (contador) o " +
+                    "«billing_assistant» (auxiliar de facturación)."));
             Assert.That(empty.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
             Assert.That(emptyBody.RootElement.GetProperty("errors").GetProperty("role")[0].GetString(),
                 Is.EqualTo("Indique el rol (role), el estado (is_active) o ambos."));

@@ -285,8 +285,9 @@ internal sealed class CompanyEndpoints : IEndpointModule
                 [FromQuery(Name = "search")] string? search,
                 [FromQuery(Name = "cursor")] string? cursor,
                 [FromQuery(Name = "limit")] int? limit,
+                [FromQuery(Name = "alert")] string? alert,
                 IHandler<ListPlatformCompaniesQuery, PlatformCompanyListResponse> handler,
-                CancellationToken ct) => Read(new ListPlatformCompaniesQuery(search, cursor, limit), handler, ct))
+                CancellationToken ct) => Read(new ListPlatformCompaniesQuery(search, cursor, limit, alert), handler, ct))
             .WithTags(ApiTags.Companies)
             .RequireAuthorization(ApiScopes.Platform)
             .Produces<PlatformCompanyListResponse>()
@@ -294,10 +295,61 @@ internal sealed class CompanyEndpoints : IEndpointModule
             .WithSummary("Listar las empresas de la plataforma")
             .WithDescription(
                 "Devuelve en `items` las empresas de la plataforma ordenadas por razón social (sin distinguir mayúsculas): " +
-                "`id`, `name`, `nit`, `dv`, `email`, `is_active` y el plan vigente (`plan_id` y `plan_name`, nulos si no tiene " +
-                "plan). `search` busca el texto dentro del NIT o de la razón social, sin distinguir mayúsculas (hasta 100 " +
-                "caracteres). Pagina por cursor: `limit` (20 por defecto, máximo 100) y `cursor` con el `next_cursor` de la " +
-                "página anterior (nulo en la última). Pide `platform:*` sin empresa.");
+                "`id`, `name`, `nit`, `dv`, `email`, `is_active`, el plan vigente (`plan_id` y `plan_name`, nulos si no tiene " +
+                "plan) y sus alertas en `alerts`." + PlatformAlerts + " `search` busca el texto dentro del NIT o de la razón " +
+                "social, sin distinguir mayúsculas (hasta 100 caracteres). `alert`, uno de esos cinco nombres, deja solo las " +
+                "empresas con esa alerta (cada una trae igual todas las suyas); otro valor responde 422. Pagina por cursor: " +
+                "`limit` (20 por defecto, máximo 100) y `cursor` con el `next_cursor` de la página anterior (nulo en la " +
+                "última), también con `alert`. Pide `platform:*` sin empresa.");
+        endpoints.MapGet("/api/v1/platform/companies/alerts", (
+                [FromQuery(Name = "search")] string? search,
+                IHandler<CountPlatformCompanyAlertsQuery, PlatformCompanyAlertCountsResponse> handler,
+                CancellationToken ct) => Read(new CountPlatformCompanyAlertsQuery(search), handler, ct))
+            .WithTags(ApiTags.Companies)
+            .RequireAuthorization(ApiScopes.Platform)
+            .Produces<PlatformCompanyAlertCountsResponse>()
+            .WithOperationId("countPlatformCompanyAlerts")
+            .WithSummary("Contar las alertas de las empresas")
+            .WithDescription(
+                "Cuántas empresas hay (`total`) y cuántas tienen cada alerta (`certificate_expired`, `certificate_expiring`, " +
+                "`no_certificate`, `incomplete_setup` y `resolution_alert`), con las reglas de `GET /api/v1/platform/companies`." +
+                PlatformAlerts + " Una empresa con varias alertas cuenta en cada una. `search` es la misma búsqueda del listado " +
+                "(hasta 100 caracteres). Pide `platform:*` sin empresa.");
+        endpoints.MapGet("/api/v1/platform/companies/export.csv", (
+                [FromQuery(Name = "search")] string? search,
+                [FromQuery(Name = "alert")] string? alert,
+                IHandler<ExportPlatformCompaniesQuery, PlatformCompanyExport> handler,
+                CancellationToken ct) => ExportCompanies(new ExportPlatformCompaniesQuery(search, alert), handler, csv: true, ct))
+            .WithTags(ApiTags.Companies)
+            .RequireAuthorization(ApiScopes.Platform)
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
+            .WithOperationId("exportPlatformCompaniesCsv")
+            .WithSummary("Exportar las empresas de la plataforma a CSV")
+            .WithDescription(
+                "Las empresas de `GET /api/v1/platform/companies` con la misma búsqueda (`search`), el mismo filtro (`alert`) y " +
+                "el mismo orden, sin cursor ni límite, en un archivo CSV `empresas.csv` para hoja de cálculo. Formato pensado " +
+                "para abrir con doble clic en español de Colombia: UTF-8 con BOM, separador `;` y fin de línea CRLF. Columnas: " +
+                "Razón social, NIT (con el dígito de verificación, `900123456-7`), Correo, Plan, Estado (Activa o Inactiva) y " +
+                "Alertas, en español y separadas por coma (Certificado vencido, Certificado por vencer, Sin certificado, " +
+                "Configuración incompleta, Resolución por agotar o vencer). Un texto que empieza por `=`, `+`, `-` o `@` lleva " +
+                "un apóstrofo delante para que la hoja no lo ejecute como fórmula. Máximo " + PlatformExportMax + " empresas: " +
+                "si son más, responde 422 (`company.export_too_large`) sin escribir nada. Un `alert` desconocido responde 422. " +
+                "Pide `platform:*` sin empresa.");
+        endpoints.MapGet("/api/v1/platform/companies/export.xlsx", (
+                [FromQuery(Name = "search")] string? search,
+                [FromQuery(Name = "alert")] string? alert,
+                IHandler<ExportPlatformCompaniesQuery, PlatformCompanyExport> handler,
+                CancellationToken ct) => ExportCompanies(new ExportPlatformCompaniesQuery(search, alert), handler, csv: false, ct))
+            .WithTags(ApiTags.Companies)
+            .RequireAuthorization(ApiScopes.Platform)
+            .Produces(StatusCodes.Status200OK, contentType: PlatformCompanyExport.XlsxContentType)
+            .WithOperationId("exportPlatformCompaniesXlsx")
+            .WithSummary("Exportar las empresas de la plataforma a Excel")
+            .WithDescription(
+                "Las mismas empresas, filtros, orden y columnas de `GET /api/v1/platform/companies/export.csv`, en un libro " +
+                "de Excel (.xlsx) `empresas.xlsx` con una hoja «Empresas». Encabezados en negrita y celdas de texto, nunca " +
+                "fórmulas. Máximo " + PlatformExportMax + " empresas: si son más, responde 422 (`company.export_too_large`) " +
+                "sin escribir nada. Un `alert` desconocido responde 422. Pide `platform:*` sin empresa.");
 
         // Desactivar y reactivar: reemplazan el borrado del PHP (delete/company/{nit}/{dv}); ImpiFact nunca borra una empresa.
         endpoints.MapPost("/api/v1/platform/companies/{nit}/deactivate", (
@@ -386,6 +438,24 @@ internal sealed class CompanyEndpoints : IEndpointModule
 
     private static async Task<IResult> Read<TQuery, TResponse>(TQuery query, IHandler<TQuery, TResponse> handler, CancellationToken ct) =>
         (await handler.HandleAsync(query, ct)).ToHttpResult();
+
+    /// <summary>Las alertas de las empresas de la plataforma y sus reglas, para las descripciones del documento OpenAPI.</summary>
+    private const string PlatformAlerts =
+        " Las alertas van en este orden fijo: `certificate_expired` (el certificado activo ya venció), " +
+        "`certificate_expiring` (vence en 30 días o menos del calendario de Colombia), `no_certificate` (no hay certificado " +
+        "activo), `incomplete_setup` (falta el software de factura en el ambiente actual de la factura o una resolución " +
+        "activa de factura en ese ambiente) y `resolution_alert` (alguna resolución activa tiene menos del 10 % de su rango " +
+        "por usar o termina su vigencia en menos de 30 días, o ya terminó).";
+
+    private static readonly string PlatformExportMax =
+        ExportPlatformCompaniesQuery.MaxRows.ToString("N0", new System.Globalization.NumberFormatInfo { NumberGroupSeparator = "." });
+
+    /// <summary>El CSV o el Excel de las empresas; un error de validación o el tope de filas responden antes de escribir.</summary>
+    private static async Task<IResult> ExportCompanies(
+        ExportPlatformCompaniesQuery query, IHandler<ExportPlatformCompaniesQuery, PlatformCompanyExport> handler, bool csv, CancellationToken ct) =>
+        (await handler.HandleAsync(query, ct)).ToHttpResult(export => csv
+            ? TypedResults.Stream(stream => export.WriteCsvAsync(stream, ct), "text/csv; charset=utf-8", export.CsvFileName)
+            : TypedResults.Stream(stream => export.WriteXlsxAsync(stream, ct), PlatformCompanyExport.XlsxContentType, export.XlsxFileName));
 
     private static async Task<IResult> NumberingRange(
         GetNumberingRangeQuery query, IHandler<GetNumberingRangeQuery, NumberingRangeResponse> handler, CancellationToken ct) =>

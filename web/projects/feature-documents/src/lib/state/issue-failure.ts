@@ -18,7 +18,7 @@ export interface IssueFailure {
  */
 const RESOLUTION_FIELD = 'type_document_id';
 
-/** Lo que se necesita de la sesión: la empresa activa y si la persona configura la empresa (dueño). */
+/** Lo que se necesita de la sesión: la empresa activa y si la persona configura la empresa (dueño o administrador). */
 export interface ResolutionsAccess {
   companyId(): string | null;
   hasRole(...roles: string[]): boolean;
@@ -32,7 +32,7 @@ export function issueFailure(error: AppError, session: ResolutionsAccess): Issue
     message: error.message,
     details: Object.values(error.fieldErrors).flat(),
     resolutionsLink:
-      missingResolution && companyId && session.hasRole('owner')
+      missingResolution && companyId && session.hasRole('owner', 'admin')
         ? ['/empresas', companyId, 'resoluciones']
         : null,
   };

@@ -559,7 +559,13 @@ export const DASHBOARD = {
     expired: false,
     starts_at: '2026-11-01T05:00:00Z',
     period_end: '2026-12-01T04:59:59Z',
-    quotas: [{ kind: 'invoice', used: 61, limit: 300, remaining: 239 }],
+    // The packages of the plan: invoices, support documents and RADIAN events (no health invoice).
+    families: ['invoice', 'support_document', 'events'],
+    quotas: [
+      { kind: 'invoice', used: 61, limit: 300, remaining: 239 },
+      { kind: 'support_document', used: 4, limit: 50, remaining: 46 },
+      { kind: 'events', used: 9, limit: 100, remaining: 91 },
+    ],
   },
   certificate: {
     name: 'CAFE LA MONTANA SAS',
@@ -876,7 +882,15 @@ export async function mockCompanyConfig(page: Page): Promise<CompanyConfig> {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const PLANS = [
-  { id: 1, name: 'Pyme 300', period: 1, qty_docs_invoice: 300, state: true },
+  {
+    id: 1,
+    name: 'Pyme 300',
+    period: 1,
+    qty_docs_invoice: 300,
+    qty_docs_ds: 50,
+    qty_docs_radian: 100,
+    state: true,
+  },
   { id: 2, name: 'Emprendedor 50', period: 1, qty_docs_invoice: 50, state: true },
   {
     id: 3,
@@ -900,6 +914,8 @@ export const PLATFORM_COMPANIES = [
     is_active: true,
     plan_id: 1,
     plan_name: 'Pyme 300',
+    // Consistent with the owner's dashboard: the certificate expires in 17 days and the resolution has 75 numbers left.
+    alerts: ['certificate_expiring', 'resolution_alert'],
   },
   {
     id: OTHER_COMPANY_ID,
@@ -910,6 +926,7 @@ export const PLATFORM_COMPANIES = [
     is_active: true,
     plan_id: 3,
     plan_name: 'Anual 5000',
+    alerts: [],
   },
   {
     id: '3f2a9c1e-0000-4000-8000-000000000003',
@@ -920,7 +937,179 @@ export const PLATFORM_COMPANIES = [
     is_active: true,
     plan_id: null,
     plan_name: null,
+    alerts: ['no_certificate', 'incomplete_setup'],
   },
+  {
+    id: '3f2a9c1e-0000-4000-8000-000000000004',
+    name: 'Lavandería Burbujas SAS',
+    nit: '900765432',
+    dv: '6',
+    email: 'admin@burbujas.example',
+    is_active: true,
+    plan_id: 2,
+    plan_name: 'Emprendedor 50',
+    alerts: ['certificate_expired', 'incomplete_setup'],
+  },
+];
+
+/** Alert counts of the platform companies (`GET /api/v1/platform/companies/alerts`), over the companies found. */
+function alertCounts(companies: typeof PLATFORM_COMPANIES) {
+  const count = (alert: string) => companies.filter((entry) => entry.alerts.includes(alert)).length;
+  return {
+    total: companies.length,
+    certificate_expired: count('certificate_expired'),
+    certificate_expiring: count('certificate_expiring'),
+    no_certificate: count('no_certificate'),
+    incomplete_setup: count('incomplete_setup'),
+    resolution_alert: count('resolution_alert'),
+  };
+}
+
+/** Platform monitoring (`GET /api/v1/platform/monitoring`): the DIAN answers, a short queue and two recent errors. */
+export const MONITORING = {
+  generated_at: '2026-11-19T15:30:00Z',
+  dian: {
+    status: 'ok',
+    window_minutes: 60,
+    calls: 148,
+    communication_failures: 2,
+    last_answer_at: '2026-11-19T15:29:12Z',
+    last_failure_at: '2026-11-19T14:47:30Z',
+  },
+  queue: {
+    outbox: {
+      pending: 3,
+      processing: 1,
+      done: 1842,
+      failed: 1,
+      oldest_pending_at: '2026-11-19T15:28:40Z',
+      oldest_pending_age_seconds: 80,
+    },
+    documents: { sent: 2, unconfirmed: 0 },
+    batches: { queued: 0, sent: 0 },
+  },
+  recent_errors: [
+    {
+      source: 'document',
+      id: 'd-1022',
+      occurred_at: '2026-11-18T16:12:00Z',
+      company_id: COMPANY_ID,
+      company_name: COMPANY_NAME,
+      company_nit: NIT,
+      type: 'rejected',
+      message:
+        'Validación contiene errores en campos mandatorios. Regla: FAK24, Rechazo: el correo del adquiriente no es válido.',
+      document_number: 'CLM1022',
+    },
+    {
+      source: 'outbox',
+      id: 'o-77',
+      occurred_at: '2026-11-18T09:05:00Z',
+      company_id: null,
+      company_name: null,
+      company_nit: null,
+      type: 'SendNoticeEmail',
+      message: 'SmtpException: Unable to connect to the remote server smtp.example.test:587',
+      document_number: null,
+    },
+  ],
+};
+
+const auditLog = (
+  id: number,
+  created_at: string,
+  action: string,
+  entity_type: string,
+  changes: Record<string, unknown> | null,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  created_at,
+  company_id: COMPANY_ID,
+  company_name: COMPANY_NAME,
+  company_nit: NIT,
+  company_dv: DV,
+  actor_type: 'user',
+  actor_id: 'user-1',
+  action,
+  entity_type,
+  entity_id: COMPANY_ID,
+  correlation_id: '0HNA7Q2J4K6L8M0N2P4R6T8V0',
+  ip: '192.0.2.15',
+  user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
+  changes,
+  ...extra,
+});
+
+/** Audit logs of the platform (`GET /api/v1/platform/audit-logs`), newest first; secrets come masked. */
+export const AUDIT_LOGS = [
+  auditLog(318, '2026-11-19T15:12:00Z', 'company.software_updated', 'CompanySoftware', {
+    document_kind: 'invoice',
+    type_environment_id: 2,
+    pin_changed: true,
+    software_id_changed: true,
+  }),
+  auditLog(317, '2026-11-19T14:58:00Z', 'company.backup_requested', 'CompanyBackup', {
+    kind: 'manual',
+  }),
+  auditLog(
+    316,
+    '2026-11-19T14:40:00Z',
+    'user.created',
+    'User',
+    {
+      email: 'sebastian@cafelamontana.example',
+      name: 'Sebastián Torres Mejía',
+      role: 'billing_assistant',
+    },
+    { entity_id: 'user-5' },
+  ),
+  auditLog(315, '2026-11-19T13:30:00Z', 'auth.login_succeeded', 'User', null, {
+    entity_id: 'user-1',
+  }),
+  auditLog(
+    314,
+    '2026-11-19T13:02:00Z',
+    'plan.assigned',
+    'Plan',
+    { plan: 'Pyme 300', start_plan_date: '2026-11-01T05:00:00Z' },
+    {
+      company_id: OTHER_COMPANY_ID,
+      company_name: 'Distribuidora El Roble Ltda',
+      company_nit: '900874512',
+      company_dv: '4',
+      actor_type: 'platform',
+      actor_id: null,
+      entity_id: '1',
+    },
+  ),
+];
+
+const backup = (
+  id: string,
+  status: string,
+  kind: string,
+  created_at: string,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  status,
+  kind,
+  requested_by: kind === 'scheduled' ? 'system' : 'user',
+  created_at,
+  completed_at: status === 'ready' ? created_at.replace(/:00Z$/, ':40Z') : null,
+  expires_at: null,
+  size_bytes: status === 'ready' ? 18_874_368 : null,
+  ...extra,
+});
+
+/** Backups of Café La Montaña SAS: a manual one and two scheduled ones, all ready. */
+export const BACKUPS = [
+  backup('b-12', 'ready', 'manual', '2026-11-18T21:15:00Z', {
+    expires_at: '2026-11-25T21:15:40Z',
+  }),
+  backup('b-11', 'ready', 'scheduled', '2026-11-16T08:00:00Z'),
+  backup('b-10', 'ready', 'scheduled', '2026-11-09T08:00:00Z', { size_bytes: 17_301_504 }),
 ];
 
 export const NEW_COMPANY_KEY = 'ifk_live_N3wC0mp4nyK3y8s5Tq1Wz7Rb2Lm9Xd4';
@@ -932,13 +1121,40 @@ export async function mockPlatformData(page: Page) {
       ? json(route, { success: true, data: PLANS })
       : json(route, { success: true, plan: { id: 6, name: 'Nuevo' } }, 201),
   );
-  await page.route(/\/api\/v1\/platform\/companies(\?|$)/, (route) => {
-    const search = (new URL(route.request().url()).searchParams.get('search') ?? '').toLowerCase();
-    const items = companies.filter(
+  const found = (url: URL) => {
+    const search = (url.searchParams.get('search') ?? '').toLowerCase();
+    return companies.filter(
       (entry) => !search || entry.name.toLowerCase().includes(search) || entry.nit.includes(search),
     );
+  };
+  await page.route(/\/api\/v1\/platform\/companies(\?|$)/, (route) => {
+    const url = new URL(route.request().url());
+    const alert = url.searchParams.get('alert');
+    const items = found(url).filter((entry) => !alert || entry.alerts.includes(alert));
     return json(route, { items, next_cursor: null });
   });
+  await page.route(/\/api\/v1\/platform\/companies\/alerts(\?|$)/, (route) =>
+    json(route, alertCounts(found(new URL(route.request().url())))),
+  );
+  // The platform generates a backup of Café La Montaña SAS: it stays pending in the dialog while it is prepared.
+  const platformBackups = BACKUPS.map((entry) => ({ ...entry }));
+  await page.route(/\/api\/v1\/platform\/companies\/\d+\/backups(\?|$)/, (route) => {
+    if (route.request().method() === 'POST') {
+      const pending = backup('b-13', 'pending', 'manual', '2026-11-19T15:31:00Z', {
+        requested_by: 'platform',
+      });
+      platformBackups.unshift(pending);
+      return json(route, pending, 202);
+    }
+    return json(route, {
+      items: platformBackups,
+      has_active: platformBackups.some((entry) => entry.status === 'pending'),
+    });
+  });
+  await page.route('**/api/v1/platform/monitoring', (route) => json(route, MONITORING));
+  await page.route(/\/api\/v1\/platform\/audit-logs(\?|$)/, (route) =>
+    json(route, { items: AUDIT_LOGS, next_cursor: 'page-2' }),
+  );
   await page.route(/\/api\/v1\/companies\/\d+\/\d$/, (route) => {
     if (route.request().method() !== 'POST') {
       return route.fallback();
@@ -977,7 +1193,7 @@ interface CompanyUser {
   email: string;
   name: string;
   phone: string | null;
-  role: 'owner' | 'seller';
+  role: 'owner' | 'admin' | 'seller' | 'billing_assistant' | 'accountant';
   is_active: boolean;
 }
 
@@ -991,11 +1207,35 @@ export const COMPANY_USERS: CompanyUser[] = [
     is_active: true,
   },
   {
+    id: 'user-4',
+    email: 'luis@cafelamontana.example',
+    name: 'Luis Fernando Arango',
+    phone: '3112223344',
+    role: 'admin',
+    is_active: true,
+  },
+  {
     id: 'user-2',
     email: 'carlos@cafelamontana.example',
     name: 'Carlos Andrés Ruiz',
     phone: '3104567890',
     role: 'seller',
+    is_active: true,
+  },
+  {
+    id: 'user-5',
+    email: 'sebastian@cafelamontana.example',
+    name: 'Sebastián Torres Mejía',
+    phone: null,
+    role: 'billing_assistant',
+    is_active: true,
+  },
+  {
+    id: 'user-6',
+    email: 'marcela.contadora@correo.example',
+    name: 'Marcela Ríos Duque',
+    phone: '3205556677',
+    role: 'accountant',
     is_active: true,
   },
   {
@@ -1054,6 +1294,377 @@ export async function mockCompanyUsers(page: Page) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Company backups (`/api/v1/backups`): the ready backups of the company and a weekly schedule.
+// ---------------------------------------------------------------------------------------------------------------
+
+export async function mockCompanyBackups(page: Page) {
+  const schedule = {
+    frequency: 'weekly',
+    next_run_at: '2026-11-23T08:00:00Z',
+    scheduled_to_keep: 4,
+    manual_retention_days: 7,
+  };
+  await page.route(/\/api\/v1\/backups(\?|$)/, (route) =>
+    route.request().method() === 'POST'
+      ? json(route, backup('b-13', 'pending', 'manual', '2026-11-19T15:31:00Z'), 202)
+      : json(route, { items: BACKUPS, has_active: false }),
+  );
+  await page.route('**/api/v1/backups/schedule', (route) => {
+    if (route.request().method() === 'PUT') {
+      Object.assign(schedule, route.request().postDataJSON() as { frequency: string });
+    }
+    return json(route, schedule);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Support document and its adjustment note: Café La Montaña SAS buys parchment coffee from a farmer who is not
+// obliged to invoice. The support document issued in the manual is accepted at once, so its detail offers the note.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A coffee farmer, a natural person without the duty to invoice (his ID number goes as a NIT). */
+export const FARMER = {
+  identification_number: '71654321',
+  dv: '4',
+  type_document_identification_id: 6,
+  name: 'Jorge Iván Cardona Ríos',
+  phone: '3127654321',
+  address: 'Vereda La Palma, finca El Mirador',
+  email: 'jorgecardona@correo.example',
+  merchant_registration: '0000-00',
+  municipality_id: 1,
+  postal_zone_code: '050001',
+};
+
+const PERGAMINO: DocLine = {
+  code: 'CAF-PERG',
+  description: 'Café pergamino seco (kg)',
+  quantity: 250,
+  price: 18500,
+};
+
+function supportDetail(id: string, full_number: string, kind: string, document_type_id: number) {
+  const base = PERGAMINO.quantity * PERGAMINO.price;
+  const subtotal = {
+    tax_id: 1,
+    percent: '0.00',
+    tax_amount: '0.00',
+    taxable_amount: money(base),
+  };
+  return {
+    id,
+    document_type_id,
+    kind,
+    type_operation_id: 23,
+    full_number,
+    issue_date: '2026-11-19',
+    issue_time: '10:42:15',
+    status: 'Accepted',
+    email_status: 'Sent',
+    cufe: '5d2e8a41c7f09b36e1d4a5c8b7f2e3d09a6c1b4e7f8d2a5c3b6e9f0a1d4c7b2e5f8a3d6c9b0e1f4a7d2c5b8e3f6a9d0c',
+    track_id: '8a7b6c5d-4e3f-4a1b-9c8d-7e6f5a4b3c2d',
+    dian_status_code: '00',
+    dian_status_description: 'Procesado Correctamente.',
+    notes: 'Compra de café pergamino de la cosecha de noviembre.',
+    customer: FARMER,
+    totals: {
+      line_extension_amount: money(base),
+      tax_exclusive_amount: money(base),
+      tax_inclusive_amount: money(base),
+      allowance_total_amount: '0.00',
+      charge_total_amount: '0.00',
+      pre_paid_amount: '0.00',
+      payable_amount: money(base),
+    },
+    taxes: [subtotal],
+    lines: [
+      {
+        line_number: 1,
+        code: PERGAMINO.code,
+        description: PERGAMINO.description,
+        invoiced_quantity: String(PERGAMINO.quantity),
+        price_amount: money(PERGAMINO.price),
+        unit_measure_id: 767,
+        type_item_identification_id: 4,
+        line_extension_amount: money(base),
+        tax_totals: [subtotal],
+      },
+    ],
+  };
+}
+
+export const SUPPORT_DOCUMENT = supportDetail('ds-0042', 'DSE42', 'support_document', 11);
+const ADJUSTMENT_NOTE = supportDetail('nds-0003', 'NAD3', 'support_document_adjustment_note', 13);
+
+export async function mockSupportDocuments(page: Page) {
+  const issued = (document: { id: string; full_number: string }) => ({
+    message: 'Documento recibido',
+    cuds: SUPPORT_DOCUMENT.cufe,
+    document: { ...document, status: 'Queued' },
+  });
+  await page.route(/\/api\/v1\/documents\/(support-documents|ds-0042|nds-0003)/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    switch (path) {
+      case '/api/v1/documents/support-documents':
+        return json(route, issued(SUPPORT_DOCUMENT), 201);
+      case '/api/v1/documents/support-documents/adjustment-notes':
+        return json(route, issued(ADJUSTMENT_NOTE), 201);
+      case '/api/v1/documents/ds-0042':
+        return json(route, SUPPORT_DOCUMENT);
+      case '/api/v1/documents/nds-0003':
+        return json(route, ADJUSTMENT_NOTE);
+      default:
+        return route.fallback();
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// RADIAN: invoices received from suppliers (loaded by CUFE) and their events, and the events of an own invoice.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A 96-character hexadecimal CUFE built from a short seed: fictitious, but with the real format. */
+const cufe = (seed: string) => seed.repeat(Math.ceil(96 / seed.length)).slice(0, 96);
+
+const radianEvent = (code: string, name: string, number: string, issued_at: string) => ({
+  id: `ev-${number}`,
+  event_code: code,
+  event_name: name,
+  status: 'accepted',
+  cude: cufe(`${code}c4e1a7`),
+  number,
+  issued_at,
+  dian_status_code: '00',
+  dian_status_description: 'Procesado Correctamente.',
+  error_messages: [],
+});
+
+const ACUSE = (number: string, at: string) =>
+  radianEvent('030', 'Acuse de recibo de Factura Electrónica de Venta', number, at);
+const RECIBO = (number: string, at: string) =>
+  radianEvent('032', 'Recibo del bien y/o prestación del servicio', number, at);
+const ACEPTACION = (number: string, at: string) =>
+  radianEvent('033', 'Aceptación expresa', number, at);
+
+/** Names of the events as the DIAN returns them. */
+const EVENT_NAMES: Record<string, string> = {
+  '030': 'Acuse de recibo de Factura Electrónica de Venta',
+  '031': 'Reclamo de la Factura Electrónica de Venta',
+  '032': 'Recibo del bien y/o prestación del servicio',
+  '033': 'Aceptación expresa',
+};
+
+interface ReceivedInvoice {
+  id: string;
+  supplier_identification_number: string;
+  supplier_dv: string;
+  supplier_name: string;
+  supplier_email: string | null;
+  type_document_id: number;
+  prefix: string;
+  number: string;
+  cufe: string;
+  issue_date: string;
+  type_environment_id: number;
+  payment_form_id: number;
+  line_extension_amount: string;
+  tax_exclusive_amount: string;
+  allowance_total_amount: string;
+  tax_amount: string;
+  payable_amount: string;
+  created_at: string;
+  events: ReturnType<typeof radianEvent>[];
+}
+
+const received = (
+  id: string,
+  supplier: [name: string, nit: string, dv: string, email: string | null],
+  prefix: string,
+  number: string,
+  issue_date: string,
+  base: number,
+  payment_form_id: number,
+  events: ReturnType<typeof radianEvent>[] = [],
+): ReceivedInvoice => ({
+  id,
+  supplier_name: supplier[0],
+  supplier_identification_number: supplier[1],
+  supplier_dv: supplier[2],
+  supplier_email: supplier[3],
+  type_document_id: 1,
+  prefix,
+  number,
+  cufe: cufe(`${id.replace(/\D/g, '')}9f3b7e2a`),
+  issue_date,
+  type_environment_id: 1,
+  payment_form_id,
+  line_extension_amount: money(base),
+  tax_exclusive_amount: money(base),
+  allowance_total_amount: '0.00',
+  tax_amount: money(base * 0.19),
+  payable_amount: money(base * 1.19),
+  created_at: `${issue_date}T16:20:00Z`,
+  events,
+});
+
+const TOSTADORA = [
+  'Tostadora Andina SAS',
+  '900456789',
+  '4',
+  'facturacion@tostadoraandina.example',
+] as [string, string, string, string];
+const EMPAQUES = ['Empaques del Valle SAS', '901334455', '1', 'cartera@empaquesvalle.example'] as [
+  string,
+  string,
+  string,
+  string,
+];
+const TRANSPORTES = ['Transportes Rápidos del Sur SAS', '800245671', '6', null] as [
+  string,
+  string,
+  string,
+  null,
+];
+const PAPELERIA = [
+  'Papelería Central Ltda',
+  '901998877',
+  '3',
+  'ventas@papeleriacentral.example',
+] as [string, string, string, string];
+
+/** The invoice the manual loads by its CUFE: on credit and still without events. */
+export const LOADED_INVOICE = received(
+  'rd-05',
+  TOSTADORA,
+  'TA',
+  'TA5531',
+  '2026-11-18',
+  3_200_000,
+  2,
+);
+export const LOADED_CUFE = LOADED_INVOICE.cufe;
+
+export const RECEIVED_INVOICES: ReceivedInvoice[] = [
+  received('rd-04', EMPAQUES, 'EV', 'EV20871', '2026-11-17', 1_450_000, 2, [
+    ACUSE('AR41', '2026-11-17T20:05:00Z'),
+    RECIBO('RB41', '2026-11-18T14:30:00Z'),
+  ]),
+  received('rd-03', PAPELERIA, 'PC', 'PC7710', '2026-11-16', 286_000, 1),
+  received('rd-02', TRANSPORTES, 'TRS', 'TRS3392', '2026-11-12', 980_000, 2, [
+    ACUSE('AR38', '2026-11-12T21:00:00Z'),
+    RECIBO('RB38', '2026-11-13T15:10:00Z'),
+    ACEPTACION('AE38', '2026-11-14T16:45:00Z'),
+  ]),
+  received('rd-01', TOSTADORA, 'TA', 'TA5402', '2026-11-05', 2_750_000, 2, [
+    ACUSE('AR35', '2026-11-05T19:30:00Z'),
+  ]),
+];
+
+/** What the DIAN lists for an own accepted invoice: the buyer acknowledged it and received the goods. */
+const OWN_DIAN_EVENTS = [
+  {
+    dian_code: '030',
+    description: 'Acuse de recibo de Factura Electrónica de Venta',
+    date: '2026-11-19',
+    time: '11:05:00',
+    event_number: 'HMV-AR-118',
+  },
+  {
+    dian_code: '032',
+    description: 'Recibo del bien y/o prestación del servicio',
+    date: '2026-11-19',
+    time: '15:20:00',
+    event_number: 'HMV-RB-118',
+  },
+];
+
+export async function mockRadian(page: Page) {
+  const invoices = [...RECEIVED_INVOICES];
+  const loaded: ReceivedInvoice = { ...LOADED_INVOICE, events: [] };
+  await page.route('**/api/v1/received-documents**', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    if (path === '/api/v1/received-documents' && request.method() === 'POST') {
+      if (!invoices.includes(loaded)) {
+        invoices.unshift(loaded);
+      }
+      return json(route, loaded, 201);
+    }
+    if (path === '/api/v1/received-documents') {
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 50);
+      return json(route, {
+        data: invoices.slice(offset, offset + limit),
+        total_count: invoices.length,
+        limit,
+        offset,
+      });
+    }
+    const [, id, action] = /^\/api\/v1\/received-documents\/([^/]+)(?:\/(.+))?$/.exec(path) ?? [];
+    const invoice = [...invoices, loaded].find((entry) => entry.id === id);
+    if (!invoice) {
+      return problem(
+        route,
+        404,
+        'received_document.not_found',
+        'No se encontró el documento recibido.',
+      );
+    }
+    if (!action) {
+      return json(route, invoice);
+    }
+    if (action === 'events' && request.method() === 'POST') {
+      const body = request.postDataJSON() as { event_code: string };
+      const event = radianEvent(
+        body.event_code,
+        EVENT_NAMES[body.event_code] ?? `Evento ${body.event_code}`,
+        `${body.event_code}-${invoice.number}`,
+        '2026-11-19T15:32:00Z',
+      );
+      invoice.events = [...invoice.events, event];
+      return json(route, {
+        success: true,
+        message: 'ApplicationResponse generada con éxito',
+        cude: event.cude,
+        event,
+      });
+    }
+    if (action === 'dian-events') {
+      return json(route, {
+        success: true,
+        message: 'Consulta de eventos generada con éxito',
+        cufe: invoice.cufe,
+        events: invoice.events.map((event) => ({
+          dian_code: event.event_code,
+          description: event.event_name,
+          date: event.issued_at.slice(0, 10),
+          time: '10:00:00',
+          event_number: event.number,
+        })),
+      });
+    }
+    return route.fallback();
+  });
+  // RADIAN events of an own invoice: the company has not registered any, and the DIAN lists the buyer's.
+  await page.route(/\/api\/v1\/documents\/[^/]+\/(events|dian-events)$/, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/dian-events')) {
+      return json(route, {
+        success: true,
+        message: 'Consulta de eventos generada con éxito',
+        cufe: null,
+        events: OWN_DIAN_EVENTS,
+      });
+    }
+    return request.method() === 'GET'
+      ? json(route, { data: [] })
+      : problem(route, 409, 'radian.not_allowed', 'No disponible en el manual.');
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Todo junto.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -1078,8 +1689,11 @@ export async function mockManualApi(page: Page, options: MockApiOptions = {}) {
   await mockOwnerData(page);
   await mockMastersData(page);
   await mockDocumentsData(page);
+  await mockSupportDocuments(page);
+  await mockRadian(page);
   const config = await mockCompanyConfig(page);
   await mockPlatformData(page);
   await mockCompanyUsers(page);
+  await mockCompanyBackups(page);
   return { api, config };
 }

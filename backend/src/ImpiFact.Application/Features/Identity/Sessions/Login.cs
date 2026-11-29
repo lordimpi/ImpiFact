@@ -1,5 +1,7 @@
+using System.Text.Json.Nodes;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -40,13 +42,21 @@ internal sealed class LoginValidator : AbstractValidator<LoginCommand>
 /// tarde lo mismo) y responde el mismo error ante un correo desconocido, una contraseña equivocada o un usuario
 /// inactivo o bloqueado. Si el resumen usa parámetros viejos, lo guarda de nuevo con los actuales.
 /// </summary>
+/// <remarks>
+/// Auditoría (fase 7b, S3.4): el inicio exitoso queda en la transacción, con el usuario como actor y la empresa elegida.
+/// El rechazo de un usuario que existe queda aparte (<see cref="IAuditTrail.RecordDetached"/>), porque el comando
+/// falla y se revierte, con el motivo y sin la contraseña; un correo que no es de nadie no deja registro. El parámetro
+/// <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano: la inyección de
+/// dependencias siempre lo da.
+/// </remarks>
 internal sealed class LoginHandler(
     IUserStore users,
     IPasswordHasher hasher,
     IClock clock,
     IAccessTokenIssuer accessTokens,
     IRefreshTokenFactory refreshTokens,
-    IRefreshTokenStore refreshStore) : IHandler<LoginCommand, SessionTokens>
+    IRefreshTokenStore refreshStore,
+    IAuditTrail? audit = null) : IHandler<LoginCommand, SessionTokens>
 {
     private readonly SessionIssuer _sessions = new(users, accessTokens, refreshTokens, refreshStore);
 
@@ -55,8 +65,15 @@ internal sealed class LoginHandler(
         var user = await users.FindByEmailAsync(IdentityAccess.NormalizeEmail(request.Email), ct);
         var check = hasher.Verify(user?.PasswordHash, request.Password);
         var now = clock.UtcNow;
-        if (user is null || check == PasswordCheck.Failed || !user.IsActive || user.LockoutEnd > now)
+        if (user is null)
         {
+            return IdentityErrors.InvalidCredentials;
+        }
+
+        if (FailureReason(user, check, now) is { } reason)
+        {
+            audit?.RecordDetached(new AuditEntry(
+                AuditActions.LoginFailed, AuditEntityTypes.User, user.Id.ToString(), CompanyId: null, new JsonObject { ["reason"] = reason }));
             return IdentityErrors.InvalidCredentials;
         }
 
@@ -65,6 +82,22 @@ internal sealed class LoginHandler(
             await users.UpdatePasswordHashAsync(user.Id, hasher.Hash(request.Password), ct);
         }
 
-        return await _sessions.IssueAsync(user, request.CompanyId, request.ClientIp, request.UserAgent, replaces: null, now, ct);
+        var session = await _sessions.IssueAsync(user, request.CompanyId, request.ClientIp, request.UserAgent, replaces: null, now, ct);
+        if (session.IsSuccess)
+        {
+            audit?.Record(new AuditEntry(AuditActions.LoginSucceeded, AuditEntityTypes.User, user.Id.ToString(), session.Value.CompanyId)
+            {
+                Actor = new AuditActor(ActorType.User, user.Id),
+            });
+        }
+
+        return session;
     }
+
+    /// <summary>Por qué se rechaza a un usuario que existe; nulo si puede entrar.</summary>
+    private static string? FailureReason(UserAccount user, PasswordCheck check, DateTimeOffset now) =>
+        check == PasswordCheck.Failed ? "invalid_password"
+        : !user.IsActive ? "inactive"
+        : user.LockoutEnd > now ? "locked_out"
+        : null;
 }

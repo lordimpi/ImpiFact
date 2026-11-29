@@ -235,8 +235,9 @@ internal sealed class DianDelivery(
             if (document.TrackId is null)
             {
                 // Each family counts in its own plan quota: invoices and notes (types 1 to 5) in qty_docs_invoice, the support
-                // document and its adjustment note (11 and 13) in qty_docs_ds.
-                await plans.CountAcceptedAsync(document.CompanyId, DocumentFamilies.Of(document.DocumentTypeId), ct);
+                // document and its adjustment note (11 and 13) in qty_docs_ds, the health-sector invoice in its own package
+                // (phase 7b, S2.1).
+                await plans.CountAcceptedAsync(document.CompanyId, DocumentPlanFamily.Of(document), ct);
             }
 
             await ScheduleAfterAcceptanceAsync(document, decided.Result, endpoint.Certificate, ct);

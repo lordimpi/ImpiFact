@@ -30,6 +30,26 @@ export const EMPTY_DASHBOARD = {
   resolutions: [],
 };
 
+/**
+ * Tablero de una empresa con un plan de paquetes (fase 7b, S2.1): `families` son las familias que incluye el plan, con
+ * las claves del Api (`invoice`, `support_document`, `events`, `health_invoice`…). El panel oculta lo que no está.
+ */
+export function dashboardWithPlan(families: string[]) {
+  return {
+    ...EMPTY_DASHBOARD,
+    plan: {
+      name: 'Paquetes',
+      period: 'package',
+      is_active: true,
+      starts_at: '2026-11-01T05:00:00Z',
+      period_end: null,
+      expired: false,
+      quotas: [],
+      families,
+    },
+  };
+}
+
 /** Estado del paso a producción de una empresa nueva (`GET /api/v1/companies/{nit}/setup-status`). */
 export const EMPTY_SETUP_STATUS = {
   company_complete: false,
@@ -53,6 +73,8 @@ export interface MockApiOptions {
   /** Roles y alcances del token (por defecto, propietario con `documents:read` y `documents:write`). */
   roles?: string[];
   scopes?: string[];
+  /** Familias del plan vigente en el tablero; sin ellas, la empresa no tiene plan (no se oculta nada). */
+  planFamilies?: string[];
 }
 
 export interface MockApi {
@@ -175,7 +197,9 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
       : route.fulfill({ json: { marked_count: 0 } }),
   );
   await page.route('**/api/v1/dashboard/summary', (route) =>
-    route.fulfill({ json: EMPTY_DASHBOARD }),
+    route.fulfill({
+      json: options.planFamilies ? dashboardWithPlan(options.planFamilies) : EMPTY_DASHBOARD,
+    }),
   );
   // Lecturas de la configuración de la empresa: por defecto, una empresa nueva sin software ni resoluciones.
   await page.route(
@@ -216,6 +240,19 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
     route.request().method() === 'GET'
       ? route.fulfill({ json: { items: [], next_cursor: null } })
       : route.fallback(),
+  );
+  // Conteos por alerta de las empresas de la plataforma: ninguna con alertas por defecto.
+  await page.route(/\/api\/v1\/platform\/companies\/alerts(\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        total: 0,
+        certificate_expired: 0,
+        certificate_expiring: 0,
+        no_certificate: 0,
+        incomplete_setup: 0,
+        resolution_alert: 0,
+      },
+    }),
   );
   // Catálogos de la DIAN que piden los formularios (empresa, clientes, productos y notas).
   await mockCatalogs(page);

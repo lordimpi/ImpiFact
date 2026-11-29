@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, companyGuard, roleGuard } from '@impifact/core';
+import { PLAN_READER_ROLES, authGuard, companyGuard, roleGuard } from '@impifact/core';
 import { plansTextsResolver } from './plans-i18n';
 
 /*
@@ -10,7 +10,7 @@ import { plansTextsResolver } from './plans-i18n';
 const loadFeature = () => import('./feature-plans');
 
 /** Roles que ven el plan de la empresa. */
-export const PLANS_ROLES: readonly string[] = ['owner'];
+export const PLANS_ROLES: readonly string[] = PLAN_READER_ROLES;
 
 export const plansRoutes: Routes = [
   {

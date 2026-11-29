@@ -1,7 +1,8 @@
 namespace ImpiFact.Application.Abstractions.Identity;
 
 /// <summary>
-/// Port of the staff of one company: the users with the <c>owner</c> or <c>seller</c> role in <c>user_companies</c>.
+/// Port of the staff of one company: the users with a staff role in <c>user_companies</c> (<c>owner</c>, <c>admin</c>,
+/// <c>seller</c>, <c>accountant</c> or <c>billing_assistant</c>; phase 7b added admin, accountant and billing assistant).
 /// Every method takes the company explicitly and only reads or writes rows of that company; the caller decides first
 /// that the credential may act on it.
 /// </summary>
@@ -11,8 +12,9 @@ public interface ICompanyMemberStore
     Task<Guid?> FindCompanyIdAsync(string nit, CancellationToken ct);
 
     /// <returns>
-    /// One entry per user with the <c>owner</c> or <c>seller</c> role in the company, active or not, sorted by name
-    /// and then by email. Customers of the portal are not staff and are left out.
+    /// One entry per user with a staff role in the company, active or not, sorted by name and then by email, with its
+    /// own role (never flattened to another one; with several, the strongest). Customers of the portal are not staff
+    /// and are left out.
     /// </returns>
     Task<IReadOnlyList<CompanyMember>> ListAsync(Guid companyId, CancellationToken ct);
 
@@ -48,6 +50,6 @@ public enum CompanyMemberChange
 }
 
 /// <summary>A staff member of a company, without any credential.</summary>
-/// <param name="Role"><c>owner</c> or <c>seller</c>.</param>
+/// <param name="Role">The staff role: <c>owner</c>, <c>admin</c>, <c>seller</c>, <c>accountant</c> or <c>billing_assistant</c>.</param>
 /// <param name="IsActive">Whether the membership in this company is active.</param>
 public sealed record CompanyMember(Guid UserId, string Email, string Name, string? Phone, string Role, bool IsActive);

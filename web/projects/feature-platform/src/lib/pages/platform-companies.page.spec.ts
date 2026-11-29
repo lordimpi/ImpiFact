@@ -46,13 +46,37 @@ async function respondList(
   return request;
 }
 
-async function open(companies: object[] = [ACME, BETA], nextCursor: string | null = null) {
-  const result = await renderPlatformRoute('/plataforma/empresas');
+const COUNTS_URL = '/api/v1/platform/companies/alerts';
+const isCounts = (request: { method: string; url: string }) =>
+  request.method === 'GET' && request.url === COUNTS_URL;
+
+const COUNTS = {
+  total: 12,
+  certificate_expired: 2,
+  certificate_expiring: 1,
+  no_certificate: 3,
+  incomplete_setup: 4,
+  resolution_alert: 0,
+};
+
+async function open(
+  companies: object[] = [ACME, BETA],
+  nextCursor: string | null = null,
+  url = '/plataforma/empresas',
+) {
+  const result = await renderPlatformRoute(url);
   (await expectRequest(result.http, '/api/v1/plans')).flush({ success: true, data: PLANS });
   await respondList(result.http, companies, nextCursor);
+  (await expectRequest(result.http, isCounts)).flush(COUNTS);
   await screen.findByRole('table', { name: 'Empresas de la plataforma' });
   return result;
 }
+
+/** The alert filter cards, by their accessible name, with whether each one is the applied filter. */
+const filterCards = () =>
+  within(screen.getByRole('group', { name: 'Filtrar por alerta' }))
+    .getAllByRole('button')
+    .map((button) => [button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]);
 
 const rowsOf = () =>
   within(screen.getByRole('table', { name: 'Empresas de la plataforma' }))
@@ -80,6 +104,7 @@ describe('PlatformCompaniesPage', () => {
     const request = await respondList(http, [ACME, BETA]);
     expect(request.request.params.get('limit')).toBe('20');
     expect(request.request.params.has('search')).toBe(false);
+    expect(request.request.params.has('alert')).toBe(false);
 
     await waitFor(() =>
       expect(rowsOf().map((row) => row.slice(0, 5))).toEqual([
@@ -108,6 +133,10 @@ describe('PlatformCompaniesPage', () => {
     expect(search.request.params.get('search')).toBe('beta');
     await waitFor(() => expect(rowsOf()).toHaveLength(1));
     http.expectNone(isList);
+    // The search goes to the URL, so the link can be shared; the counts follow it.
+    expect(TestBed.inject(Router).url).toBe('/plataforma/empresas?q=beta');
+    const counts = await expectRequest(http, isCounts);
+    expect(counts.request.params.get('search')).toBe('beta');
   });
 
   it('loads more companies with the cursor', async () => {
@@ -210,7 +239,78 @@ describe('PlatformCompaniesPage', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Asignar plan', 'Crear usuario', 'Usuarios', 'Reactivar']);
+    ).toEqual([
+      'Asignar plan',
+      'Crear usuario',
+      'Usuarios',
+      'Generar respaldo',
+      'Respaldos',
+      'Reactivar',
+    ]);
+  });
+
+  it('generates a backup of the company from its row menu, lists it and downloads it when ready', async () => {
+    const { http } = await open();
+    const backupsUrl = `/api/v1/platform/companies/${ACME.nit}/backups`;
+
+    await pickMenuItem('Acciones de Acme SAS', 'Generar respaldo');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Respaldos de Acme SAS' });
+    (await expectRequest(http, (r) => r.method === 'GET' && r.url === backupsUrl)).flush({
+      items: [],
+      has_active: false,
+    });
+    const post = await expectRequest(http, (r) => r.method === 'POST' && r.url === backupsUrl);
+    post.flush(
+      { id: 'b1', status: 'pending', kind: 'manual', created_at: '2026-11-29T13:00:00Z' },
+      { status: 202, statusText: 'Accepted' },
+    );
+    await within(dialog).findByText('Pendiente');
+    const toasts = TestBed.inject(ToastStore);
+    await waitFor(() =>
+      expect(toasts.toasts().map((toast) => toast.text)).toContain(
+        'Se pidió un respaldo de Acme SAS. La lista se actualiza sola mientras se prepara.',
+      ),
+    );
+    expect(within(dialog).queryByRole('button', { name: /Recargar/ })).toBeNull();
+  });
+
+  it('downloads a ready backup from the «Respaldos» dialog with the session token', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:respaldo');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const { http } = await open();
+    const backupsUrl = `/api/v1/platform/companies/${BETA.nit}/backups`;
+
+    await pickMenuItem('Acciones de Beta Ltda', 'Respaldos');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Respaldos de Beta Ltda' });
+    (await expectRequest(http, (r) => r.method === 'GET' && r.url === backupsUrl)).flush({
+      items: [
+        {
+          id: 'b7',
+          status: 'ready',
+          kind: 'scheduled',
+          created_at: '2026-11-23T08:00:00Z',
+          size_bytes: 2048,
+        },
+      ],
+      has_active: false,
+    });
+    expect(await within(dialog).findByText('Programado')).toBeTruthy();
+    expect(within(dialog).getByText('2 KB')).toBeTruthy();
+    http.expectNone((r) => r.method === 'POST');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Descargar el respaldo/ }));
+    const download = await expectRequest(http, `${backupsUrl}/b7/download`);
+    expect(download.request.responseType).toBe('blob');
+    download.flush(new Blob(['PK']), {
+      headers: { 'Content-Disposition': 'attachment; filename="respaldo-800111222-20261123.zip"' },
+    });
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    click.mockRestore();
   });
 
   it('opens the users of the company from its row menu', async () => {
@@ -354,6 +454,195 @@ describe('PlatformCompaniesPage', () => {
   });
 });
 
+describe('PlatformCompaniesPage alerts', () => {
+  const EXPORT_CSV = '/api/v1/platform/companies/export.csv';
+  const EXPORT_XLSX = '/api/v1/platform/companies/export.xlsx';
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:companies');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('shows the alert counts of the search as filter cards, with «Todas» applied', async () => {
+    await open();
+
+    await waitFor(() =>
+      expect(filterCards()).toEqual([
+        ['Todas: 12 empresas', 'true'],
+        ['Certificado vencido: 2 empresas', 'false'],
+        ['Certificado por vencer: 1 empresa', 'false'],
+        ['Sin certificado: 3 empresas', 'false'],
+        ['Configuración incompleta: 4 empresas', 'false'],
+        ['Resolución por agotar o vencer: 0 empresas', 'false'],
+      ]),
+    );
+    // Each card shows its label and its count.
+    const expired = screen.getByRole('button', { name: /^Certificado vencido/ });
+    expect(within(expired).getByText('Certificado vencido')).toBeTruthy();
+    expect(within(expired).getByText('2')).toBeTruthy();
+  });
+
+  it('applies the filter of a card and keeps it in the URL', async () => {
+    const { http, router } = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Certificado vencido/ }));
+
+    const filtered = await respondList(http, [ACME]);
+    expect(filtered.request.params.get('alert')).toBe('certificate_expired');
+    expect(filtered.request.params.has('search')).toBe(false);
+    await waitFor(() => expect(router.url).toBe('/plataforma/empresas?alerta=certificate_expired'));
+    await waitFor(() => expect(rowsOf()).toHaveLength(1));
+    expect(
+      screen.getByRole('button', { name: /^Certificado vencido/ }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByRole('button', { name: /^Todas/ }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    // The counts do not depend on the alert filter: they are not asked for again.
+    http.expectNone(isCounts);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Todas/ }));
+
+    const all = await respondList(http, [ACME, BETA]);
+    expect(all.request.params.has('alert')).toBe(false);
+    await waitFor(() => expect(router.url).toBe('/plataforma/empresas'));
+  });
+
+  it('opens a shared link with its alert filter and its search', async () => {
+    const { http } = await renderPlatformRoute('/plataforma/empresas?alerta=no_certificate&q=acme');
+    (await expectRequest(http, '/api/v1/plans')).flush({ success: true, data: PLANS });
+
+    const list = await respondList(http, [ACME]);
+    expect(list.request.params.get('alert')).toBe('no_certificate');
+    expect(list.request.params.get('search')).toBe('acme');
+    const counts = await expectRequest(http, isCounts);
+    expect(counts.request.params.get('search')).toBe('acme');
+    counts.flush(COUNTS);
+
+    expect(
+      (screen.getByRole('searchbox', { name: 'Buscar empresa' }) as HTMLInputElement).value,
+    ).toBe('acme');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /^Sin certificado/ }).getAttribute('aria-pressed'),
+      ).toBe('true'),
+    );
+  });
+
+  it('ignores an unknown alert in the URL', async () => {
+    const { http } = await renderPlatformRoute('/plataforma/empresas?alerta=whatever');
+    (await expectRequest(http, '/api/v1/plans')).flush({ success: true, data: PLANS });
+
+    const list = await respondList(http, [ACME, BETA]);
+    expect(list.request.params.has('alert')).toBe(false);
+    (await expectRequest(http, isCounts)).flush(COUNTS);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Todas/ }).getAttribute('aria-pressed')).toBe(
+        'true',
+      ),
+    );
+  });
+
+  it('follows the URL when it changes, as with the back button', async () => {
+    const { http, router } = await open();
+
+    await router.navigateByUrl('/plataforma/empresas?alerta=resolution_alert&q=beta');
+
+    const list = await respondList(http, [BETA]);
+    expect(list.request.params.get('alert')).toBe('resolution_alert');
+    expect(list.request.params.get('search')).toBe('beta');
+    (await expectRequest(http, isCounts)).flush({ ...COUNTS, total: 1 });
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('searchbox', { name: 'Buscar empresa' }) as HTMLInputElement).value,
+      ).toBe('beta'),
+    );
+    await waitFor(() => expect(filterCards()[0]).toEqual(['Todas: 1 empresa', 'false']));
+  });
+
+  it('tags every row with its alerts by name', async () => {
+    await open([{ ...ACME, alerts: ['certificate_expired', 'incomplete_setup'] }, BETA]);
+
+    const acme = within(screen.getByRole('list', { name: 'Alertas de Acme SAS' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.trim());
+    expect(acme).toEqual(['Certificado vencido', 'Configuración incompleta']);
+    expect(rowsOf()[1]?.[5]).toBe('Sin alertas');
+    expect(screen.queryByRole('list', { name: 'Alertas de Beta Ltda' })).toBeNull();
+  });
+
+  it('exports the list as CSV with the current search and alert filter', async () => {
+    const { http } = await open(
+      [ACME],
+      null,
+      '/plataforma/empresas?alerta=certificate_expired&q=acme',
+    );
+
+    await pickMenuItem('Exportar', 'CSV');
+
+    const request = await expectRequest(http, (r) => r.url === EXPORT_CSV);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    expect(request.request.params.get('search')).toBe('acme');
+    expect(request.request.params.get('alert')).toBe('certificate_expired');
+    expect(request.request.params.has('limit')).toBe(false);
+    request.flush(new Blob(['nombre;nit']), {
+      headers: { 'Content-Disposition': 'attachment; filename="empresas.csv"' },
+    });
+
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
+    const toasts = TestBed.inject(ToastStore);
+    await waitFor(() =>
+      expect(toasts.toasts().map((toast) => toast.text)).toEqual([
+        'Se descargó el archivo CSV de las empresas.',
+      ]),
+    );
+  });
+
+  it('exports the whole list to Excel when no filter is applied', async () => {
+    const { http } = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    const menu = await screen.findByRole('menu', { name: 'Exportar' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(['CSV', 'Excel (.xlsx)']);
+    const excel = within(menu).getByRole('menuitem', { name: 'Excel (.xlsx)' });
+    fireEvent.click(within(excel).getByText('Excel (.xlsx)'));
+
+    const request = await expectRequest(http, (r) => r.url === EXPORT_XLSX);
+    expect(request.request.responseType).toBe('blob');
+    expect(request.request.params.keys()).toEqual([]);
+    request.flush(new Blob(['xlsx']));
+
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows the message of the API in a toast when the export is too large', async () => {
+    const { http } = await open();
+
+    await pickMenuItem('Exportar', 'CSV');
+    const message =
+      'La exportación tiene más de 50.000 empresas, el máximo. Acote la búsqueda o filtre por una alerta.';
+    const { body, options } = problem(422, 'company.export_too_large', message);
+    // A download receives its error as a file too, as the Api sends it.
+    (await expectRequest(http, (r) => r.url === EXPORT_CSV)).flush(
+      new Blob([JSON.stringify(body)], { type: 'application/problem+json' }),
+      options,
+    );
+
+    const toasts = TestBed.inject(ToastStore);
+    await waitFor(() =>
+      expect(toasts.toasts().map((toast) => [toast.kind, toast.text])).toEqual([
+        ['error', message],
+      ]),
+    );
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
 describe('PlatformCompaniesPage activation', { timeout: 15_000 }, () => {
   const DEACTIVATE = '/api/v1/platform/companies/900123456/deactivate';
   const REACTIVATE = '/api/v1/platform/companies/800111222/reactivate';
@@ -378,7 +667,14 @@ describe('PlatformCompaniesPage activation', { timeout: 15_000 }, () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Asignar plan', 'Crear usuario', 'Usuarios', 'Desactivar']);
+    ).toEqual([
+      'Asignar plan',
+      'Crear usuario',
+      'Usuarios',
+      'Generar respaldo',
+      'Respaldos',
+      'Desactivar',
+    ]);
   });
 
   it('deactivates after the confirmation that explains the effects and updates the row by itself', async () => {

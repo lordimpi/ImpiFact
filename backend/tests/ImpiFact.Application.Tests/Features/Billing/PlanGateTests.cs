@@ -93,13 +93,81 @@ public sealed class PlanGateTests
         Assert.That(await extended.CheckIssueAsync(CompanyId, DocumentKind.Invoice, CancellationToken.None), Is.Null);
     }
 
-    // Las columnas qty_docs_* del PHP valen 0 por defecto: un plan sin cantidad para la familia no deja emitir.
-    [Test]
-    public async Task A_family_without_quantity_in_the_plan_has_none_left()
+    // Fase 7b, S2.1: antes una familia sin fila de cupo valía 0 y respondía plan.limit_reached; ahora no está en el paquete.
+    [TestCase(PlanPeriod.Monthly)]
+    [TestCase(PlanPeriod.Yearly)]
+    [TestCase(PlanPeriod.Package)]
+    public async Task A_family_without_a_quota_row_is_not_in_the_package(PlanPeriod period)
     {
-        var gate = Gate(Current(PlanPeriod.Package, quantity: 10, used: 0, kind: DocumentKind.Payroll));
+        var gate = Gate(Current(period, quantity: 10, used: 0, kind: DocumentKind.Payroll));
 
-        Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.Invoice, CancellationToken.None), Is.EqualTo(BillingErrors.PackageLimitReached));
+        var refused = await gate.CheckIssueAsync(CompanyId, DocumentKind.Invoice, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Code, Is.EqualTo("plan.family_not_included"));
+            Assert.That(refused?.Type, Is.EqualTo(Abstractions.Results.ErrorType.Forbidden));
+            Assert.That(refused?.Message, Is.EqualTo(
+                "El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que " +
+                "agregue ese paquete al plan."));
+        });
+    }
+
+    [TestCase(DocumentKind.Invoice, "la factura electrónica y sus notas")]
+    [TestCase(DocumentKind.Payroll, "la nómina electrónica")]
+    [TestCase(DocumentKind.EquivalentDocument, "el documento equivalente electrónico")]
+    [TestCase(DocumentKind.SupportDocument, "el documento soporte y su nota de ajuste")]
+    [TestCase(DocumentKind.Events, "los eventos RADIAN")]
+    [TestCase(DocumentKind.HealthInvoice, "la factura del sector salud")]
+    public void The_family_not_included_message_names_the_family(DocumentKind kind, string name)
+    {
+        Assert.That(BillingErrors.FamilyNotIncluded(kind).Message, Is.EqualTo(
+            $"El plan de la empresa no incluye {name}. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan."));
+    }
+
+    [Test]
+    public async Task An_included_family_with_a_zero_quantity_is_still_used_up()
+    {
+        var gate = Gate(Current(PlanPeriod.Package, quantity: 0, used: 0, kind: DocumentKind.SupportDocument));
+
+        Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.SupportDocument, CancellationToken.None),
+            Is.EqualTo(BillingErrors.PackageLimitReached));
+    }
+
+    [Test]
+    public async Task The_default_period_includes_a_family_without_a_quota_row()
+    {
+        var gate = Gate(Current(PlanPeriod.Default, quantity: 0, used: 0, kind: DocumentKind.Invoice));
+
+        Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.HealthInvoice, CancellationToken.None), Is.Null);
+    }
+
+    [Test]
+    public async Task An_inactive_plan_answers_inactive_also_for_a_family_it_does_not_include()
+    {
+        var gate = Gate(Current(PlanPeriod.Package, isActive: false, kind: DocumentKind.Invoice));
+
+        Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.HealthInvoice, CancellationToken.None), Is.EqualTo(BillingErrors.PlanInactive));
+    }
+
+    [Test]
+    public async Task The_health_invoice_family_uses_its_own_quota_and_not_the_invoice_one()
+    {
+        var plan = new Plan { Id = 1, Name = "Plan", Period = PlanPeriod.Package, IsActive = true };
+        var current = new CurrentPlan(
+            Guid.CreateVersion7(),
+            new PlanWithQuotas(plan, new Dictionary<DocumentKind, long> { [DocumentKind.Invoice] = 10, [DocumentKind.HealthInvoice] = 2 }),
+            Now.AddDays(-1),
+            null,
+            new Dictionary<DocumentKind, long> { [DocumentKind.Invoice] = 0, [DocumentKind.HealthInvoice] = 2 });
+        var gate = Gate(current);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.HealthInvoice, CancellationToken.None),
+                Is.EqualTo(BillingErrors.PackageLimitReached));
+            Assert.That(await gate.CheckIssueAsync(CompanyId, DocumentKind.Invoice, CancellationToken.None), Is.Null);
+        });
     }
 
     [Test]

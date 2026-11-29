@@ -82,8 +82,21 @@ public sealed class OpenApiContractTests
     [TestCase("PUT /api/v1/companies/{nit}/resolutions/{id}/next-number", "setResolutionNextNumber")]
     [TestCase("GET /api/v1/companies/{nit}/setup-status", "getCompanySetupStatus")]
     [TestCase("GET /api/v1/platform/companies", "listPlatformCompanies")]
+    [TestCase("GET /api/v1/platform/companies/alerts", "countPlatformCompanyAlerts")]
+    [TestCase("GET /api/v1/platform/companies/export.csv", "exportPlatformCompaniesCsv")]
+    [TestCase("GET /api/v1/platform/companies/export.xlsx", "exportPlatformCompaniesXlsx")]
     [TestCase("POST /api/v1/platform/companies/{nit}/deactivate", "deactivatePlatformCompany")]
+    [TestCase("GET /api/v1/platform/monitoring", "getPlatformMonitoring")]
     [TestCase("POST /api/v1/platform/companies/{nit}/reactivate", "reactivatePlatformCompany")]
+    [TestCase("GET /api/v1/platform/audit-logs", "listPlatformAuditLogs")]
+    [TestCase("POST /api/v1/backups", "requestCompanyBackup")]
+    [TestCase("GET /api/v1/backups", "listCompanyBackups")]
+    [TestCase("GET /api/v1/backups/{id}/download", "downloadCompanyBackup")]
+    [TestCase("GET /api/v1/backups/schedule", "getBackupSchedule")]
+    [TestCase("PUT /api/v1/backups/schedule", "setBackupSchedule")]
+    [TestCase("POST /api/v1/platform/companies/{nit}/backups", "requestPlatformCompanyBackup")]
+    [TestCase("GET /api/v1/platform/companies/{nit}/backups", "listPlatformCompanyBackups")]
+    [TestCase("GET /api/v1/platform/companies/{nit}/backups/{id}/download", "downloadPlatformCompanyBackup")]
     [TestCase("PUT /api/v1/companies/{nit}/plan", "assignCompanyPlan")]
     [TestCase("PUT /api/v1/companies/{nit}/logo", "saveCompanyLogo")]
     [TestCase("GET /api/v1/companies/{nit}/logo", "getCompanyLogo")]
@@ -223,6 +236,26 @@ public sealed class OpenApiContractTests
     }
 
     // Phase 7a, T7: health_fields is an optional, additive member of the invoice body (php-rules 17).
+    // Phase 7b, T2: the monitoring is a new operation with its own schema; the panel reads these three blocks.
+    [Test]
+    public void The_platform_monitoring_describes_the_dian_status_the_queue_and_the_recent_errors()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/monitoring").GetProperty("get");
+        var schemas = _document.GetProperty("components").GetProperty("schemas");
+        var response = operation.GetProperty("responses").GetProperty("200").GetProperty("content")
+            .GetProperty("application/json").GetProperty("schema");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Text(response, "$ref"), Is.EqualTo("#/components/schemas/PlatformMonitoringResponse"));
+            Assert.That(Text(operation, "summary"), Is.EqualTo("Ver el monitoreo de la plataforma"));
+            Assert.That(schemas.GetProperty("PlatformMonitoringResponse").GetProperty("properties").EnumerateObject().Select(property => property.Name),
+                Is.EquivalentTo(new[] { "generated_at", "dian", "queue", "recent_errors" }));
+            Assert.That(schemas.GetProperty("PlatformRecentError").GetProperty("properties").EnumerateObject().Select(property => property.Name),
+                Is.SupersetOf(new[] { "source", "occurred_at", "company_name", "company_nit", "type", "message" }));
+        });
+    }
+
     [TestCase("/api/v1/documents/invoices")]
     [TestCase("/api/v1/documents/invoices/test-set/{testSetId}")]
     public void The_invoice_body_accepts_optional_health_fields(string path)
@@ -264,6 +297,98 @@ public sealed class OpenApiContractTests
             Assert.That(health.GetProperty("description").GetString(), Is.EqualTo(HealthOnlyInInvoice));
         });
     }
+
+    // Phase 7b, T1a: the company alerts are additive: an optional query parameter and a new array in each item.
+    [Test]
+    public void The_platform_company_list_takes_an_optional_alert_and_returns_the_alerts_of_each_company()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/companies").GetProperty("get");
+        var alert = operation.GetProperty("parameters").EnumerateArray().Single(parameter => Text(parameter, "name") == "alert");
+        var item = _document.GetProperty("components").GetProperty("schemas").GetProperty("PlatformCompanyItem");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Text(alert, "in"), Is.EqualTo("query"));
+            Assert.That(alert.TryGetProperty("required", out var required) && required.GetBoolean(), Is.False);
+            Assert.That(item.GetProperty("properties").GetProperty("alerts").GetRawText(), Does.Contain("array"));
+            Assert.That(Names(item, "required"), Does.Not.Contain("alerts"));
+        });
+    }
+
+    // Phase 7b, T4: packages by family are additive: two optional request fields and two new response members.
+    [TestCase("/api/v1/plans", "post")]
+    [TestCase("/api/v1/plans/{id}", "put")]
+    public void The_plan_body_takes_optional_families_and_a_health_quota(string path, string method)
+    {
+        var schema = _document.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("requestBody")
+            .GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        if (schema.TryGetProperty("$ref", out var reference))
+        {
+            schema = _document.GetProperty("components").GetProperty("schemas").GetProperty(reference.GetString()!.Split('/')[^1]);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(schema.GetProperty("properties").GetProperty("families").GetRawText(), Does.Contain("array"));
+            Assert.That(schema.GetProperty("properties").TryGetProperty("qty_docs_health", out _), Is.True);
+            Assert.That(Names(schema, "required"), Does.Not.Contain("families").And.Not.Contain("qty_docs_health"));
+        });
+    }
+
+    [TestCase("PlanResponse", "families")]
+    [TestCase("PlanResponse", "qty_docs_health")]
+    [TestCase("DashboardPlanResponse", "families")]
+    public void The_plan_responses_list_the_families(string schemaName, string property)
+    {
+        var schema = _document.GetProperty("components").GetProperty("schemas").GetProperty(schemaName);
+
+        Assert.That(schema.GetProperty("properties").TryGetProperty(property, out _), Is.True);
+    }
+
+    // Phase 7b, T3: the platform audit viewer is a new read with optional filters only.
+    [Test]
+    public void The_platform_audit_log_list_takes_only_optional_filters_and_documents_its_items()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/audit-logs").GetProperty("get");
+        var parameters = operation.GetProperty("parameters").EnumerateArray().ToList();
+        var item = _document.GetProperty("components").GetProperty("schemas").GetProperty("PlatformAuditLogItem");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parameters.Select(parameter => Text(parameter, "name")), Is.EquivalentTo(new[]
+            {
+                "company_nit", "action", "entity_type", "actor_type", "from", "to", "cursor", "limit",
+            }));
+            Assert.That(parameters.Where(parameter => parameter.TryGetProperty("required", out var required) && required.GetBoolean()), Is.Empty);
+            Assert.That(parameters.Select(parameter => Text(parameter, "in")).Distinct(), Is.EqualTo(new[] { "query" }));
+            Assert.That(Text(operation, "summary"), Is.Not.Empty);
+            Assert.That(Text(operation, "description"), Does.Contain("***").And.Contain("platform:*"));
+            Assert.That(item.GetProperty("properties").EnumerateObject().Select(property => property.Name), Is.SupersetOf(new[]
+            {
+                "id", "created_at", "company_id", "company_name", "company_nit", "actor_type", "actor_id", "action", "entity_type",
+                "entity_id", "correlation_id", "ip", "user_agent", "changes",
+            }));
+        });
+    }
+
+    // Phase 7b, T6: invoices:write is additive; the routes of the invoice family say they take either scope, and the
+    // support document family and RADIAN keep documents:write only.
+    [TestCase("/api/v1/documents/invoices", "post")]
+    [TestCase("/api/v1/documents/invoices/aiu", "post")]
+    [TestCase("/api/v1/documents/credit-notes", "post")]
+    [TestCase("/api/v1/documents/calculate", "post")]
+    [TestCase("/api/v1/documents/batches", "post")]
+    [TestCase("/api/v1/customers", "post")]
+    public void An_invoice_family_route_takes_documents_write_or_invoices_write(string path, string method) =>
+        Assert.That(Text(_document.GetProperty("paths").GetProperty(path).GetProperty(method), "description"),
+            Does.Contain("**Permiso:** alcance `documents:write` o `invoices:write`."));
+
+    [TestCase("/api/v1/documents/support-documents")]
+    [TestCase("/api/v1/documents/support-documents/adjustment-notes")]
+    [TestCase("/api/v1/documents/{id}/events")]
+    public void A_support_document_or_radian_route_keeps_documents_write_only(string path) =>
+        Assert.That(Text(_document.GetProperty("paths").GetProperty(path).GetProperty("post"), "description"),
+            Does.Contain("**Permiso:** alcance `documents:write`.").And.Not.Contain("invoices:write"));
 
     [TestCase("/api/v1/documents/invoices")]
     [TestCase("/api/v1/documents/invoices/test-set/{testSetId}")]

@@ -35,7 +35,7 @@ public sealed class PasswordResetTokensMigrationTests
     }
 
     /// <summary>Tables created by migrations after PasswordResetTokens, which the revert also removes.</summary>
-    private static readonly string[] LaterTables = ["table document_batches"];
+    private static readonly string[] LaterTables = ["table document_batches", "table company_backups", "table company_backup_schedules"];
 
     private static IEnumerable<string> PasswordResetTokensShape(IEnumerable<string> lines) =>
         lines.Where(line => !line.StartsWith("table ", StringComparison.Ordinal));
@@ -62,7 +62,7 @@ public sealed class PasswordResetTokensMigrationTests
             Assert.That(up, Does.Contain("column revoked_at timestamp with time zone"));
             Assert.That(up, Does.Contain("index ux_password_reset_tokens_token_hash"));
             Assert.That(up, Does.Contain("index ix_password_reset_tokens_user_id"));
-            // Going back to ItemTaxRate also reverts the later migrations; of those, only DocumentBatches creates a table.
+            // Going back to ItemTaxRate also reverts the later migrations; of those, DocumentBatches and AddCompanyBackups create tables.
             Assert.That(up.Except(down), Is.EquivalentTo(LaterTables.Append("table password_reset_tokens").Concat(PasswordResetTokensShape(up))),
                 "Only the new table (and the tables of later migrations) go away.");
             Assert.That(down.Except(up), Is.Empty, "Reverting adds nothing.");

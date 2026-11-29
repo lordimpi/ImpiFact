@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tablero, avisos, llaves de API y plan · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="respaldos.html">Respaldos</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html" aria-current="page"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+            <ol>
+              <li><a href="#tablero">Tablero</a></li>
+              <li><a href="#avisos">Avisos</a></li>
+              <li><a href="#llaves-de-api">Llaves de API</a></li>
+              <li><a href="#mi-plan">Mi plan</a></li>
+            </ol>
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 12 de 13</p>
+          <h1 id="tablero-avisos-llaves-de-api-y-plan">Tablero, avisos, llaves de API y plan</h1>
+          <h2 id="tablero">Tablero</h2>
+          <p>
+            Al ingresar, el dueño y el vendedor ven el <strong>Tablero</strong> de la empresa activa
+            (la pantalla «Inicio»):
+          </p>
+          <ul>
+            <li>
+              <strong>Documentos del mes</strong>, <strong>Aceptados por la DIAN</strong>,
+              <strong>Rechazados o con error</strong> y <strong>Vigencia del certificado</strong>.
+            </li>
+            <li>
+              <strong>Últimos 12 meses</strong>: documentos por mes. «Ver los datos en una tabla»
+              muestra las mismas cifras en una tabla.
+            </li>
+            <li><strong>Documentos</strong> del mes por estado.</li>
+            <li><strong>Plan</strong>: el consumo del periodo.</li>
+            <li>
+              <strong>Certificado de firma</strong>: cuándo vence. Si vence pronto, el panel lo
+              resalta y dice «Renuévelo pronto.».
+            </li>
+            <li>
+              <strong>Resoluciones por agotarse</strong>: resoluciones con pocos números o por
+              vencer.
+            </li>
+          </ul>
+          <figure class="figure">
+            <a href="img/61-tablero-plan-certificado.png"
+              ><img
+                src="img/61-tablero-plan-certificado.png"
+                alt="Tablero: plan, certificado y resoluciones por agotarse."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 61.</span> Tablero: plan, certificado y resoluciones por agotarse.
+            </figcaption>
+          </figure>
+          <h2 id="avisos">Avisos</h2>
+          <p>
+            La campana de la barra superior muestra cuántos avisos sin leer tiene. ImpiFact avisa,
+            entre otras cosas, cuando la DIAN rechaza un documento, cuando el certificado está por
+            vencer y cuando una resolución se está quedando sin números o por vencer.
+          </p>
+          <ol>
+            <li>Haga clic en la campana para ver los últimos avisos.</li>
+            <li>«Marcar como leído» marca un aviso; «Marcar todos como leídos», todos.</li>
+            <li>
+              «Ver todos los avisos» abre la página <strong>Avisos</strong> (también en la barra
+              lateral), donde <strong>Mostrar</strong> filtra «Todos» o «Sin leer».
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/62-avisos-campana.png"
+              ><img
+                src="img/62-avisos-campana.png"
+                alt="Avisos desde la campana."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 62.</span> Avisos desde la campana.</figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/63-avisos.png"
+              ><img
+                src="img/63-avisos.png"
+                alt="Página «Avisos»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 63.</span> Página «Avisos».</figcaption>
+          </figure>
+          <h2 id="llaves-de-api">Llaves de API</h2>
+          <p>
+            Las llaves de API permiten que sus otros sistemas (tienda en línea, ERP) emitan y
+            consulten documentos de esta empresa sin usar el panel. Las usa quien hace la
+            integración.
+          </p>
+          <ol>
+            <li>En la barra lateral, haga clic en «Llaves de API».</li>
+            <li>
+              En <strong>Nueva llave</strong>, escriba el <strong>Nombre de la llave</strong> (para
+              reconocerla después, por ejemplo «Tienda en línea»).
+            </li>
+            <li>
+              Marque los <strong>Permisos</strong>: «Consultar documentos y descargar sus archivos»,
+              «Emitir documentos (facturas y notas)», «Emitir solo facturas y sus notas crédito y
+              débito (sin documento soporte ni eventos RADIAN)» o «Cambiar la configuración de la
+              empresa». Solo puede dar los permisos que usted tiene; quien emite documentos también
+              puede dar el de emitir solo facturas.
+            </li>
+            <li>
+              Si quiere que venza, escriba o elija en el calendario la fecha en
+              <strong>Vence el (opcional)</strong>.
+            </li>
+            <li>Haga clic en «Crear llave».</li>
+            <li>
+              En el diálogo <strong>Copie su llave ahora</strong>, haga clic en «Copiar llave»,
+              guárdela en un lugar seguro y haga clic en «Ya la copié».
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/64-llaves-api.png"
+              ><img
+                src="img/64-llaves-api.png"
+                alt="Pantalla «Llaves de API» con el formulario de una llave nueva."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 64.</span> Pantalla «Llaves de API» con el formulario de una llave nueva.
+            </figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/65-llave-creada.png"
+              ><img
+                src="img/65-llave-creada.png"
+                alt="Diálogo «Copie su llave ahora»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 65.</span> Diálogo «Copie su llave ahora».</figcaption>
+          </figure>
+          <div class="callout callout--warning" role="note">
+            <p>
+              <strong>Importante:</strong> por seguridad, esta es la única vez que la llave se
+              muestra completa. Si la pierde, revóquela y cree otra.
+            </p>
+          </div>
+          <p>
+            La tabla <strong>Llaves de la empresa</strong> muestra cómo comienza cada llave, sus
+            permisos, su vencimiento, su último uso y su estado. Con «Revocar», la llave deja de
+            funcionar en máximo un minuto y los sistemas que la usen ya no podrán conectarse.
+          </p>
+          <div class="callout callout--danger" role="note">
+            <p><strong>Advertencia:</strong> revocar una llave no se puede deshacer.</p>
+          </div>
+          <h2 id="mi-plan">Mi plan</h2>
+          <p>
+            En la barra lateral, haga clic en «Mi plan» para ver el plan contratado por la empresa,
+            su periodo y estado, los <strong>Paquetes incluidos</strong> y los
+            <strong>Documentos del periodo</strong>: cuántos ha usado y cuántos le quedan de cada
+            familia. El consumo sube cuando la DIAN acepta un documento. Una factura del sector
+            salud cuenta en su propio paquete; sus notas cuentan en facturas y notas.
+          </p>
+          <figure class="figure">
+            <a href="img/66-mi-plan.png"
+              ><img
+                src="img/66-mi-plan.png"
+                alt="Pantalla «Mi plan»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 66.</span> Pantalla «Mi plan».</figcaption>
+          </figure>
+          <p>
+            Si la empresa no tiene un plan contratado, comuníquese con su proveedor de ImpiFact.
+          </p>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a
+            class="pager__link pager__link--prev"
+            href="documentos-recibidos-y-eventos-radian.html"
+            rel="prev"
+            ><span>Anterior</span> Documentos recibidos y eventos RADIAN</a
+          >
+          <a
+            class="pager__link pager__link--next"
+            href="preguntas-frecuentes-y-solucion-de-problemas.html"
+            rel="next"
+            ><span>Siguiente</span> Preguntas frecuentes y solución de problemas</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

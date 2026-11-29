@@ -20,11 +20,14 @@
     "company": "Empresa",
     "production": "Paso a producción",
     "companyUsers": "Usuarios",
+    "companyBackups": "Respaldos",
     "notifications": "Avisos",
     "apiKeys": "Llaves de API",
     "plan": "Mi plan",
     "platformPlans": "Planes",
-    "platformCompanies": "Empresas"
+    "platformCompanies": "Empresas",
+    "platformMonitoring": "Monitoreo",
+    "platformAuditLogs": "Auditoría"
   },
   "navGroups": {
     "issue": "Emisión",
@@ -36,7 +39,7 @@
     "switchCompany": "{{ name }}, elegir otra empresa activa",
     "platform": "Administración de la plataforma",
     "help": "Ayuda",
-    "helpLabel": "Ayuda: manual de uso (PDF, se abre en otra pestaña)",
+    "helpLabel": "Ayuda: manual de uso (se abre en otra pestaña)",
     "darkMode": "Activar modo oscuro",
     "lightMode": "Activar modo claro"
   },

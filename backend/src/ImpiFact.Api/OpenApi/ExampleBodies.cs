@@ -288,6 +288,13 @@ internal static class ExampleBodies
             """), "Sin `password` queda la contraseña guardada si el servidor, el puerto, el usuario y el cifrado no cambian; la primera vez es obligatoria."),
     ];
 
+    public static RequestExample[] BackupSchedule { get; } =
+    [
+        new("semanal", "Un respaldo programado cada semana", Parse("""{ "frequency": "weekly" }""")),
+        new("mensual", "Un respaldo programado cada mes", Parse("""{ "frequency": "monthly" }""")),
+        new("apagado", "Apagar la programación", Parse("""{ "frequency": "off" }""")),
+    ];
+
     public static RequestExample[] MergePdfs { get; } =
     [
         new("tres-documentos", "Unir los PDF de tres documentos", Parse("""
@@ -324,6 +331,19 @@ internal static class ExampleBodies
               "period": 3
             }
             """)),
+        new("salud", "Paquetes de factura y de factura del sector salud", Parse("""
+            {
+              "name": "Salud 500",
+              "families": ["invoice", "health_invoice"],
+              "qty_docs_invoice": 200,
+              "qty_docs_payroll": 0,
+              "qty_docs_radian": 0,
+              "qty_docs_ds": 0,
+              "qty_docs_health": 500,
+              "period": 2,
+              "observations": "IPS: facturas y notas, y facturas del sector salud."
+            }
+            """), "Con `families` el plan incluye solo esas familias; las demás responden 403 (`plan.family_not_included`) al emitir."),
     ];
 
     public static RequestExample[] AssignPlan { get; } =

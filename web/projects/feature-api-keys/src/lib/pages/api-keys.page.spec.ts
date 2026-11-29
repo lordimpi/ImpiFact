@@ -94,6 +94,35 @@ describe('ApiKeysPage', () => {
     expect(screen.queryByRole('checkbox', { name: /configuración/ })).toBeNull();
   });
 
+  it('offers invoices:write to a session that issues everything, after documents:write', async () => {
+    await open([], { scopes: ['documents:read', 'documents:write', 'config:write'] });
+
+    const everything = await screen.findByRole('checkbox', { name: /Emitir documentos/ });
+    const invoices = screen.getByRole('checkbox', { name: /Emitir solo facturas/ });
+    expect(
+      everything.compareDocumentPosition(invoices) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('does not offer invoices:write to a session that cannot issue', async () => {
+    await open([], { scopes: ['documents:read', 'config:write'] });
+
+    expect(await screen.findByRole('checkbox', { name: /configuración/ })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /Emitir solo facturas/ })).toBeNull();
+  });
+
+  it('lets the administrator of the company in', async () => {
+    const admin = await renderApiKeysRoute('/llaves-api', { roles: ['admin'] });
+    await respondList(admin.http, []);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Llaves de API' })).toBeTruthy();
+  });
+
+  it('keeps the accountant out and sends them home', async () => {
+    const { router } = await renderApiKeysRoute('/llaves-api', { roles: ['accountant'] });
+
+    expect(router.url).toBe('/');
+  });
+
   it('lists the keys of the company from the API, without the session notice', async () => {
     const { http } = await renderApiKeysRoute('/llaves-api');
     const request = await respondList(http, [ERP_KEY]);

@@ -68,6 +68,25 @@ async function addProduct(http: Awaited<ReturnType<typeof renderDocumentsRoute>>
   fireEvent.click(await screen.findByRole('button', { name: /Agregar Servicio de consultoría/ }));
 }
 
+/** A customer and a product line with the server totals: only the variant's fields are missing. */
+async function readyToIssue() {
+  const rendered = await renderDocumentsRoute('/documentos/nuevo');
+  await chooseCustomer(rendered.http);
+  await addProduct(rendered.http);
+  (await waitFor(() => rendered.http.expectOne(isCalculate))).flush(CALCULATION);
+  await screen.findByTestId('payable');
+  return rendered;
+}
+
+const ISSUED = {
+  message: 'ok',
+  QRStr: '',
+  urlinvoiceattached: '',
+  urlinvoicepdf: '',
+  urlinvoicexml: '',
+  document: { id: 'doc-9', full_number: 'SETP990000009', status: 'Queued' },
+};
+
 /** Opens the Optimus select named `label` and clicks its option `option`. */
 async function choose(label: RegExp, option: string): Promise<void> {
   fireEvent.click(screen.getByRole('combobox', { name: label }));
@@ -293,28 +312,66 @@ describe('InvoiceIssuePage', () => {
     });
   });
 
-  describe('health sector', () => {
-    async function readyToIssue() {
-      const rendered = await renderDocumentsRoute('/documentos/nuevo');
-      await chooseCustomer(rendered.http);
-      await addProduct(rendered.http);
-      (await waitFor(() => rendered.http.expectOne(isCalculate))).flush(CALCULATION);
-      await screen.findByTestId('payable');
-      return rendered;
-    }
+  describe('plan packages', () => {
+    it('hides «Factura del sector salud» when the plan does not include the health package', async () => {
+      await renderDocumentsRoute('/documentos/nuevo', {}, ['invoice']);
 
+      fireEvent.click(await screen.findByRole('combobox', { name: /^Tipo de factura/ }));
+
+      expect(await screen.findByRole('option', { name: /^Factura AIU/ })).toBeTruthy();
+      expect(screen.queryByRole('option', { name: 'Factura del sector salud' })).toBeNull();
+    });
+
+    it('offers «Factura del sector salud» when the plan includes it', async () => {
+      await renderDocumentsRoute('/documentos/nuevo', {}, ['invoice', 'health_invoice']);
+
+      fireEvent.click(await screen.findByRole('combobox', { name: /^Tipo de factura/ }));
+
+      expect(await screen.findByRole('option', { name: 'Factura del sector salud' })).toBeTruthy();
+    });
+
+    it(
+      'shows the message of a family the plan does not include (403)',
+      async () => {
+        const { http, toasts } = await renderDocumentsRoute('/documentos/nuevo');
+        await chooseCustomer(http);
+        await addProduct(http);
+        (await waitFor(() => http.expectOne(isCalculate))).flush(CALCULATION);
+        await screen.findByTestId('payable');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Emitir factura' }));
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices'));
+        issue.flush(
+          {
+            code: 'plan.family_not_included',
+            message:
+              'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.',
+          },
+          { status: 403, statusText: 'Forbidden' },
+        );
+
+        // Core shows an error without field errors as a toast, with the Api's message.
+        await waitFor(() =>
+          expect(toasts.toasts().map((toast) => toast.text)).toContain(
+            'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.',
+          ),
+        );
+      },
+      LONG_FLOW_MS,
+    );
+  });
+
+  describe('health sector', () => {
     function typeDate(label: RegExp, value: string): void {
       const input = screen.getByRole('combobox', { name: label });
       fireEvent.keyDown(input, { key: '1' });
       fireEvent.input(input, { target: { value } });
     }
 
-    /** Turns the section on and fills the period, the operation and the shared Collection. */
+    /** Chooses the health-sector invoice type and fills the period and the operation. */
     async function fillHealth(operation: string): Promise<void> {
+      await choose(/^Tipo de factura/, 'Factura del sector salud');
       // The health card is a deferred block: it appears once its chunk loads.
-      fireEvent.click(
-        await screen.findByRole('checkbox', { name: 'Es una factura del sector salud' }),
-      );
       await screen.findByRole('combobox', { name: /^Inicio del periodo facturado/ });
       typeDate(/^Inicio del periodo facturado/, '01/11/2026');
       typeDate(/^Fin del periodo facturado/, '14/11/2026');
@@ -339,7 +396,7 @@ describe('InvoiceIssuePage', () => {
       screen.getByRole('button', { name: 'Emitir factura' }) as HTMLButtonElement;
 
     it(
-      'shows its fields only when turned on and sends health_fields with the shared data',
+      'shows its fields only when chosen and sends health_fields with the shared data',
       async () => {
         const { http } = await readyToIssue();
         expect(screen.queryByText(/Inicio del periodo facturado/)).toBeNull();
@@ -498,6 +555,170 @@ describe('InvoiceIssuePage', () => {
         await waitFor(() =>
           expect(within(field).queryByText('El código del prestador no existe.')).toBeNull(),
         );
+      },
+      LONG_FLOW_MS,
+    );
+  });
+
+  describe('invoice types', () => {
+    const submitButton = () =>
+      screen.getByRole('button', { name: 'Emitir factura' }) as HTMLButtonElement;
+
+    it(
+      'shows only the fields of the chosen invoice type',
+      async () => {
+        await readyToIssue();
+        expect(screen.queryByLabelText(/^Objeto del contrato/)).toBeNull();
+        expect(screen.queryByText(/Inicio del periodo facturado/)).toBeNull();
+
+        await choose(/^Tipo de factura/, 'Factura AIU (administración, imprevistos y utilidad)');
+        expect(await screen.findByLabelText(/^Objeto del contrato/)).toBeTruthy();
+        expect(screen.queryByText(/NIT del mandante/)).toBeNull();
+
+        await choose(/^Tipo de factura/, 'Factura de mandato (venta por cuenta de terceros)');
+        expect(await screen.findByLabelText(/^NIT del mandante/)).toBeTruthy();
+        expect(screen.queryByLabelText(/^Objeto del contrato/)).toBeNull();
+
+        await choose(/^Tipo de factura/, 'Factura estándar');
+        await waitFor(() => expect(screen.queryByLabelText(/^NIT del mandante/)).toBeNull());
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'issues an AIU invoice on its route and shows the 422 of the contract object on that field',
+      async () => {
+        const { http } = await readyToIssue();
+        await choose(/^Tipo de factura/, 'Factura AIU (administración, imprevistos y utilidad)');
+        const note = await screen.findByLabelText(/^Objeto del contrato/);
+        expect(
+          screen.getByText(
+            'Ninguna línea se llama «Administración»: la nota del contrato no saldrá en la factura.',
+          ),
+        ).toBeTruthy();
+        expect(submitButton().disabled).toBe(true);
+
+        fireEvent.input(note, { target: { value: 'Remodelación de oficinas' } });
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        // The preview checks only the national invoice rules: it is off for the variants.
+        expect(
+          (screen.getByRole('button', { name: 'Vista previa' }) as HTMLButtonElement).disabled,
+        ).toBe(true);
+        fireEvent.click(submitButton());
+
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices/aiu'));
+        expect(issue.request.body.noteAIU).toBe('Remodelación de oficinas');
+        expect(issue.request.body.type_document_id).toBe(1);
+        issue.flush(
+          {
+            code: 'validation.failed',
+            message: 'La solicitud tiene errores de validación.',
+            errors: { noteAIU: ['El objeto del contrato es demasiado largo.'] },
+          },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
+
+        const field = note.closest('.ui-field') as HTMLElement;
+        expect(
+          await within(field).findByText('El objeto del contrato es demasiado largo.'),
+        ).toBeTruthy();
+        expect(note.getAttribute('aria-invalid')).toBe('true');
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'adds the AIU lines with the description that carries the contract note',
+      async () => {
+        await readyToIssue();
+        await choose(/^Tipo de factura/, 'Factura AIU (administración, imprevistos y utilidad)');
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'Agregar las líneas de administración, imprevistos y utilidad',
+          }),
+        );
+
+        await waitFor(() =>
+          expect(
+            screen
+              .getAllByLabelText(/^Descripción/)
+              .map((input) => (input as HTMLInputElement).value),
+          ).toEqual(['Servicio de consultoría', 'Administración', 'Imprevistos', 'Utilidad']),
+        );
+        await waitFor(() =>
+          expect(screen.queryByText(/Ninguna línea se llama «Administración»/)).toBeNull(),
+        );
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'issues a mandate invoice with the mandator and its check digit on the line',
+      async () => {
+        const { http } = await readyToIssue();
+        await choose(/^Tipo de factura/, 'Factura de mandato (venta por cuenta de terceros)');
+        const nit = await screen.findByLabelText(/^NIT del mandante/);
+        fireEvent.input(nit, { target: { value: '900123456' } });
+        expect(await screen.findByText('Dígito de verificación: 8')).toBeTruthy();
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices/mandate'));
+        expect(issue.request.body.invoice_lines[0].agentparty).toBe('900123456');
+        expect(issue.request.body.invoice_lines[0].agentparty_dv).toBe('8');
+        issue.flush(ISSUED);
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'issues a transport invoice that marks a line without RNDC consignment',
+      async () => {
+        const { http } = await readyToIssue();
+        await choose(/^Tipo de factura/, 'Factura de transporte de carga');
+        const rndc = await screen.findByRole('checkbox', {
+          name: 'Esta línea es una remesa del RNDC',
+        });
+        fireEvent.click(rndc);
+        expect(await screen.findByLabelText(/^Número de la remesa en el RNDC/)).toBeTruthy();
+        expect(submitButton().disabled).toBe(true);
+        fireEvent.click(rndc);
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices/transport'));
+        expect(issue.request.body.invoice_lines[0].is_RNDC).toBe(false);
+        expect(issue.request.body.invoice_lines[0].RNDC_consignment_number).toBeUndefined();
+      },
+      LONG_FLOW_MS,
+    );
+
+    it(
+      'issues an export invoice as type 2 with its delivery terms',
+      async () => {
+        const { http } = await readyToIssue();
+        await choose(/^Tipo de factura/, 'Factura de exportación');
+        await screen.findByRole('combobox', { name: /^Incoterm/ });
+        expect(submitButton().disabled).toBe(true);
+
+        await choose(/^Incoterm/, 'FOB: franco a bordo');
+        fireEvent.input(screen.getByLabelText(/^Condiciones del transporte/), {
+          target: { value: 'Flete pagado por el comprador' },
+        });
+        fireEvent.input(screen.getByLabelText(/^Responsable del riesgo/), {
+          target: { value: 'El comprador desde el puerto' },
+        });
+
+        await waitFor(() => expect(submitButton().disabled).toBe(false));
+        fireEvent.click(submitButton());
+        const issue = await waitFor(() => http.expectOne('/api/v1/documents/invoices/export'));
+        expect(issue.request.body.type_document_id).toBe(2);
+        expect(issue.request.body.deliveryterms).toEqual({
+          special_terms: 'Flete pagado por el comprador',
+          loss_risk_responsibility_code: 'FOB',
+          loss_risk: 'El comprador desde el puerto',
+        });
+        expect(issue.request.body.idcurrency).toBeUndefined();
       },
       LONG_FLOW_MS,
     );

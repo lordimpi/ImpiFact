@@ -8,6 +8,7 @@ import {
   InactivityMonitor,
   MyCompaniesStore,
   NotificationsStore,
+  PlanFamiliesStore,
   SessionStore,
   ToastStore,
   UNSAVED_CHANGES_CONFIRM,
@@ -79,12 +80,19 @@ function fakes(
     markRead: vi.fn(async () => true),
     markAllRead: vi.fn(async () => 0),
   };
-  return { session, monitor, directory, notifications };
+  // Families of the current plan (phase 7b, S2.1); null means unknown, so nothing is hidden.
+  const families = signal<string[] | null>(null);
+  const planFamilies = {
+    families,
+    includes: (family: string) => families() === null || families()!.includes(family),
+    sync: vi.fn(async () => undefined),
+  };
+  return { session, monitor, directory, notifications, planFamilies };
 }
 
 describe('App shell', () => {
   async function renderShell(options: Parameters<typeof fakes>[0] = {}) {
-    const { session, monitor, directory, notifications } = fakes(options);
+    const { session, monitor, directory, notifications, planFamilies } = fakes(options);
     const result = await render(App, {
       // The sidebar and the top bar are deferred blocks: they render as in the app once their trigger fires.
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
@@ -98,11 +106,12 @@ describe('App shell', () => {
         { provide: InactivityMonitor, useValue: monitor },
         { provide: MyCompaniesStore, useValue: directory },
         { provide: NotificationsStore, useValue: notifications },
+        { provide: PlanFamiliesStore, useValue: planFamilies },
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
-    return { ...result, session, monitor, directory, notifications };
+    return { ...result, session, monitor, directory, notifications, planFamilies };
   }
 
   it('shows only the content, without sidebar or top bar, to an anonymous visitor', async () => {
@@ -159,6 +168,30 @@ describe('App shell', () => {
     await waitFor(() => expect(within(nav).queryByRole('list', { name: 'Emisión' })).toBeNull());
     expect(within(nav).queryByRole('link', { name: 'Nueva factura' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Documento soporte' })).toBeNull();
+  });
+
+  it('hides the support document and RADIAN entries when the plan does not include them', async () => {
+    const view = await renderShell({
+      authenticated: true,
+      companies: ['company-1'],
+      roles: ['owner'],
+      scopes: ['documents:read', 'documents:write'],
+    });
+    const nav = await screen.findByRole('navigation', { name: 'Navegación principal' });
+    expect(within(nav).getByRole('link', { name: 'Documento soporte' })).toBeTruthy();
+
+    view.planFamilies.families.set(['invoice', 'health_invoice']);
+
+    await waitFor(() =>
+      expect(within(nav).queryByRole('link', { name: 'Documento soporte' })).toBeNull(),
+    );
+    expect(within(nav).queryByRole('link', { name: 'Documentos recibidos' })).toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Nueva factura' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'Documentos' })).toBeTruthy();
+
+    view.planFamilies.families.set(['invoice', 'support_document', 'events']);
+    expect(await within(nav).findByRole('link', { name: 'Documentos recibidos' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'Documento soporte' })).toBeTruthy();
   });
 
   it('marks the entry of the current page', async () => {
@@ -280,11 +313,15 @@ describe('App shell', () => {
     expect(within(nav).getByRole('link', { name: 'Usuarios' }).getAttribute('href')).toBe(
       '/empresa/usuarios',
     );
+    expect(within(nav).getByRole('link', { name: 'Respaldos' }).getAttribute('href')).toBe(
+      '/empresa/respaldos',
+    );
 
     view.session.roles.set(['seller']);
     await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Empresa' })).toBeNull());
     expect(within(nav).queryByRole('link', { name: 'Paso a producción' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Usuarios' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Respaldos' })).toBeNull();
   });
 
   it('shows the name of the active company in the top bar', async () => {
@@ -364,6 +401,12 @@ describe('App shell', () => {
     );
     expect(within(nav).getByRole('link', { name: 'Empresas' }).getAttribute('href')).toBe(
       '/plataforma/empresas',
+    );
+    expect(within(nav).getByRole('link', { name: 'Monitoreo' }).getAttribute('href')).toBe(
+      '/plataforma/monitoreo',
+    );
+    expect(within(nav).getByRole('link', { name: 'Auditoría' }).getAttribute('href')).toBe(
+      '/plataforma/logs',
     );
     expect(within(nav).queryByRole('link', { name: 'Llaves de API' })).toBeNull();
   });

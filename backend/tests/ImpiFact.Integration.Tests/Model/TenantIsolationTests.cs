@@ -27,7 +27,7 @@ public sealed class TenantIsolationTests
         typeof(Item), typeof(Document), typeof(DocumentLine), typeof(DocumentTax), typeof(DocumentLineTax),
         typeof(DocumentAllowanceCharge), typeof(DocumentPayment), typeof(DocumentReference), typeof(DocumentFile),
         typeof(DianSubmission), typeof(DocumentEvent), typeof(ReceivedDocument), typeof(DocumentBatch), typeof(NumberingSequence),
-        typeof(CompanyPlan), typeof(Notification), typeof(IdempotencyKey),
+        typeof(CompanyPlan), typeof(Notification), typeof(IdempotencyKey), typeof(CompanyBackup), typeof(CompanyBackupSchedule),
     ];
 
     private static readonly MethodInfo CompanyIdsMethod =

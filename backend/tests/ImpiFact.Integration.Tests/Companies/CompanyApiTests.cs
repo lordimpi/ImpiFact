@@ -56,7 +56,7 @@ public sealed class CompanyApiTests
                 Assert.That((company.LanguageId, company.CountryId, company.TypeCurrencyId, company.TypeOperationId), Is.EqualTo((79, 46, 35, 10)));
                 Assert.That(company.TaxId, Is.EqualTo(15), "Regime 2 defaults the tax to 15.");
                 Assert.That(company.Phone, Is.EqualTo("3216547"), "The legacy contract sends the phone as a number.");
-                Assert.That(environments.Select(row => row.DocumentKind), Is.EquivalentTo(Enum.GetValues<DocumentKind>()));
+                Assert.That(environments.Select(row => row.DocumentKind), Is.EquivalentTo(Enum.GetValues<DocumentKind>().Where(kind => kind != DocumentKind.HealthInvoice)));
                 Assert.That(environments.Select(row => row.TypeEnvironmentId), Is.All.EqualTo(2));
                 Assert.That(liabilities, Is.EquivalentTo(new[] { 7, 14 }));
                 Assert.That((customer.IdentificationNumber, customer.Name, customer.TypeDocumentIdentificationId), Is.EqualTo(("2222222222", "Cliente por Defecto", 3)));

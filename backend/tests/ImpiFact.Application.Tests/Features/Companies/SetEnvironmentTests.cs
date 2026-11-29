@@ -17,7 +17,7 @@ public sealed class SetEnvironmentTests
         _companies = new FakeCompanyRepository();
         _own = CompanySamples.Company();
         _companies.Stored.Add(_own);
-        foreach (var kind in Enum.GetValues<DocumentKind>())
+        foreach (var kind in Enum.GetValues<DocumentKind>().Where(kind => kind != DocumentKind.HealthInvoice))
         {
             _companies.Stored.Add(new CompanyEnvironment { CompanyId = _own.Id, DocumentKind = kind, TypeEnvironmentId = 2 });
         }

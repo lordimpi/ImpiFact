@@ -1658,6 +1658,128 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                     b.ToTable("companies", (string)null);
                 });
 
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("error_message");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("expires_at");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("requested_by_id");
+
+                    b.Property<short>("RequestedByType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("requested_by_type");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("started_at");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_backups");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_company_backups_status");
+
+                    b.HasIndex("CompanyId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_company_backups_company_id_created_at");
+
+                    b.ToTable("company_backups", (string)null);
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackupSchedule", b =>
+                {
+                    b.Property<Guid>("CompanyId")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<short>("Frequency")
+                        .HasColumnType("smallint")
+                        .HasColumnName("frequency");
+
+                    b.Property<DateTimeOffset?>("LastRequestedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("last_requested_at");
+
+                    b.Property<DateTimeOffset?>("NextRunAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CompanyId")
+                        .HasName("pk_company_backup_schedules");
+
+                    b.HasIndex("NextRunAt")
+                        .HasDatabaseName("ix_company_backup_schedules_next_run_at");
+
+                    b.ToTable("company_backup_schedules", (string)null);
+                });
+
             modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyEnvironment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3708,6 +3830,21 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         {
                             Id = new Guid("0193a000-0000-7000-8000-000000000005"),
                             Name = "customer"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000006"),
+                            Name = "admin"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Name = "accountant"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000008"),
+                            Name = "billing_assistant"
                         });
                 });
 
@@ -4526,6 +4663,26 @@ namespace ImpiFact.Infrastructure.MySql.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_companies_type_regimes");
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackup", b =>
+                {
+                    b.HasOne("ImpiFact.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_backups_companies");
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackupSchedule", b =>
+                {
+                    b.HasOne("ImpiFact.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_backup_schedules_companies");
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyEnvironment", b =>

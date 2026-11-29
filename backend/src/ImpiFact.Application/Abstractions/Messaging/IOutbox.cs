@@ -55,4 +55,7 @@ public static class OutboxMessageTypes
 
     /// <summary>Armar y firmar otra revisión del AttachedDocument de un documento aceptado (ruta <c>regenerate-attached-document</c>).</summary>
     public const string RegenerateAttachedDocument = "RegenerateAttachedDocument";
+
+    /// <summary>Armar el ZIP de un respaldo de la empresa y guardarlo en el almacenamiento de archivos (fase 7b, T7).</summary>
+    public const string GenerateCompanyBackup = "GenerateCompanyBackup";
 }

@@ -10,7 +10,12 @@ import {
   DashboardResolutionResponse,
   getDashboardSummary,
 } from '@impifact/api';
-import { SKIP_ERROR_TOAST, SessionStore } from '@impifact/core';
+import {
+  PLAN_READER_ROLES,
+  SKIP_ERROR_TOAST,
+  SessionStore,
+  canIssueInvoices,
+} from '@impifact/core';
 import {
   BadgeComponent,
   CardActionsDirective,
@@ -37,6 +42,7 @@ const KNOWN_KINDS = [
   'support_document',
   'support_document_adjustment_note',
   'events',
+  'health_invoice',
 ];
 const KNOWN_STATUSES = [
   'Received',
@@ -125,8 +131,10 @@ export class DashboardPage {
   });
   private readonly data = computed(() => (this.summary.hasValue() ? this.summary.value() : null));
 
-  protected readonly canIssue = computed(() => this.session.hasScope('documents:write'));
-  protected readonly isOwner = computed(() => this.session.hasRole('owner'));
+  /** Issues invoices: `documents:write` or `invoices:write` (the billing assistant, phase 7b). */
+  protected readonly canIssue = computed(() => canIssueInvoices(this.session));
+  /** Opens the plan page: the owner, the administrator and the accountant. */
+  protected readonly canSeePlan = computed(() => this.session.hasRole(...PLAN_READER_ROLES));
 
   protected readonly monthName = computed(() => {
     const date = monthDate(this.data()?.current_month?.month);

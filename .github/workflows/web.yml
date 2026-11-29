@@ -1,14 +1,15 @@
 # Integración continua del panel Angular (docs/Arquitectura frontend.md, secciones 11, 12 y 18).
-# Solo corre cuando cambia algo de web/ o este mismo archivo (CI filtrado por ruta, ADR-28).
+# Solo corre cuando cambia algo de web/, el manual de uso (docs/manual, fuente del manual web) o este mismo archivo (CI
+# filtrado por ruta, ADR-28).
 name: web
 
 on:
   push:
     branches: [main, develop]
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "docs/manual/**", ".github/workflows/web.yml"]
   pull_request:
     branches: [main, develop]
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "docs/manual/**", ".github/workflows/web.yml"]
 
 permissions:
   contents: read
@@ -48,6 +49,11 @@ jobs:
       # ESLint (incluye las fronteras entre librerías) y formato con Prettier.
       - name: Lint
         run: npm run lint
+
+      # El manual web (projects/app/public/manual) se genera desde docs/manual y va en el repositorio, porque la imagen
+      # del panel se construye solo con web/: pruebas del generador y falla si no se volvió a generar tras un cambio.
+      - name: Web manual
+        run: npm run manual:web:test && npm run manual:web:check
 
       # Unitarias con Vitest (ejecutor por defecto de Angular CLI) en todos los proyectos.
       - name: Unit tests

@@ -1,0 +1,61 @@
+/* Company backups page: the schedule and what the ZIP carries side by side on wide screens, the list below. */
+:host {
+  display: block;
+}
+
+.backups-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-space-4);
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+/* The page title keeps its own bottom margin: cancel the flex gap after it. */
+.backups-page > ui-page-title {
+  margin-block-end: calc(-1 * var(--if-space-4));
+}
+
+.backups-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--if-space-2);
+}
+
+.backups-grid {
+  display: grid;
+  gap: var(--if-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.backups-contents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-space-2);
+  margin: 0;
+  padding-inline-start: var(--if-space-5);
+  color: var(--if-color-text);
+}
+
+.backups-pending {
+  margin: 0;
+  padding: var(--if-space-3) var(--if-space-4);
+  border-radius: var(--if-radius-md, 0.5rem);
+  background: var(--if-color-info-subtle);
+  color: var(--if-color-text);
+}
+
+.backups-nowrap {
+  white-space: nowrap;
+}
+
+.backups-muted {
+  color: var(--if-color-text-muted);
+}
+
+.backups-error {
+  display: block;
+  margin-block-start: var(--if-space-1);
+  color: var(--if-color-text-muted);
+  font-size: var(--if-font-size-sm);
+}

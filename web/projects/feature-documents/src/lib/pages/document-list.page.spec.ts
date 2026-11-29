@@ -181,6 +181,18 @@ describe('DocumentListPage', () => {
     expect(screen.queryByRole('button', { name: 'Reenviar correo' })).toBeNull();
   });
 
+  it('offers the billing assistant to issue invoices and notes with invoices:write', async () => {
+    const { http } = await renderDocumentsRoute('/documentos', {
+      roles: ['billing_assistant'],
+      scopes: ['documents:read', 'invoices:write'],
+    });
+    (await waitFor(() => http.expectOne(isList))).flush({ items: [ROW], next_cursor: null });
+
+    await screen.findByText('SETP990000001');
+    expect(screen.getByRole('link', { name: 'Emitir factura' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reenviar correo' })).toBeTruthy();
+  });
+
   it('exports the CSV from the Exportar menu with the same filters through HttpClient and saves the file', async () => {
     const { http, toasts } = await renderDocumentsRoute('/documentos?tipo=invoice&estado=Accepted');
     (await waitFor(() => http.expectOne(isList))).flush({ items: [ROW], next_cursor: null });

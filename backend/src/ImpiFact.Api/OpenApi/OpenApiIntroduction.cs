@@ -45,7 +45,9 @@ internal static class OpenApiIntroduction
            `token` la API key de la empresa. Se muestra una sola vez: guárdela en un lugar seguro.
         2. **Configurar la empresa** con su propia llave: software ante la DIAN (`PUT /api/v1/companies/{nit}/software`),
            certificado de firma (`PUT .../certificate`) y resolución de numeración (`PUT .../resolution`). Si la empresa
-           tiene un plan de documentos, la plataforma se lo asigna con `PUT /api/v1/companies/{nit}/plan`.
+           tiene un plan de documentos, la plataforma se lo asigna con `PUT /api/v1/companies/{nit}/plan`. El plan se
+           vende por paquetes de familias (factura, nómina, documento soporte, eventos RADIAN y factura del sector salud):
+           emitir una familia que el plan no incluye responde 403 (`plan.family_not_included`).
         3. **Emitir** una factura o una nota: `POST /api/v1/documents/invoices`, `.../credit-notes` o `.../debit-notes`.
            La respuesta es inmediata: el documento queda firmado, con su CUFE o CUDE (código único de la factura o de la
            nota) y en cola (`Queued`), todavía sin respuesta de la DIAN.
@@ -88,9 +90,17 @@ internal static class OpenApiIntroduction
         | Alcance | Permite |
         | --- | --- |
         | `{{ApiScopes.DocumentsWrite}}` | Emitir facturas y notas, regenerar el PDF o el AttachedDocument y reenviar el correo. |
+        | `{{ApiScopes.InvoicesWrite}}` | Solo facturas (todas sus variantes) y sus notas crédito y débito: emitir, calcular, ver la vista previa, armar lotes, manejar clientes y productos, regenerar el PDF y reenviar el correo. No emite documento soporte ni su nota de ajuste, no envía eventos RADIAN y no configura. `{{ApiScopes.DocumentsWrite}}` lo incluye. |
         | `{{ApiScopes.DocumentsRead}}` | Consultar documentos y su estado en la DIAN, descargar sus archivos y ver el plan vigente. |
         | `{{ApiScopes.ConfigWrite}}` | Cambiar la configuración de la empresa (datos, ambiente, software, certificado, resoluciones) y administrar sus API keys. |
         | `{{ApiScopes.Platform}}` | Administrar la plataforma: crear empresas y planes y asignarlos. Solo lo tienen las llaves sin empresa. |
+
+        Los usuarios del panel reciben los alcances de su rol en la empresa: dueño (`owner`) y administrador (`admin`),
+        `{{ApiScopes.DocumentsRead}}`, `{{ApiScopes.DocumentsWrite}}` y `{{ApiScopes.ConfigWrite}}`; vendedor (`seller`),
+        `{{ApiScopes.DocumentsRead}}` y `{{ApiScopes.DocumentsWrite}}`; auxiliar de facturación (`billing_assistant`),
+        `{{ApiScopes.DocumentsRead}}` y `{{ApiScopes.InvoicesWrite}}`; contador (`accountant`) y cliente (`customer`),
+        `{{ApiScopes.DocumentsRead}}`. El administrador no crea, cambia ni desactiva dueños, no da el rol de dueño y no
+        cambia su propio rol (403 `user.owner_only` o 422 `user.cannot_change_own_role`).
 
         En las rutas que llevan `{nit}`, el NIT (número de identificación tributaria) debe ser el de la empresa de la
         credencial; otro NIT responde 403.

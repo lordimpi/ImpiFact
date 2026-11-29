@@ -2,7 +2,7 @@ import { Page, Request, expect, test } from '@playwright/test';
 import { seriousViolations, seriousViolationsInBothThemes } from './support/axe';
 import { CRITICAL } from './support/critical';
 import { typeDate } from './support/date-picker';
-import { COMPANIES, USER, mockApi } from './support/mock-api';
+import { COMPANIES, USER, dashboardWithPlan, mockApi } from './support/mock-api';
 import { pickOption } from './support/select';
 
 // Lista, detalle con seguimiento del estado, emisión de factura con vista previa y notas crédito y débito
@@ -180,7 +180,8 @@ async function mockDocuments(page: Page): Promise<DocumentsApi> {
       api.calculateBodies.push(request.postDataJSON());
       return route.fulfill({ json: CALCULATION });
     }
-    if (url.pathname === '/api/v1/documents/invoices') {
+    // The national invoice and its variants (AIU, mandate, transport and export) answer the same way.
+    if (/^\/api\/v1\/documents\/invoices(\/(aiu|mandate|transport|export))?$/.test(url.pathname)) {
       api.issueRequests.push(request);
       return route.fulfill({
         status: 201,
@@ -283,6 +284,49 @@ async function logIn(page: Page) {
 test.beforeEach(async ({ page }) => {
   await mockApi(page, { companies: [COMPANIES[0]!] });
 });
+
+/** «Tipo de factura» of the issue page. */
+async function chooseInvoiceType(page: Page, name: string) {
+  await pickOption(page, page.getByRole('combobox', { name: /^Tipo de factura/ }), name);
+}
+
+/** The issue page with the golden customer and the consulting line, its totals from the server. */
+async function openIssueWithLine(page: Page) {
+  await logIn(page);
+  await page.goto('/documentos/nuevo');
+  await page.getByLabel('Buscar cliente').fill('golden');
+  await page.getByRole('button', { name: /Elegir CLIENTE DE PRUEBA GOLDEN SAS/ }).click();
+  await page.getByLabel('Agregar un producto').fill('serv');
+  await page.getByRole('button', { name: /Agregar Servicio de consultoría/ }).click();
+  await expect(page.getByTestId('payable')).toContainText('1.785.000,00');
+}
+
+/** Currencies and countries of the Api catalogs that the export card lists (a few rows of the backend seed). */
+async function mockExportCatalogs(page: Page) {
+  const rows: Record<string, { id: number; code: string; name: string }[]> = {
+    currencies: [
+      { id: 35, code: 'COP', name: 'Peso colombiano' },
+      { id: 49, code: 'EUR', name: 'Euro' },
+      { id: 149, code: 'USD', name: 'Dólar estadounidense' },
+    ],
+    countries: [
+      { id: 46, code: 'CO', name: 'Colombia' },
+      { id: 64, code: 'ES', name: 'España' },
+      { id: 65, code: 'US', name: 'Estados Unidos' },
+    ],
+  };
+  await page.route(/\/api\/v1\/catalogs\/(currencies|countries)(\?|$)/, (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop()!;
+    return route.fulfill({
+      json: {
+        name,
+        version: 'e2e-export',
+        next_cursor: null,
+        items: rows[name]!.map((row) => ({ ...row, is_active: true })),
+      },
+    });
+  });
+}
 
 test('keeps the list filters in the URL and sends them to the API', async ({ page }) => {
   const api = await mockDocuments(page);
@@ -573,7 +617,7 @@ test('issues a health-sector invoice with its period, provider data and the copa
   await expect(page.getByRole('combobox', { name: /^Inicio del periodo facturado/ })).toHaveCount(
     0,
   );
-  await page.getByRole('checkbox', { name: 'Es una factura del sector salud' }).check();
+  await chooseInvoiceType(page, 'Factura del sector salud');
   await typeDate(
     page.getByRole('combobox', { name: /^Inicio del periodo facturado/ }),
     '2026-11-01',
@@ -627,6 +671,197 @@ test('issues a health-sector invoice with its period, provider data and the copa
   });
   expect(body.legal_monetary_totals.pre_paid_amount).toBe('3300.00');
   expect(body.legal_monetary_totals.payable_amount).toBe('1781700.00');
+});
+
+test('offers «Factura del sector salud» only when the plan includes the health package', async ({
+  page,
+}) => {
+  await mockDocuments(page);
+  await page.route('**/api/v1/dashboard/summary', (route) =>
+    route.fulfill({ json: dashboardWithPlan(['invoice']) }),
+  );
+  await logIn(page);
+  await page.goto('/documentos/nuevo');
+
+  await page.getByRole('combobox', { name: /^Tipo de factura/ }).click();
+  await expect(page.getByRole('option', { name: /^Factura AIU/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Factura del sector salud' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.route('**/api/v1/dashboard/summary', (route) =>
+    route.fulfill({ json: dashboardWithPlan(['invoice', 'health_invoice']) }),
+  );
+  await page.reload();
+  await page.getByRole('combobox', { name: /^Tipo de factura/ }).click();
+  await expect(page.getByRole('option', { name: 'Factura del sector salud' })).toBeVisible();
+});
+
+test('shows the message of the API when the plan does not include the family (403)', async ({
+  page,
+}) => {
+  await mockDocuments(page);
+  const message =
+    'El plan de la empresa no incluye la factura electrónica y sus notas. Solicite a su proveedor de ImpiFact que agregue ese paquete al plan.';
+  await page.route('**/api/v1/documents/invoices', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 403, code: 'plan.family_not_included', message }),
+        })
+      : route.fallback(),
+  );
+  await openIssueWithLine(page);
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page).toHaveURL('/documentos/nuevo');
+});
+
+test('issues an AIU invoice with the contract object on the administration line', async ({
+  page,
+}) => {
+  // Two axe runs in both themes.
+  test.slow();
+  const api = await mockDocuments(page);
+  await openIssueWithLine(page);
+
+  await chooseInvoiceType(page, 'Factura AIU (administración, imprevistos y utilidad)');
+  const notice = page.getByText(
+    'Ninguna línea se llama «Administración»: la nota del contrato no saldrá en la factura.',
+  );
+  await expect(notice).toBeVisible();
+  await page.getByRole('textbox', { name: 'Descripción' }).fill('Administración');
+  await expect(notice).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Objeto del contrato' }).fill('Remodelación de la sede');
+  await expect(page.getByRole('button', { name: 'Vista previa' })).toBeDisabled();
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+  await expect(page).toHaveURL('/documentos/doc-9');
+  const issue = api.issueRequests[0]!;
+  expect(new URL(issue.url()).pathname).toBe('/api/v1/documents/invoices/aiu');
+  const body = issue.postDataJSON();
+  expect(body.type_document_id).toBe(1);
+  expect(body.noteAIU).toBe('Remodelación de la sede');
+  expect(body.invoice_lines[0].description).toBe('Administración');
+  expect(body.legal_monetary_totals).toEqual(TOTALS);
+});
+
+test('issues a mandate invoice with the mandator NIT and its check digit on the line', async ({
+  page,
+}) => {
+  test.slow();
+  const api = await mockDocuments(page);
+  await openIssueWithLine(page);
+
+  await chooseInvoiceType(page, 'Factura de mandato (venta por cuenta de terceros)');
+  await page.getByRole('textbox', { name: 'NIT del mandante' }).fill('900.123.456');
+  await expect(page.getByText('Dígito de verificación: 8')).toBeVisible();
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+  await expect(page).toHaveURL('/documentos/doc-9');
+  const issue = api.issueRequests[0]!;
+  expect(new URL(issue.url()).pathname).toBe('/api/v1/documents/invoices/mandate');
+  const line = issue.postDataJSON().invoice_lines[0];
+  expect(line.agentparty).toBe('900123456');
+  expect(line.agentparty_dv).toBe('8');
+  expect(line.line_extension_amount).toBe('1500000.00');
+});
+
+test('issues a freight transport invoice with the RNDC consignment of the line', async ({
+  page,
+}) => {
+  test.slow();
+  const api = await mockDocuments(page);
+  await openIssueWithLine(page);
+
+  await chooseInvoiceType(page, 'Factura de transporte de carga');
+  await page.getByRole('checkbox', { name: 'Esta línea es una remesa del RNDC' }).check();
+  await page.getByRole('textbox', { name: 'Número de la remesa en el RNDC' }).fill('12345678');
+  await page.getByRole('textbox', { name: 'Número interno de la remesa' }).fill('REM-001');
+  await page.getByRole('spinbutton', { name: 'Valor de la remesa' }).fill('2500000');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^Unidad de la carga/ }),
+    'kilogramo (KGM)',
+  );
+  await page.getByRole('spinbutton', { name: 'Cantidad transportada' }).fill('1200.5');
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+  await expect(page).toHaveURL('/documentos/doc-9');
+  const issue = api.issueRequests[0]!;
+  expect(new URL(issue.url()).pathname).toBe('/api/v1/documents/invoices/transport');
+  const line = issue.postDataJSON().invoice_lines[0];
+  expect(line).toMatchObject({
+    is_RNDC: true,
+    RNDC_consignment_number: '12345678',
+    internal_consignment_number: 'REM-001',
+    value_consignment: 2500000,
+    unit_measure_consignment_id: 767,
+    quantity_consignment: 1200.5,
+  });
+});
+
+test('issues an export invoice as type 2 with its delivery terms, currency and buyer abroad', async ({
+  page,
+}) => {
+  test.slow();
+  const api = await mockDocuments(page);
+  await mockExportCatalogs(page);
+  await openIssueWithLine(page);
+
+  await chooseInvoiceType(page, 'Factura de exportación');
+  await pickOption(page, page.getByRole('combobox', { name: /^Incoterm/ }), 'FOB: franco a bordo');
+  await page
+    .getByRole('textbox', { name: 'Condiciones del transporte' })
+    .fill('Flete pagado por el comprador');
+  await page
+    .getByRole('textbox', { name: 'Responsable del riesgo' })
+    .fill('El comprador desde la carga en el puerto');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^Moneda de la factura/ }),
+    'Dólar estadounidense (USD)',
+  );
+  await page.getByRole('spinbutton', { name: 'Tasa de cambio' }).fill('4012.35');
+  await typeDate(page.getByRole('combobox', { name: /^Fecha de la tasa de cambio/ }), '2026-11-14');
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: /^País del comprador/ }),
+    'Estados Unidos',
+  );
+  await page.getByRole('textbox', { name: 'Ciudad' }).fill('Miami');
+  await page.getByRole('textbox', { name: 'Estado, provincia o región' }).fill('Florida');
+  await page.getByRole('textbox', { name: 'Marca' }).fill('Origen');
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  await page.getByRole('button', { name: 'Emitir factura' }).click();
+  await expect(page).toHaveURL('/documentos/doc-9');
+  const issue = api.issueRequests[0]!;
+  expect(new URL(issue.url()).pathname).toBe('/api/v1/documents/invoices/export');
+  const body = issue.postDataJSON();
+  expect(body.type_document_id).toBe(2);
+  expect(body.deliveryterms).toEqual({
+    special_terms: 'Flete pagado por el comprador',
+    loss_risk_responsibility_code: 'FOB',
+    loss_risk: 'El comprador desde la carga en el puerto',
+  });
+  expect(body.idcurrency).toBe(149);
+  expect(body.calculationrate).toBe(4012.35);
+  expect(body.calculationratedate).toBe('2026-11-14');
+  expect(body.customer).toMatchObject({
+    identification_number: '800000001',
+    country_id: 65,
+    municipality_name: 'Miami',
+    state_name: 'Florida',
+  });
+  expect(body.invoice_lines[0].brandname).toBe('Origen');
+  expect(body.invoice_lines[0].modelname).toBeUndefined();
 });
 
 // Flujo crítico 4 de 5: desde el detalle de una factura aceptada, nota crédito con sus líneas y totales del servidor.
@@ -729,6 +964,32 @@ test.describe('on a phone', () => {
     expect(await page.locator('html').evaluate(scrollsSideways)).toBe(false);
     expect(await page.getByRole('region', { name: caption }).evaluate(scrollsSideways)).toBe(false);
   }
+
+  test('shows the fields of each invoice type without scrolling the page sideways', async ({
+    page,
+  }) => {
+    test.slow();
+    await mockDocuments(page);
+    await mockExportCatalogs(page);
+    await openIssueWithLine(page);
+    const scrollsSideways = (element: Element) => element.scrollWidth > element.clientWidth;
+
+    for (const [type, field] of [
+      ['Factura AIU (administración, imprevistos y utilidad)', 'Objeto del contrato'],
+      ['Factura de mandato (venta por cuenta de terceros)', 'NIT del mandante'],
+      ['Factura de transporte de carga', 'Esta línea es una remesa del RNDC'],
+      ['Factura de exportación', 'Condiciones del transporte'],
+    ] as const) {
+      await chooseInvoiceType(page, type);
+      await expect(page.getByLabel(field, { exact: false }).first()).toBeVisible();
+      if (type === 'Factura de transporte de carga') {
+        await page.getByRole('checkbox', { name: field }).check();
+        await expect(page.getByRole('combobox', { name: /^Unidad de la carga/ })).toBeVisible();
+      }
+      expect(await page.locator('html').evaluate(scrollsSideways)).toBe(false);
+      expect(await seriousViolations(page)).toEqual([]);
+    }
+  });
 
   test('stacks the list and the detail lines so status and amounts show without scrolling sideways', async ({
     page,

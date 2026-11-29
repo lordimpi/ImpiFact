@@ -2,11 +2,15 @@
   <header>
     <ui-page-title [subtitle]="'platform.companies.description' | transloco">
       {{ 'platform.companies.title' | transloco }}
-      <ui-button
-        uiPageTitleActions
-        [label]="'platform.companies.new' | transloco"
-        (pressed)="newCompany()"
-      />
+      <div uiPageTitleActions class="platform-actions">
+        <ui-menu-button
+          [label]="'platform.export.label' | transloco"
+          [items]="exportFormats()"
+          [loading]="exporting()"
+          (selected)="onExport($event)"
+        />
+        <ui-button [label]="'platform.companies.new' | transloco" (pressed)="newCompany()" />
+      </div>
     </ui-page-title>
     <feat-platform-nav />
 
@@ -16,6 +20,32 @@
       }
     </p>
   </header>
+
+  <div
+    class="platform-alert-cards"
+    role="group"
+    [attr.aria-label]="'platform.companies.alerts.filters' | transloco"
+  >
+    @for (filter of alertFilters(); track filter.alert) {
+      <button
+        type="button"
+        class="platform-alert-card"
+        [attr.data-tone]="alertTone(filter.alert)"
+        [attr.aria-label]="filter.name"
+        [attr.aria-pressed]="filter.alert === companies.alert()"
+        (click)="onFilter(filter.alert)"
+      >
+        <span class="platform-alert-card__label">
+          @if (filter.alert; as alert) {
+            <feat-company-alert-icon class="platform-alert-card__icon" [alert]="alert" />
+          }
+          <span>{{ filter.label }}</span>
+        </span>
+        <!-- The space keeps the label and the count apart in the visible text that the accessible name contains. -->
+        {{ ' ' }}<span class="platform-alert-card__count">{{ filter.count }}</span>
+      </button>
+    }
+  </div>
 
   <ui-card padding="none">
     <div class="platform-toolbar">
@@ -53,6 +83,28 @@
         <ui-badge [tone]="row.is_active ? 'success' : 'neutral'">{{
           (row.is_active ? 'platform.companies.active' : 'platform.companies.inactive') | transloco
         }}</ui-badge>
+      </ng-template>
+      <ng-template uiTableCell="alerts" let-row>
+        @if (alertsOf(row); as alerts) {
+          @if (alerts.length) {
+            <ul class="platform-tags" [attr.aria-label]="rowText('companies.alerts.of', row)">
+              @for (alert of alerts; track alert) {
+                <li
+                  class="platform-tag"
+                  [attr.data-tone]="alertTone(alert)"
+                  [title]="alertLabel(alert)"
+                >
+                  <feat-company-alert-icon [alert]="alert" />
+                  <span class="ui-visually-hidden">{{ alertLabel(alert) }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <span class="platform-no-alerts">{{
+              'platform.companies.alerts.none' | transloco
+            }}</span>
+          }
+        }
       </ng-template>
       <ng-template uiTableCell="actions" let-row>
         <ui-menu-button
@@ -125,5 +177,11 @@
     [company]="userCompany()"
     [(visible)]="userOpen"
     (created)="done.set($event)"
+  />
+
+  <feat-company-backups-dialog
+    [company]="backupsCompany()"
+    [generateOnOpen]="backupsGenerate()"
+    [(visible)]="backupsOpen"
   />
 </section>

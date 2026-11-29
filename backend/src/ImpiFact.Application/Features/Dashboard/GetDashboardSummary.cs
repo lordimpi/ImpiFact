@@ -105,6 +105,7 @@ internal sealed class GetDashboardSummaryHandler(IDashboardReads reads, ITenantC
             Limit = quota.Limit,
             Remaining = quota.Limit is { } limit ? Math.Max(0, limit - quota.Used) : null,
         }).ToList(),
+        Families = plan.Families.Select(KindName).ToList(),
     };
 
     private static DashboardResolutionResponse ResolutionOf(DashboardResolution resolution, ResolutionAlert alert) => new()
@@ -126,15 +127,7 @@ internal sealed class GetDashboardSummaryHandler(IDashboardReads reads, ITenantC
     };
 
     /// <summary>Nombre de la familia en el plan, en snake_case como el resto del JSON.</summary>
-    private static string KindName(DocumentKind kind) => kind switch
-    {
-        DocumentKind.Invoice => "invoice",
-        DocumentKind.Payroll => "payroll",
-        DocumentKind.EquivalentDocument => "equivalent_document",
-        DocumentKind.SupportDocument => "support_document",
-        DocumentKind.Events => "events",
-        _ => kind.ToString(),
-    };
+    private static string KindName(DocumentKind kind) => PlanFamilies.KeyOf(kind);
 
     private static string MonthKey(DateOnly month) => month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
@@ -260,11 +253,23 @@ public sealed record DashboardPlanResponse
     /// <summary>Familias que el plan incluye o que ya tienen consumo.</summary>
     [JsonPropertyName("quotas")]
     public IReadOnlyList<DashboardQuotaResponse> Quotas { get; init; } = [];
+
+    /// <summary>
+    /// Familias que el plan deja emitir (fase 7b, S2.1): <c>invoice</c>, <c>payroll</c>, <c>equivalent_document</c>,
+    /// <c>support_document</c>, <c>events</c> (RADIAN) y <c>health_invoice</c> (factura del sector salud). Un plan sin
+    /// límites las incluye todas; emitir una que no está responde 403 (<c>plan.family_not_included</c>). El panel oculta
+    /// lo que no está.
+    /// </summary>
+    [JsonPropertyName("families")]
+    public IReadOnlyList<string> Families { get; init; } = [];
 }
 
 public sealed record DashboardQuotaResponse
 {
-    /// <summary><c>invoice</c>, <c>payroll</c>, <c>equivalent_document</c>, <c>support_document</c> o <c>events</c> (RADIAN).</summary>
+    /// <summary>
+    /// <c>invoice</c>, <c>payroll</c>, <c>equivalent_document</c>, <c>support_document</c>, <c>events</c> (RADIAN) o
+    /// <c>health_invoice</c> (factura del sector salud).
+    /// </summary>
     [JsonPropertyName("kind")]
     public string Kind { get; init; } = "";
 

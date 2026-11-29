@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using ImpiFact.Application.Abstractions.Results;
 using ImpiFact.Application.Features.Documents.Issue;
+using ImpiFact.Domain.Common;
 
 namespace ImpiFact.Application.Tests.Features.Documents.Issue;
 
@@ -42,6 +43,36 @@ public sealed class HealthInvoiceTests
         Assert.That(extensions?["variant"]?.GetValue<string>(), Is.EqualTo("health"));
         Assert.That(extensions?["health_fields"]?["health_type_operation_id"]?.GetValue<int>(), Is.EqualTo(1));
         Assert.That(extensions?["health_fields"]?["users_info"]?.AsArray(), Has.Count.EqualTo(1));
+    }
+
+    // Phase 7b, S2.1: the health invoice needs its own package, so the plan is asked for the HealthInvoice family.
+    [Test]
+    public async Task A_health_invoice_asks_the_plan_for_the_health_invoice_family()
+    {
+        using var harness = IssueHarness.Create();
+
+        var result = await harness.IssueAsync("invoice", Health(fields => { }));
+
+        Assert.That(result.IsSuccess, Is.True, Describe(result));
+        Assert.That(harness.Plans.Checks, Is.EqualTo(new[] { (harness.CompanyId, DocumentKind.HealthInvoice) }));
+    }
+
+    [Test]
+    public async Task A_health_invoice_refused_by_the_plan_takes_no_number()
+    {
+        using var harness = IssueHarness.Create();
+        var refusal = new Error("plan.family_not_included", "El plan de la empresa no incluye la factura del sector salud.", ErrorType.Forbidden);
+        harness.Plans.Refusal = refusal;
+
+        var result = await harness.IssueAsync("invoice", Health(fields => { }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.Error, Is.EqualTo(refusal));
+            Assert.That(harness.Db.Graphs, Is.Empty);
+            Assert.That(harness.Db.Calls, Is.Empty, "No number is taken or reserved.");
+        });
     }
 
     // Documento Técnico 2 v001, section 6.a: «La extensión donde se incluyen las variables del Sector Salud no se debe

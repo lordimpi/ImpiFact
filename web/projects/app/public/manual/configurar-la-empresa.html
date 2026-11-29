@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar la empresa · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li>
+            <a href="configurar-la-empresa.html" aria-current="page">Configurar la empresa</a>
+            <ol>
+              <li><a href="#datos-de-la-empresa">Datos de la empresa</a></li>
+              <li><a href="#ambientes">Ambientes</a></li>
+              <li><a href="#software">Software</a></li>
+              <li><a href="#certificado-digital">Certificado digital</a></li>
+              <li><a href="#resoluciones-de-numeracion">Resoluciones de numeración</a></li>
+              <li><a href="#paso-a-produccion">Paso a producción</a></li>
+            </ol>
+          </li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="respaldos.html">Respaldos</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 5 de 13</p>
+          <h1 id="configurar-la-empresa">Configurar la empresa</h1>
+          <p>
+            Antes de facturar, el dueño completa la configuración de la empresa. En la barra
+            lateral, haga clic en «Empresa». La pantalla
+            <strong>Configuración de la empresa</strong> tiene seis pestañas: «Datos», «Ambientes»,
+            «Software», «Certificado», «Resoluciones» y «Paso a producción».
+          </p>
+          <h2 id="datos-de-la-empresa">Datos de la empresa</h2>
+          <ol>
+            <li>Abra la pestaña «Datos».</li>
+            <li>
+              Revise o complete la identificación tributaria (razón social, tipo de identificación,
+              tipo de organización, régimen y responsabilidades fiscales) y la ubicación y contacto
+              (departamento, municipio, dirección, teléfono, correo electrónico y matrícula
+              mercantil).
+            </li>
+            <li>Haga clic en «Guardar». El panel confirma con «Los cambios se guardaron.».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/20-empresa-datos.png"
+              ><img
+                src="img/20-empresa-datos.png"
+                alt="Pestaña «Datos» de la configuración de la empresa."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 21.</span> Pestaña «Datos» de la configuración de la empresa.
+            </figcaption>
+          </figure>
+          <p>La dirección y el correo salen en los documentos electrónicos que emita.</p>
+          <h2 id="ambientes">Ambientes</h2>
+          <p>
+            Cada familia de documentos se envía a la DIAN en
+            <strong>Habilitación (pruebas)</strong> o en <strong>Producción</strong>. La pestaña
+            «Ambientes» muestra el ambiente actual de cada familia. En
+            <strong>Cambiar de ambiente</strong> elija solo las familias que cambian; las demás
+            quedan como están.
+          </p>
+          <figure class="figure">
+            <a href="img/21-empresa-ambientes.png"
+              ><img
+                src="img/21-empresa-ambientes.png"
+                alt="Pestaña «Ambientes»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 22.</span> Pestaña «Ambientes».</figcaption>
+          </figure>
+          <div class="callout callout--danger" role="note">
+            <p>
+              <strong>Advertencia:</strong> pasar una familia a producción es un paso sin vuelta
+              atrás. Lea la sección «Paso a producción» antes de hacerlo.
+            </p>
+          </div>
+          <h2 id="software">Software</h2>
+          <p>
+            En la pestaña «Software» registre los datos que la DIAN le asignó a la empresa en su
+            portal de habilitación:
+          </p>
+          <ol>
+            <li>
+              <strong>Identificador del software</strong>: el que aparece en el portal de la DIAN,
+              en «Configurar modos de operación».
+            </li>
+            <li>
+              <strong>PIN del software</strong>: cinco dígitos. No se vuelve a mostrar después de
+              guardar; si lo deja vacío, se conserva el PIN guardado.
+            </li>
+            <li>
+              <strong>Identificador del set de pruebas (TestSetId)</strong>: lo da la DIAN al
+              asociar el software en habilitación.
+            </li>
+            <li>
+              Haga clic en «Guardar». El software queda en la tabla
+              <strong>Software registrado</strong>.
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/22-empresa-software.png"
+              ><img
+                src="img/22-empresa-software.png"
+                alt="Pestaña «Software»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 23.</span> Pestaña «Software».</figcaption>
+          </figure>
+          <p>
+            <strong>Software del documento soporte.</strong> Solo si la empresa compra a proveedores
+            no obligados a facturar. El documento soporte tiene su propio software en la DIAN,
+            distinto del de la factura, con su propio identificador, PIN y set de pruebas. Cuando la
+            DIAN habilite el software de la empresa para el «Documento para no obligados a
+            facturar», llene la tarjeta <strong>Software del documento soporte</strong>:
+          </p>
+          <ol>
+            <li>
+              <strong>Identificador (documento soporte)</strong>: el del software de documento
+              soporte en el portal de la DIAN, en «Configurar modos de operación».
+            </li>
+            <li>
+              <strong>PIN (documento soporte)</strong>: cinco dígitos. Como el de la factura, no se
+              vuelve a mostrar y, si lo deja vacío, se conserva el guardado.
+            </li>
+            <li>
+              <strong>Identificador del set de pruebas (documento soporte)</strong>: el que le dio
+              la DIAN al asociar el software de documento soporte en habilitación. Es distinto del
+              set de pruebas de la factura.
+            </li>
+            <li>
+              Haga clic en «Guardar el software del documento soporte». El software queda en la
+              tabla <strong>Software registrado</strong> como «Documento soporte», con su set de
+              pruebas.
+            </li>
+          </ol>
+          <p>
+            Guarde también en «Resoluciones» la resolución de numeración del documento soporte (tipo
+            11, por ejemplo con el prefijo SEDS) que le autorizó la DIAN.
+          </p>
+          <h2 id="certificado-digital">Certificado digital</h2>
+          <p>
+            Los documentos se firman con el certificado de firma digital de la empresa (archivo .p12
+            o .pfx).
+          </p>
+          <ol>
+            <li>
+              Abra la pestaña «Certificado». Verá los certificados de la empresa, con su titular,
+              emisor, fecha de vencimiento y días restantes.
+            </li>
+            <li>
+              En <strong>Cargar un certificado</strong>, haga clic en «Seleccionar archivo» y elija
+              el <strong>Archivo del certificado</strong> (.p12 o .pfx, máximo 1 MB). Si el archivo
+              no es de ese tipo o pesa más, el panel lo avisa enseguida.
+            </li>
+            <li>Escriba la <strong>Contraseña del certificado</strong>.</li>
+            <li>
+              Haga clic en «Cargar certificado». El panel confirma cuántos días le quedan de
+              vigencia.
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/23-empresa-certificado.png"
+              ><img
+                src="img/23-empresa-certificado.png"
+                alt="Pestaña «Certificado» con un certificado activo y uno reemplazado."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 24.</span> Pestaña «Certificado» con un certificado activo y uno
+              reemplazado.
+            </figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> el certificado nuevo reemplaza al activo. La contraseña no se
+              guarda en el panel. Renueve el certificado antes de que venza: sin un certificado
+              vigente no se pueden firmar ni enviar documentos.
+            </p>
+          </div>
+          <h2 id="resoluciones-de-numeracion">Resoluciones de numeración</h2>
+          <p>
+            La pestaña «Resoluciones» guarda los rangos de numeración que la DIAN autorizó para cada
+            tipo de documento.
+          </p>
+          <ol>
+            <li>Abra la pestaña «Resoluciones».</li>
+            <li>
+              En <strong>Agregar o actualizar una resolución</strong>, elija el
+              <strong>Tipo de documento</strong> y escriba el <strong>Prefijo</strong>, el
+              <strong>Número de resolución</strong>, la <strong>Fecha de la resolución</strong>, la
+              <strong>Clave técnica</strong> (solo para facturas), el rango (<strong
+                >Desde el número</strong
+              >, <strong>Hasta el número</strong>) y la vigencia (<strong>Vigente desde</strong>,
+              <strong>Vigente hasta</strong>).
+            </li>
+            <li>
+              Haga clic en «Guardar resolución». La resolución aparece en la tabla, con el próximo
+              número, cuántos números quedan y los días de vigencia.
+            </li>
+          </ol>
+          <p>
+            <strong>Ejemplo de habilitación.</strong> Mientras la empresa está en habilitación, la
+            DIAN usa el prefijo SETP con la resolución 18760000001, del 990000000 al 995000000. Haga
+            clic en «Usar el ejemplo de habilitación (SETP)» y el panel llena el formulario con esos
+            datos; luego haga clic en «Guardar resolución».
+          </p>
+          <figure class="figure">
+            <a href="img/24-empresa-resolucion-ejemplo.png"
+              ><img
+                src="img/24-empresa-resolucion-ejemplo.png"
+                alt="Formulario de resolución lleno con el ejemplo de habilitación (SETP)."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 25.</span> Formulario de resolución lleno con el ejemplo de habilitación
+              (SETP).
+            </figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/25-empresa-resoluciones.png"
+              ><img
+                src="img/25-empresa-resoluciones.png"
+                alt="Resolución guardada en la tabla de resoluciones."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 26.</span> Resolución guardada en la tabla de resoluciones.
+            </figcaption>
+          </figure>
+          <p>Otras opciones de esta pestaña:</p>
+          <ul>
+            <li>
+              <strong>Rangos autorizados en la DIAN</strong>: «Consultar en la DIAN» muestra los
+              rangos que la DIAN tiene registrados para el software de la empresa; «Usar este rango»
+              los copia al formulario.
+            </li>
+            <li>
+              «Cambiar próximo número»: úselo si la empresa viene de otro sistema de facturación o
+              ya usó números del rango. El número debe estar dentro del rango y no puede ser menor
+              que el próximo número actual.
+            </li>
+          </ul>
+          <h2 id="paso-a-produccion">Paso a producción</h2>
+          <p>
+            La pestaña «Paso a producción» (también en la barra lateral) es un asistente con seis
+            pasos en orden y uno opcional, el del documento soporte. Cada paso muestra si está
+            «Completo», «Pendiente», «En curso» o «Bloqueado», y un enlace para ir a la sección
+            donde se completa.
+          </p>
+          <ol>
+            <li><strong>Datos de la empresa</strong>: los datos obligatorios están completos.</li>
+            <li><strong>Certificado digital</strong>: hay un certificado activo y vigente.</li>
+            <li>
+              <strong>Resolución de numeración</strong>: la factura de venta tiene una resolución
+              vigente, con clave técnica, en el ambiente actual (en habilitación, la de prefijo
+              SETP).
+            </li>
+            <li>
+              <strong>Software y set de pruebas</strong>: el software y el identificador del set de
+              pruebas están guardados.
+            </li>
+            <li>
+              <strong>Set de pruebas de la DIAN</strong>: envía facturas de prueba al set de
+              pruebas.
+            </li>
+            <li>
+              <strong>Documento soporte (opcional)</strong>: el software, la resolución tipo 11 y el
+              set de pruebas del documento soporte; en habilitación, envía documentos soporte de
+              prueba a su set. No bloquea los demás pasos.
+            </li>
+            <li><strong>Producción</strong>: pasa cada familia de documentos a producción.</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/26-paso-produccion.png"
+              ><img
+                src="img/26-paso-produccion.png"
+                alt="Asistente «Paso a producción» con los primeros pasos completos."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 27.</span> Asistente «Paso a producción» con los primeros pasos
+              completos.
+            </figcaption>
+          </figure>
+          <p>Para el set de pruebas:</p>
+          <ol>
+            <li>
+              En el paso <strong>Set de pruebas de la DIAN</strong>, haga clic en «Enviar factura de
+              prueba». El panel envía una factura de ejemplo (1 unidad de 10.000 pesos con IVA del
+              19 % a consumidor final).
+            </li>
+            <li>
+              Espere el resultado, por ejemplo «Factura SETP990000000: Aceptada». La DIAN aprueba el
+              set cuando recibe todos los documentos que pide; puede enviar varias.
+            </li>
+            <li>
+              Si cambió algo en otra pestaña, haga clic en «Volver a revisar» para actualizar el
+              estado de los pasos.
+            </li>
+          </ol>
+          <p>
+            Cuando la DIAN aprueba el set, el paso muestra «La DIAN ya aprobó el set de pruebas.» y
+            ya no ofrece enviar más facturas de prueba. Si el set ya estaba aprobado (por ejemplo,
+            porque lo completó con otro sistema), la primera factura que envíe le trae esa respuesta
+            de la DIAN: esa factura queda rechazada, porque la DIAN ya no valida documentos de un
+            set aprobado, y el paso queda completo.
+          </p>
+          <figure class="figure">
+            <a href="img/27-paso-produccion-set-aceptado.png"
+              ><img
+                src="img/27-paso-produccion-set-aceptado.png"
+                alt="Set de pruebas aceptado y paso «Producción» disponible."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 28.</span> Set de pruebas aceptado y paso «Producción» disponible.
+            </figcaption>
+          </figure>
+          <p>Para el set de pruebas del documento soporte (solo si la empresa lo usa):</p>
+          <ol>
+            <li>
+              Guarde el software del documento soporte con su set de pruebas en la pestaña
+              «Software» y su resolución tipo 11 en «Resoluciones». Mientras falte el set de
+              pruebas, el paso <strong>Documento soporte (opcional)</strong> lo pide y enlaza a la
+              pestaña «Software».
+            </li>
+            <li>
+              En el paso <strong>Documento soporte (opcional)</strong>, haga clic en «Enviar
+              documento soporte de prueba». El panel envía un documento soporte de ejemplo: la
+              empresa compra 1 unidad de un servicio de 10.000 pesos sin IVA a un proveedor ficticio
+              no obligado a facturar. El botón necesita un certificado vigente.
+            </li>
+            <li>
+              Espere el resultado, por ejemplo «Documento soporte SEDS984000001: Aceptado», con la
+              respuesta de la DIAN. La DIAN indica en su portal cuántos documentos pide el set de
+              pruebas; puede enviar varios.
+            </li>
+          </ol>
+          <p>
+            Cuando la DIAN aprueba el set del documento soporte, el paso queda completo y muestra
+            «La DIAN ya aprobó el set de pruebas del documento soporte.». Como en la factura, si el
+            set ya estaba aprobado, el documento que envíe queda rechazado con la respuesta «Set de
+            prueba con identificador … se encuentra Aceptado» y el paso queda completo. Luego pase a
+            producción la familia «Documento soporte» en el paso <strong>Producción</strong>.
+          </p>
+          <p>Cuando la DIAN apruebe el set de pruebas en su portal, pase a producción.</p>
+          <div class="callout callout--danger" role="note">
+            <p>
+              <strong>Advertencia: este paso no se puede deshacer.</strong> Al pasar a producción,
+              la DIAN registra la fecha de inicio de la facturación en producción de la empresa y
+              ese registro no se revierte. Desde ese momento cada documento tiene efecto fiscal real
+              ante la DIAN y no se puede borrar: solo se corrige con notas. Antes de confirmar,
+              verifique los datos de la empresa y el certificado, y tenga a mano la resolución de
+              numeración de producción que le autorizó la DIAN para registrarla en «Resoluciones».
+            </p>
+          </div>
+          <p>Para pasar a producción:</p>
+          <ol>
+            <li>
+              En el paso <strong>Producción</strong>, haga clic en el botón de la familia que va a
+              pasar, por ejemplo «Pasar a producción: Factura electrónica y notas».
+            </li>
+            <li>Lea el diálogo <strong>Confirmar el paso a producción</strong>.</li>
+            <li>Marque «Entiendo que los documentos tendrán efecto fiscal real.».</li>
+            <li>Haga clic en «Pasar a producción».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/28-paso-produccion-confirmar.png"
+              ><img
+                src="img/28-paso-produccion-confirmar.png"
+                alt="Diálogo «Confirmar el paso a producción»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 29.</span> Diálogo «Confirmar el paso a producción».
+            </figcaption>
+          </figure>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a
+            class="pager__link pager__link--prev"
+            href="administracion-de-la-plataforma.html"
+            rel="prev"
+            ><span>Anterior</span> Administración de la plataforma</a
+          >
+          <a class="pager__link pager__link--next" href="usuarios-de-la-empresa.html" rel="next"
+            ><span>Siguiente</span> Usuarios de la empresa</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

@@ -24,10 +24,21 @@
       (retry)="store.load()"
     >
       <ng-template uiTableCell="period" let-row>{{ periodLabel(row.period) }}</ng-template>
-      <ng-template uiTableCell="qtyInvoice" let-row>{{ quantity(row.qtyInvoice) }}</ng-template>
-      <ng-template uiTableCell="qtyPayroll" let-row>{{ quantity(row.qtyPayroll) }}</ng-template>
-      <ng-template uiTableCell="qtyRadian" let-row>{{ quantity(row.qtyRadian) }}</ng-template>
-      <ng-template uiTableCell="qtyDs" let-row>{{ quantity(row.qtyDs) }}</ng-template>
+      <ng-template uiTableCell="qtyInvoice" let-row>{{
+        quantity(row, 'invoice', row.qtyInvoice)
+      }}</ng-template>
+      <ng-template uiTableCell="qtyPayroll" let-row>{{
+        quantity(row, 'payroll', row.qtyPayroll)
+      }}</ng-template>
+      <ng-template uiTableCell="qtyRadian" let-row>{{
+        quantity(row, 'events', row.qtyRadian)
+      }}</ng-template>
+      <ng-template uiTableCell="qtyDs" let-row>{{
+        quantity(row, 'support_document', row.qtyDs)
+      }}</ng-template>
+      <ng-template uiTableCell="qtyHealth" let-row>{{
+        quantity(row, 'health_invoice', row.qtyHealth)
+      }}</ng-template>
       <ng-template uiTableCell="active" let-row>
         <ui-badge [tone]="row.active ? 'success' : 'neutral'">{{
           (row.active ? 'platform.plans.active' : 'platform.plans.inactive') | transloco
@@ -113,60 +124,37 @@
             [text]="'platform.planForm.help.quantities' | transloco"
           />
         </legend>
-        <div class="platform-form-row">
-          <ui-field
-            [label]="'platform.planForm.invoice' | transloco"
-            [help]="'platform.planForm.help.invoice' | transloco"
-            [error]="errors().qty_docs_invoice"
-          >
-            <input
-              uiInput
-              uiDigitsOnly
-              type="text"
-              [placeholder]="'platform.planForm.quantityPlaceholder' | transloco"
-              [formField]="planForm.qty_docs_invoice"
-            />
-          </ui-field>
-          <ui-field
-            [label]="'platform.planForm.payroll' | transloco"
-            [help]="'platform.planForm.help.payroll' | transloco"
-            [error]="errors().qty_docs_payroll"
-          >
-            <input
-              uiInput
-              uiDigitsOnly
-              type="text"
-              [placeholder]="'platform.planForm.quantityPlaceholder' | transloco"
-              [formField]="planForm.qty_docs_payroll"
-            />
-          </ui-field>
-          <ui-field
-            [label]="'platform.planForm.radian' | transloco"
-            [help]="'platform.planForm.help.radian' | transloco"
-            [error]="errors().qty_docs_radian"
-          >
-            <input
-              uiInput
-              uiDigitsOnly
-              type="text"
-              [placeholder]="'platform.planForm.quantityPlaceholder' | transloco"
-              [formField]="planForm.qty_docs_radian"
-            />
-          </ui-field>
-          <ui-field
-            [label]="'platform.planForm.ds' | transloco"
-            [help]="'platform.planForm.help.ds' | transloco"
-            [error]="errors().qty_docs_ds"
-          >
-            <input
-              uiInput
-              uiDigitsOnly
-              type="text"
-              [placeholder]="'platform.planForm.quantityPlaceholder' | transloco"
-              [formField]="planForm.qty_docs_ds"
-            />
-          </ui-field>
-        </div>
+        <!-- One package per family: its box includes it in the plan and, when ticked, its quantity shows. -->
+        <ul class="platform-packages">
+          @for (item of packages; track item.family) {
+            <li class="platform-package">
+              <ui-checkbox
+                [formField]="planForm[item.include]"
+                [label]="'platform.planForm.includes.' + item.text | transloco"
+              />
+              @if (planForm[item.include]().value()) {
+                <ui-field
+                  [label]="'platform.planForm.' + item.text | transloco"
+                  [help]="'platform.planForm.help.' + item.text | transloco"
+                  [error]="errors()[item.quantity]"
+                >
+                  <input
+                    uiInput
+                    uiDigitsOnly
+                    type="text"
+                    [placeholder]="'platform.planForm.quantityPlaceholder' | transloco"
+                    [formField]="planForm[item.quantity]"
+                  />
+                </ui-field>
+              }
+            </li>
+          }
+        </ul>
+        @if (noFamily()) {
+          <p class="platform-message platform-message--error" role="alert">
+            {{ 'platform.planForm.noFamily' | transloco }}
+          </p>
+        }
       </fieldset>
 
       <ui-field

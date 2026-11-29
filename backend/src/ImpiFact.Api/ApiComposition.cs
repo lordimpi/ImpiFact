@@ -10,7 +10,9 @@ using ImpiFact.Api.Masters;
 using ImpiFact.Api.Notifications;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Api.Plans;
+using ImpiFact.Api.Platform;
 using ImpiFact.Application;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Infrastructure;
 using ImpiFact.Infrastructure.Identity;
 using ImpiFact.Infrastructure.Observability;
@@ -22,6 +24,7 @@ using ImpiFact.Infrastructure.SqlServer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -55,6 +58,10 @@ internal static class ApiComposition
             new SqlServerDatabaseProvider(),
             new MySqlDatabaseProvider());
         services.AddIdentityInfrastructure();
+        // El rastro de auditoría toma la correlación, la IP, el navegador y la API key de la solicitud HTTP; sin esto
+        // quedarían nulos, como en el Worker.
+        services.AddHttpContextAccessor();
+        services.Replace(ServiceDescriptor.Scoped<IRequestOrigin, HttpRequestOrigin>());
         // Casos de uso de Application con sus decoradores; se llama una sola vez, después de registrar los adaptadores.
         services.AddApplication();
         services.AddValidatedOptions<RateLimitOptions>(configuration, RateLimitOptions.SectionName);
@@ -121,8 +128,11 @@ internal static class ApiComposition
         services.AddSingleton<IEndpointModule, PlanEndpoints>();
         services.AddSingleton<IEndpointModule, NotificationEndpoints>();
         services.AddSingleton<IEndpointModule, MasterEndpoints>();
+        services.AddSingleton<IEndpointModule, PlatformEndpoints>();
         services.AddSingleton<IEndpointModule, DashboardEndpoints>();
         services.AddSingleton<IEndpointModule, CatalogEndpoints>();
+        services.AddSingleton<IEndpointModule, Platform.AuditLogEndpoints>();
+        services.AddSingleton<IEndpointModule, BackupEndpoints>();
         return builder;
     }
 

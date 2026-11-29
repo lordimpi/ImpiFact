@@ -1,5 +1,6 @@
 using ImpiFact.Api.Endpoints;
 using ImpiFact.Api.Http;
+using ImpiFact.Api.Identity;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -14,7 +15,8 @@ namespace ImpiFact.Api.Documents;
 /// Batches of documents sent together with SendBillAsync (phase 7a, T8; php-rules 15). Only by API (S2, item 5).
 /// <c>/api/v1/documents/batches</c> is the collection of the company's batches; <c>/{id}/documents/{type}</c> issues a document
 /// into a batch with the same body, validation, plan, numbering and signature as its own issue route, and <c>/{id}/send</c>
-/// closes and sends it. Reading asks for <c>documents:read</c>; the rest, for <c>documents:write</c>. A batch of another
+/// closes and sends it. Reading asks for <c>documents:read</c>; the rest, for <c>documents:write</c> or <c>invoices:write</c> (a batch only holds invoices and
+/// their notes). A batch of another
 /// company answers 404 like a missing one and never reaches the DIAN. The PHP routes <c>add-to-batch/{tipo}/{batch}</c> and
 /// <c>send-batch/{batch}</c> (by name) were deleted in phase 7a, T9b2.
 /// </summary>
@@ -56,7 +58,7 @@ internal sealed class DocumentBatchEndpoints : IEndpointModule
                 "su propio estado y las reglas de la DIAN (`error_messages`). El estado de cada documento también se consulta con " +
                 "`GET /api/v1/documents/{id}`." + Isolation);
 
-        var write = endpoints.MapGroup("/api/v1/documents/batches").WithTags(ApiTags.Batches).RequireAuthorization(ApiScopes.DocumentsWrite);
+        var write = endpoints.MapGroup("/api/v1/documents/batches").WithTags(ApiTags.Batches).RequireAuthorization(IdentityPolicies.IssueInvoices);
         write.MapPost("/", Create)
             .Produces<DocumentBatchResponse>(StatusCodes.Status201Created)
             .WithRequestExamples(ExampleBodies.DocumentBatches)

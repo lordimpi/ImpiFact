@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>La pantalla del panel · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li>
+            <a href="la-pantalla-del-panel.html" aria-current="page">La pantalla del panel</a>
+            <ol>
+              <li><a href="#en-el-celular-o-la-tableta">En el celular o la tableta</a></li>
+              <li><a href="#modo-claro-y-oscuro">Modo claro y oscuro</a></li>
+              <li><a href="#campos-listas-y-fechas">Campos, listas y fechas</a></li>
+            </ol>
+          </li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="respaldos.html">Respaldos</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 3 de 13</p>
+          <h1 id="la-pantalla-del-panel">La pantalla del panel</h1>
+          <p>La pantalla tiene tres partes:</p>
+          <ol>
+            <li>
+              <strong>La barra lateral</strong>, a la izquierda, con las secciones agrupadas:
+              «Inicio»; <strong>Emisión</strong> («Nueva factura», «Nota crédito», «Nota débito»,
+              «Documento soporte»); <strong>Consulta</strong> («Documentos», «Documentos recibidos»,
+              «Clientes», «Productos»), y <strong>Ajustes</strong> («Empresa», «Paso a producción»,
+              «Usuarios», «Respaldos», «Llaves de API», «Mi plan», «Avisos»). Solo aparecen las
+              secciones que su rol permite; «Documento soporte» y «Documentos recibidos», además,
+              solo si el plan de la empresa incluye su paquete.
+            </li>
+            <li>
+              <strong>La barra superior</strong>, con el nombre de la empresa activa, el botón de la
+              luna o el sol (cambia entre el modo claro y el oscuro), «Ayuda» (abre este manual en
+              otra pestaña), la campana de avisos (con el número de avisos sin leer) y el menú de su
+              cuenta.
+            </li>
+            <li><strong>El contenido</strong> de la sección elegida.</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/04-estructura-pantalla.png"
+              ><img
+                src="img/04-estructura-pantalla.png"
+                alt="Estructura de la pantalla: barra lateral, barra superior y contenido (aquí, el tablero)."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 4.</span> Estructura de la pantalla: barra lateral, barra superior y
+              contenido (aquí, el tablero).
+            </figcaption>
+          </figure>
+          <p>
+            El menú de su cuenta, a la derecha de la barra superior, muestra su correo y las
+            opciones «Cambiar de empresa» (si trabaja con varias) y «Cerrar sesión».
+          </p>
+          <figure class="figure">
+            <a href="img/05-menu-cuenta.png"
+              ><img
+                src="img/05-menu-cuenta.png"
+                alt="Menú de la cuenta abierto."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 5.</span> Menú de la cuenta abierto.</figcaption>
+          </figure>
+          <h2 id="en-el-celular-o-la-tableta">En el celular o la tableta</h2>
+          <p>
+            En pantallas angostas la barra lateral se oculta. Toque el botón de menú (las tres
+            líneas, arriba a la izquierda) para abrirla y la «X» para cerrarla.
+          </p>
+          <figure class="figure figure--phone">
+            <a href="img/06-celular-menu.png"
+              ><img
+                src="img/06-celular-menu.png"
+                alt="Menú de navegación abierto en un celular."
+                width="390"
+                height="844"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 6.</span> Menú de navegación abierto en un celular.
+            </figcaption>
+          </figure>
+          <h2 id="modo-claro-y-oscuro">Modo claro y oscuro</h2>
+          <p>
+            El panel abre en modo claro. Para trabajar con colores oscuros, haga clic en la luna de
+            la barra superior; para volver al modo claro, haga clic en el sol. El panel recuerda su
+            elección en ese navegador, también en la pantalla de inicio de sesión.
+          </p>
+          <h2 id="campos-listas-y-fechas">Campos, listas y fechas</h2>
+          <ul>
+            <li>
+              <strong>Ayuda de cada campo:</strong> el ícono de información (una «i» en un círculo)
+              junto al nombre del campo explica qué escribir. Pase el puntero sobre él, selecciónelo
+              con el teclado o tóquelo en el celular.
+            </li>
+            <li>
+              <strong>Ejemplos:</strong> los campos vacíos muestran en gris un ejemplo de lo que se
+              espera (por ejemplo, «Calle 10 # 20-30» en la dirección). El ejemplo no se guarda:
+              escriba el dato real.
+            </li>
+            <li>
+              <strong>Listas:</strong> haga clic en la lista y elija una opción. Las listas largas
+              traen un buscador arriba: escriba parte del nombre y elija en los resultados.
+            </li>
+            <li>
+              <strong>Fechas:</strong> escriba la fecha como dd/mm/aaaa o haga clic en el calendario
+              y elija el día.
+            </li>
+            <li>
+              <strong>Ruta de la página:</strong> arriba del título de algunas páginas aparece la
+              ruta, por ejemplo «Clientes › Nuevo cliente». Haga clic en «Clientes» para volver a la
+              lista.
+            </li>
+            <li>
+              <strong>Cambios sin guardar:</strong> si sale de un formulario sin guardar lo que
+              escribió, el panel pregunta en el diálogo <strong>Cambios sin guardar</strong>.
+              «Seguir editando» lo deja en el formulario con lo que escribió; «Salir sin guardar»
+              descarta los cambios.
+            </li>
+            <li>
+              <strong>Campos obligatorios:</strong> llevan un asterisco rojo (*). Si falta uno al
+              guardar, el panel lo marca en rojo con el mensaje «Este campo es obligatorio.».
+            </li>
+            <li>
+              <strong>Mensajes del panel:</strong> cuando algo se guarda o falla, el panel muestra
+              un mensaje arriba a la derecha, debajo de la barra superior, con un ícono según su
+              tipo (confirmación, información, advertencia o error). Los de confirmación e
+              información se cierran solos después de unos segundos; los de advertencia y error
+              quedan hasta que usted los cierre con la «X» del mensaje.
+            </li>
+          </ul>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="ingresar-al-panel.html" rel="prev"
+            ><span>Anterior</span> Ingresar al panel</a
+          >
+          <a
+            class="pager__link pager__link--next"
+            href="administracion-de-la-plataforma.html"
+            rel="next"
+            ><span>Siguiente</span> Administración de la plataforma</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

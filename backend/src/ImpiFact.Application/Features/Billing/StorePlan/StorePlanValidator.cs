@@ -1,4 +1,5 @@
 using FluentValidation;
+using ImpiFact.Domain.Common;
 
 namespace ImpiFact.Application.Features.Billing.StorePlan;
 
@@ -27,6 +28,8 @@ public sealed class StorePlanValidator : AbstractValidator<StorePlanCommand>
         Quantity(RuleFor(command => command.QtyDocsPayroll), "qty_docs_payroll");
         Quantity(RuleFor(command => command.QtyDocsRadian), "qty_docs_radian");
         Quantity(RuleFor(command => command.QtyDocsDs), "qty_docs_ds");
+        HealthQuantity(RuleFor(command => command.QtyDocsHealth), command => command.Families);
+        Families(RuleFor(command => command.Families));
 
         Period(RuleFor(command => command.Period));
 
@@ -45,6 +48,35 @@ public sealed class StorePlanValidator : AbstractValidator<StorePlanCommand>
             .NotNull().WithMessage(PlanMessages.Required(name))
             .InclusiveBetween(0, MaxQuantity).WithMessage(PlanMessages.DigitsBetween(name, 1, 10))
             .OverridePropertyName(name);
+
+    /// <summary>
+    /// La cantidad del paquete de salud (fase 7b, S2.1): opcional y de 0 a 10 dígitos, pero obligatoria si
+    /// <c>families</c> incluye <c>health_invoice</c>.
+    /// </summary>
+    internal static void HealthQuantity<T>(IRuleBuilderInitial<T, long?> rule, Func<T, IReadOnlyList<string>?> families) =>
+        rule
+            .NotNull().When(command => families(command)?.Contains(PlanFamilies.KeyOf(DocumentKind.HealthInvoice)) == true)
+            .WithMessage("El campo qty docs health es obligatorio cuando families incluye health_invoice.")
+            .InclusiveBetween(0, MaxQuantity).WithMessage(PlanMessages.DigitsBetween("qty_docs_health", 1, 10))
+            .OverridePropertyName("qty_docs_health");
+
+    /// <summary>Las familias que se pueden elegir en <c>families</c>: las que tienen su campo de cantidad.</summary>
+    private static readonly IReadOnlyList<string> FamilyKeys = PlanResponse.FamilyKeys(PlanResponse.QuotaFields.Select(field => field.Kind));
+
+    /// <summary>
+    /// <c>families</c> es opcional; si llega, tiene al menos una familia y todas son de <see cref="FamilyKeys"/>.
+    /// </summary>
+    internal static void Families<T>(IRuleBuilderInitial<T, IReadOnlyList<string>?> rule) =>
+        rule
+            .Must(families => families is null || families.Count > 0)
+            .WithMessage("El campo families debe tener al menos una familia.")
+            .Must(families => families is null || families.All(FamilyKeys.Contains))
+            .WithMessage($"families es inválido. Use {string.Join(", ", FamilyKeys.Take(FamilyKeys.Count - 1))} o {FamilyKeys[^1]}.")
+            .OverridePropertyName("families");
+
+    /// <summary>Las familias de <c>families</c> ya validado; nulo si no llegó.</summary>
+    internal static IReadOnlyCollection<DocumentKind>? KindsOf(IReadOnlyList<string>? families) =>
+        families?.Select(family => PlanFamilies.FromKey(family)!.Value).ToHashSet();
 
     /// <summary>Periodo obligatorio: 1 mensual, 2 anual o 3 paquete.</summary>
     internal static void Period<T>(IRuleBuilderInitial<T, int?> rule) =>

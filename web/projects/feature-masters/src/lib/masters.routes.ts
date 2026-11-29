@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { authGuard, companyGuard, roleGuard, unsavedChangesGuard } from '@impifact/core';
+import {
+  ISSUER_ROLES,
+  authGuard,
+  companyGuard,
+  roleGuard,
+  unsavedChangesGuard,
+} from '@impifact/core';
 import { mastersTextsResolver } from './masters-i18n';
 
 /*
@@ -10,8 +16,11 @@ import { mastersTextsResolver } from './masters-i18n';
  */
 const loadFeature = () => import('./feature-masters');
 
-/** Roles que ven clientes y productos. */
-export const MASTERS_ROLES: readonly string[] = ['owner', 'seller'];
+/**
+ * Roles que ven clientes y productos: quien emite (dueño, administrador, vendedor y, desde la fase 7b, el auxiliar de
+ * facturación). El contador no: el Api pide un alcance de emisión para los maestros.
+ */
+export const MASTERS_ROLES: readonly string[] = ISSUER_ROLES;
 
 const access = {
   canActivate: [authGuard, companyGuard, roleGuard(MASTERS_ROLES)],

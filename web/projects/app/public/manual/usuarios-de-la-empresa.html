@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Usuarios de la empresa · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li>
+            <a href="usuarios-de-la-empresa.html" aria-current="page">Usuarios de la empresa</a>
+            <ol>
+              <li><a href="#crear-un-usuario">Crear un usuario</a></li>
+              <li>
+                <a href="#cambiar-el-rol-desactivar-o-reactivar-un-usuario"
+                  >Cambiar el rol, desactivar o reactivar un usuario</a
+                >
+              </li>
+            </ol>
+          </li>
+          <li><a href="respaldos.html">Respaldos</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 6 de 13</p>
+          <h1 id="usuarios-de-la-empresa">Usuarios de la empresa</h1>
+          <p>
+            El dueño y el administrador manejan las personas que trabajan con la empresa en el
+            panel. En la barra lateral, en <strong>Ajustes</strong>, haga clic en «Usuarios». Solo
+            los dueños y los administradores ven esta sección.
+          </p>
+          <p>
+            La página <strong>Usuarios</strong> muestra el <strong>Nombre</strong>, el
+            <strong>Correo</strong>, el <strong>Teléfono</strong>, el <strong>Rol</strong> («Dueño»,
+            «Administrador», «Vendedor», «Auxiliar de facturación» o «Contador») y el
+            <strong>Estado</strong> («Activo» o «Inactivo») de cada usuario. Su propia fila dice
+            «(usted)» y no tiene acciones: «Es su cuenta: no puede cambiar su rol ni desactivarla.».
+          </p>
+          <figure class="figure">
+            <a href="img/29-usuarios-empresa.png"
+              ><img
+                src="img/29-usuarios-empresa.png"
+                alt="Página «Usuarios» con la lista de usuarios de la empresa."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 30.</span> Página «Usuarios» con la lista de usuarios de la empresa.
+            </figcaption>
+          </figure>
+          <p>
+            Debajo de la lista, el recuadro <strong>Qué puede hacer cada rol</strong> resume los
+            cinco roles:
+          </p>
+          <ul>
+            <li>
+              <strong>Dueño:</strong> configura la empresa, administra los usuarios y las llaves de
+              API, y emite y consulta todos los documentos.
+            </li>
+            <li>
+              <strong>Administrador:</strong> hace lo mismo que el dueño, salvo administrar dueños.
+            </li>
+            <li>
+              <strong>Vendedor:</strong> emite y consulta todos los documentos, incluidos el
+              documento soporte y los eventos RADIAN. No configura la empresa.
+            </li>
+            <li>
+              <strong>Auxiliar de facturación:</strong> emite facturas y sus notas crédito y débito,
+              y consulta documentos. No emite documento soporte, no registra eventos RADIAN y no
+              configura la empresa.
+            </li>
+            <li>
+              <strong>Contador:</strong> consulta documentos, reportes y exportaciones, y el plan.
+              No emite ni configura.
+            </li>
+          </ul>
+          <p>
+            Cada persona ve en la barra lateral solo las opciones de su rol. Si escribe en el
+            navegador la dirección de una página que su rol no permite, el panel la lleva a la
+            página de inicio.
+          </p>
+          <h2 id="crear-un-usuario">Crear un usuario</h2>
+          <ol>
+            <li>Haga clic en «Nuevo usuario».</li>
+            <li>
+              Escriba el <strong>Correo electrónico</strong> y el <strong>Nombre</strong> de la
+              persona y, si quiere, su <strong>Teléfono</strong>.
+            </li>
+            <li>Escriba una <strong>Contraseña</strong> de al menos 10 caracteres.</li>
+            <li>
+              Elija el <strong>Rol</strong>. Debajo del campo aparece lo que esa persona podrá
+              hacer. Viene en «Vendedor». El administrador no ve la opción «Dueño»: solo un dueño o
+              el administrador de la plataforma crean dueños.
+            </li>
+            <li>
+              Haga clic en «Crear usuario». El usuario aparece en la lista y ya puede iniciar
+              sesión.
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/29-usuarios-nuevo.png"
+              ><img
+                src="img/29-usuarios-nuevo.png"
+                alt="Diálogo «Nuevo usuario»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 31.</span> Diálogo «Nuevo usuario».</figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> el panel no guarda la contraseña. Entréguela a la persona por
+              un medio seguro.
+            </p>
+          </div>
+          <h2 id="cambiar-el-rol-desactivar-o-reactivar-un-usuario">
+            Cambiar el rol, desactivar o reactivar un usuario
+          </h2>
+          <p>En la fila del usuario:</p>
+          <ul>
+            <li>
+              «Cambiar rol» abre la lista de los otros roles. Al elegir uno, el rol cambia
+              enseguida.
+            </li>
+            <li>
+              «Desactivar» le quita el acceso. Lea el diálogo de confirmación y haga clic en
+              «Desactivar». La persona pierde el acceso a esta empresa y se cierran sus sesiones
+              abiertas. Los documentos que emitió conservan su autor.
+            </li>
+            <li>«Reactivar» le devuelve el acceso a un usuario inactivo.</li>
+          </ul>
+          <p>
+            El administrador no cambia ni desactiva a un dueño: en la fila de un dueño ve «Solo un
+            dueño puede cambiar el rol de un dueño o desactivarlo.». Tampoco puede cambiar su propio
+            rol.
+          </p>
+          <div class="callout callout--warning" role="note">
+            <p>
+              <strong>Importante:</strong> la empresa siempre debe tener al menos un dueño activo.
+              Si el cambio la dejaría sin dueño, el panel no lo hace y muestra «La empresa debe
+              tener al menos un dueño activo: nombre otro dueño antes de hacer este cambio.».
+            </p>
+          </div>
+          <p>
+            Si otra persona cambió el mismo usuario al mismo tiempo, el panel muestra «Otra persona
+            cambió estos datos al mismo tiempo; la lista se actualizó.» y actualiza la lista solo.
+            Revise la lista y repita el cambio si todavía hace falta.
+          </p>
+          <p>
+            Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su cuenta de
+            dueño o de administrador.
+          </p>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="configurar-la-empresa.html" rel="prev"
+            ><span>Anterior</span> Configurar la empresa</a
+          >
+          <a class="pager__link pager__link--next" href="respaldos.html" rel="next"
+            ><span>Siguiente</span> Respaldos</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

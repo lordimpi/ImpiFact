@@ -339,4 +339,111 @@ public sealed class CredentialHandlerTests
     private Task<Result<CreatedUser>> CreateUser(ITenantContext tenant, string email, string role, Guid? companyId = null) =>
         new CreateUserHandler(tenant, _users, new FakePasswordHasher())
             .HandleAsync(new CreateUserCommand(email, "Contraseña-Larga-1", " Usuario Nuevo ", null, role, companyId), CancellationToken.None);
+
+    // Fase 7b (S5.1): el administrador hace lo del dueño con los usuarios, menos crear dueños.
+    [Test]
+    public async Task An_admin_creates_every_staff_role_of_the_company_except_owner()
+    {
+        var companyId = Guid.CreateVersion7();
+        var admin = _users.AddUser("admin@example.com");
+        _users.Join(admin.Id, companyId, "admin");
+        var session = new FakeTenant { CompanyId = companyId, UserId = admin.Id, Actor = ActorType.User };
+
+        var seller = await CreateUser(session, "s@example.com", "seller");
+        var accountant = await CreateUser(session, "c@example.com", "accountant");
+        var assistant = await CreateUser(session, "a@example.com", "billing_assistant");
+        var otherAdmin = await CreateUser(session, "o@example.com", "admin");
+        var owner = await CreateUser(session, "d@example.com", "owner");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(new[] { seller, accountant, assistant, otherAdmin }.All(result => result.IsSuccess), Is.True);
+            Assert.That(_users.Added.Select(user => user.Company!.Role), Is.EqualTo(new[] { "seller", "accountant", "billing_assistant", "admin" }));
+            Assert.That(owner.Error, Is.EqualTo(IdentityErrors.RoleNotAllowed));
+        });
+    }
+
+    [Test]
+    public async Task An_owner_and_the_platform_create_the_new_staff_roles_but_never_a_customer()
+    {
+        var companyId = Guid.CreateVersion7();
+        _users.Companies.Add(companyId);
+        var owner = _users.AddUser("owner@example.com");
+        _users.Join(owner.Id, companyId, "owner");
+        var ownerSession = new FakeTenant { CompanyId = companyId, UserId = owner.Id, Actor = ActorType.User };
+        var platform = new FakeTenant { Actor = ActorType.Platform };
+
+        var byOwner = await CreateUser(ownerSession, "admin@example.com", "admin");
+        var byPlatform = await CreateUser(platform, "contador@example.com", "accountant", companyId);
+        var assistant = await CreateUser(platform, "aux@example.com", "billing_assistant", companyId);
+        var customer = await CreateUser(ownerSession, "cliente@example.com", "customer");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byOwner.Value.Role, Is.EqualTo("admin"));
+            Assert.That(byPlatform.Value.Role, Is.EqualTo("accountant"));
+            Assert.That(assistant.Value.CompanyId, Is.EqualTo(companyId));
+            Assert.That(customer.Error, Is.EqualTo(IdentityErrors.RoleNotAllowed));
+        });
+    }
+
+    [Test]
+    public async Task Accountants_and_billing_assistants_do_not_create_users()
+    {
+        var companyId = Guid.CreateVersion7();
+        var accountant = _users.AddUser("contador@example.com");
+        _users.Join(accountant.Id, companyId, "accountant");
+        var assistant = _users.AddUser("aux@example.com");
+        _users.Join(assistant.Id, companyId, "billing_assistant");
+
+        var byAccountant = await CreateUser(new FakeTenant { CompanyId = companyId, UserId = accountant.Id, Actor = ActorType.User }, "a@example.com", "seller");
+        var byAssistant = await CreateUser(new FakeTenant { CompanyId = companyId, UserId = assistant.Id, Actor = ActorType.User }, "b@example.com", "seller");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(byAccountant.Error, Is.EqualTo(IdentityErrors.Forbidden));
+            Assert.That(byAssistant.Error, Is.EqualTo(IdentityErrors.Forbidden));
+            Assert.That(_users.Added, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task An_admin_creates_lists_and_revokes_the_company_keys()
+    {
+        var companyId = Guid.CreateVersion7();
+        var admin = _users.AddUser("admin@example.com");
+        _users.Join(admin.Id, companyId, "admin");
+        var session = new FakeTenant { CompanyId = companyId, UserId = admin.Id, Actor = ActorType.User, Scopes = CompanyScopes };
+
+        var created = await CreateKey(session, [ApiScopes.DocumentsRead]);
+        var revoked = await RevokeKey(session, AddKey(companyId).Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.IsSuccess, Is.True);
+            Assert.That(revoked.IsSuccess, Is.True);
+        });
+    }
+
+    // invoices:write cabe en documents:write: quien emite todo puede entregar una llave que solo emite facturas.
+    [Test]
+    public async Task A_credential_with_documents_write_mints_an_invoices_write_key_and_one_without_it_does_not()
+    {
+        var companyId = Guid.CreateVersion7();
+        var issuer = new FakeTenant { CompanyId = companyId, Actor = ActorType.ApiKey, Scopes = CompanyScopes };
+        var configOnly = new FakeTenant
+        {
+            CompanyId = companyId, Actor = ActorType.ApiKey, Scopes = new HashSet<string> { ApiScopes.DocumentsRead, ApiScopes.ConfigWrite },
+        };
+
+        var allowed = await CreateKey(issuer, [ApiScopes.InvoicesWrite, ApiScopes.DocumentsRead]);
+        var refused = await CreateKey(configOnly, [ApiScopes.InvoicesWrite]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(allowed.Value.Scopes, Is.EqualTo(new[] { ApiScopes.InvoicesWrite, ApiScopes.DocumentsRead }));
+            Assert.That(refused.Error, Is.EqualTo(IdentityErrors.ApiKeyScopeNotAllowed));
+            Assert.That(_keys.Added, Has.Count.EqualTo(1));
+        });
+    }
 }

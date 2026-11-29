@@ -1,0 +1,86 @@
+<section class="platform-page">
+  <header class="monitoring-header">
+    <ui-page-title [subtitle]="'platform.monitoring.description' | transloco">
+      {{ 'platform.monitoring.title' | transloco }}
+    </ui-page-title>
+    <p class="platform-lead">
+      @if (updatedAt(); as time) {
+        {{ 'platform.monitoring.updated' | transloco: { time } }}
+      } @else {
+        {{ 'platform.monitoring.autoRefresh' | transloco }}
+      }
+    </p>
+    @if (monitoring.stale()) {
+      <p class="platform-message platform-message--error platform-alert" role="alert">
+        {{ 'platform.monitoring.stale' | transloco }}
+      </p>
+    }
+  </header>
+
+  @switch (monitoring.status()) {
+    @case ('loading') {
+      <ui-card>
+        <ui-loading [label]="'platform.common.loading' | transloco" />
+      </ui-card>
+    }
+    @case ('error') {
+      <ui-card>
+        <ui-error-state
+          [title]="'platform.monitoring.loadError' | transloco"
+          [description]="'platform.monitoring.retryLater' | transloco"
+        />
+      </ui-card>
+    }
+    @default {
+      <ui-card [title]="'platform.monitoring.dian.title' | transloco">
+        <ui-badge uiCardActions [tone]="dianStatus().tone">{{ dianStatus().label }}</ui-badge>
+        <p class="platform-lead monitoring-note">
+          {{ 'platform.monitoring.dian.description' | transloco }}
+        </p>
+        <div class="monitoring-stats">
+          @for (stat of dianStats(); track stat.label) {
+            <ui-stat [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+          }
+        </div>
+      </ui-card>
+
+      <ui-card [title]="'platform.monitoring.queue.title' | transloco">
+        <div class="monitoring-stats">
+          @for (stat of queueStats(); track stat.label) {
+            <ui-stat [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+          }
+        </div>
+      </ui-card>
+
+      <ui-card padding="none">
+        <ui-table
+          flush
+          showCaption
+          [caption]="'platform.monitoring.errors.caption' | transloco"
+          [columns]="columns()"
+          [rows]="errors()"
+          [labels]="tableLabels()"
+          [trackBy]="trackById"
+        >
+          <ng-template uiTableCell="occurred_at" let-row>{{ dateOf(row) }}</ng-template>
+          <ng-template uiTableCell="company" let-row>
+            @if (row.company_name) {
+              <span class="monitoring-company">{{ row.company_name }}</span>
+              <span class="monitoring-nit">{{
+                'platform.monitoring.errors.nit' | transloco: { nit: row.company_nit }
+              }}</span>
+            } @else {
+              {{ 'platform.monitoring.errors.system' | transloco }}
+            }
+          </ng-template>
+          <ng-template uiTableCell="type" let-row>{{ typeOf(row) }}</ng-template>
+          <ng-template uiTableCell="message" let-row>
+            <span class="monitoring-message">{{
+              row.message || ('platform.monitoring.errors.noMessage' | transloco)
+            }}</span>
+          </ng-template>
+        </ui-table>
+      </ui-card>
+    }
+  }
+</section>

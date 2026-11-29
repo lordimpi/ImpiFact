@@ -1,9 +1,13 @@
 using System.Text.Json.Serialization;
+using ImpiFact.Application.Abstractions;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Handlers;
+using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
 using ImpiFact.Application.Features.Documents.Queries;
 using ImpiFact.Application.Features.Documents.Queries.DianStatus;
+using ImpiFact.Domain.Common;
+using ImpiFact.Domain.Documents;
 
 namespace ImpiFact.Application.Features.Documents.Maintenance;
 
@@ -63,6 +67,15 @@ public static class MaintenanceErrors
         "El documento es de un consumidor final sin correo (email_pos_customer); no se envía por correo.",
         ErrorType.Validation);
 
+    /// <summary>
+    /// La credencial solo trae <c>invoices:write</c> y el documento es de la familia del documento soporte. Lleva el mismo
+    /// código y mensaje que el 403 de las rutas que la credencial no alcanza.
+    /// </summary>
+    public static readonly Error SupportDocumentForbidden = new(
+        "identity.forbidden",
+        "La credencial no tiene permiso para esta operación.",
+        ErrorType.Forbidden);
+
     /// <summary>El comprador no tiene un correo válido.</summary>
     public static readonly Error EmailNoRecipient = new(
         "email.no_recipient",
@@ -70,15 +83,25 @@ public static class MaintenanceErrors
         ErrorType.Validation);
 }
 
-/// <summary>Busca el documento que pide una ruta de mantenimiento y exige que la DIAN lo haya aceptado.</summary>
+/// <summary>
+/// Busca el documento que pide una ruta de mantenimiento y exige que la DIAN lo haya aceptado. Estas rutas también
+/// aceptan <c>invoices:write</c> (el auxiliar de facturación), que no alcanza para la familia del documento soporte: ahí
+/// se exige <c>documents:write</c>, como al emitirlo, y sin él responde 403.
+/// </summary>
 internal static class DocumentSelection
 {
     public static async Task<Result<DocumentRef>> FindAcceptedAsync(
-        IDocumentLookups lookups, Guid companyId, Guid documentId, CancellationToken ct)
+        IDocumentLookups lookups, ITenantContext tenant, Guid companyId, Guid documentId, CancellationToken ct)
     {
         if (await lookups.FindByIdAsync(companyId, documentId, ct) is not { } document)
         {
             return DocumentErrors.NotFound;
+        }
+
+        if (DocumentFamilies.Of(document.DocumentTypeId) == DocumentKind.SupportDocument
+            && !tenant.Scopes.Contains(ApiScopes.DocumentsWrite))
+        {
+            return MaintenanceErrors.SupportDocumentForbidden;
         }
 
         return LegacyDocumentState.Validated.Contains(document.Status) ? document : DocumentErrors.NotAccepted(document.FullNumber);

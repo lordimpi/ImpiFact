@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es-CO" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Documentos recibidos y eventos RADIAN · Manual de uso de ImpiFact</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="manual.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="manual.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="masthead">
+      <button
+        type="button"
+        class="masthead__button masthead__menu"
+        aria-expanded="false"
+        aria-controls="indice"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" /></svg
+        >Contenido
+      </button>
+      <a class="masthead__brand" href="index.html">ImpiFact <span>Manual de uso</span></a>
+      <form
+        class="search"
+        role="search"
+        action="buscar.html"
+        method="get"
+        aria-label="Buscar en el manual"
+      >
+        <label class="ui-visually-hidden" for="buscar">Buscar en el manual</label>
+        <input
+          id="buscar"
+          type="search"
+          name="q"
+          placeholder="Buscar en el manual"
+          autocomplete="off"
+        />
+        <button type="submit">Buscar</button>
+      </form>
+      <button
+        type="button"
+        class="masthead__button masthead__theme"
+        aria-label="Activar modo oscuro"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg
+        ><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav id="indice" class="sidebar" aria-labelledby="indice-titulo">
+        <p id="indice-titulo" class="sidebar__title">Contenido</p>
+        <ol>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="introduccion.html">Introducción</a></li>
+          <li><a href="ingresar-al-panel.html">Ingresar al panel</a></li>
+          <li><a href="la-pantalla-del-panel.html">La pantalla del panel</a></li>
+          <li>
+            <a href="administracion-de-la-plataforma.html">Administración de la plataforma</a>
+          </li>
+          <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
+          <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="respaldos.html">Respaldos</a></li>
+          <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
+          <li><a href="emitir-documentos.html">Emitir documentos</a></li>
+          <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html" aria-current="page"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+            <ol>
+              <li><a href="#lista-de-documentos-recibidos">Lista de documentos recibidos</a></li>
+              <li><a href="#cargar-una-factura-por-su-cufe">Cargar una factura por su CUFE</a></li>
+              <li>
+                <a href="#registrar-un-evento-de-una-factura-recibida"
+                  >Registrar un evento de una factura recibida</a
+                >
+              </li>
+              <li><a href="#facturas-de-contado">Facturas de contado</a></li>
+              <li>
+                <a href="#eventos-radian-de-sus-facturas-emitidas"
+                  >Eventos RADIAN de sus facturas emitidas</a
+                >
+              </li>
+            </ol>
+          </li>
+          <li>
+            <a href="tablero-avisos-llaves-de-api-y-plan.html"
+              >Tablero, avisos, llaves de API y plan</a
+            >
+          </li>
+          <li>
+            <a href="preguntas-frecuentes-y-solucion-de-problemas.html"
+              >Preguntas frecuentes y solución de problemas</a
+            >
+          </li>
+        </ol>
+        <p class="sidebar__pdf">
+          <a href="../ayuda/manual-de-uso.pdf">Descargar el manual en PDF</a>
+        </p>
+      </nav>
+      <main id="contenido" tabindex="-1">
+        <article class="content">
+          <p class="eyebrow">Capítulo 11 de 13</p>
+          <h1 id="documentos-recibidos-y-eventos-radian">Documentos recibidos y eventos RADIAN</h1>
+          <p>
+            RADIAN es el registro de la DIAN donde se anotan los eventos de una factura electrónica
+            después de emitida: que el comprador la recibió, que recibió la mercancía o el servicio,
+            y que la aceptó o la reclamó. En «Documentos recibidos» usted carga las facturas que le
+            enviaron sus proveedores y registra ante la DIAN sus eventos como comprador.
+          </p>
+          <p>
+            Esta sección aparece solo si el plan de la empresa incluye el paquete de eventos RADIAN.
+            La ven el dueño, el administrador, el vendedor, el auxiliar de facturación y el
+            contador, pero solo el dueño, el administrador y el vendedor cargan facturas y registran
+            eventos; el auxiliar de facturación y el contador solo las consultan.
+          </p>
+          <h2 id="lista-de-documentos-recibidos">Lista de documentos recibidos</h2>
+          <p>
+            En la barra lateral, en <strong>Consulta</strong>, haga clic en «Documentos recibidos».
+            La lista <strong>Facturas recibidas</strong> muestra, de la más reciente a la más
+            antigua, el número de cada factura, el proveedor y su NIT, la fecha, el total y la etapa
+            de sus <strong>Eventos RADIAN</strong>: «Sin eventos», «Acuse de recibo», «Bien
+            recibido», «Aceptada», «Aceptada tácitamente» o «Reclamada». En
+            <strong>Acciones</strong>, «Ver» abre el detalle y «XML» descarga la factura.
+          </p>
+          <p>
+            Para filtrar, escriba el <strong>NIT del proveedor</strong> (sin dígito de verificación)
+            o haga clic en «Más filtros» y elija las fechas <strong>Desde</strong> y
+            <strong>Hasta</strong> (fecha de emisión de la factura). Haga clic en «Aplicar filtros»;
+            «Limpiar filtros» los quita. Los filtros quedan en la dirección de la página.
+          </p>
+          <figure class="figure">
+            <a href="img/57-recibidos-lista.png"
+              ><img
+                src="img/57-recibidos-lista.png"
+                alt="Página «Documentos recibidos» con la etapa RADIAN de cada factura."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 54.</span> Página «Documentos recibidos» con la etapa RADIAN de cada
+              factura.
+            </figcaption>
+          </figure>
+          <h2 id="cargar-una-factura-por-su-cufe">Cargar una factura por su CUFE</h2>
+          <ol>
+            <li>En «Documentos recibidos», haga clic en «Cargar por CUFE».</li>
+            <li>
+              En el diálogo <strong>Cargar factura por CUFE</strong>, pegue en
+              <strong>CUFE</strong> el código único de la factura (hasta 96 caracteres, con números
+              y letras de la a a la f). Aparece en el PDF y en el código QR que le entregó el
+              proveedor.
+            </li>
+            <li>Haga clic en «Cargar factura».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/58-recibidos-cargar-cufe.png"
+              ><img
+                src="img/58-recibidos-cargar-cufe.png"
+                alt="Diálogo «Cargar factura por CUFE»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption><span>Figura 55.</span> Diálogo «Cargar factura por CUFE».</figcaption>
+          </figure>
+          <p>
+            ImpiFact descarga la factura de la DIAN y abre su detalle. La factura debe estar
+            dirigida a la empresa activa como adquiriente. Si ya estaba cargada, el panel lo avisa y
+            abre la misma factura.
+          </p>
+          <p>
+            El detalle, <strong>Factura recibida …</strong>, muestra la etapa de sus
+            <strong>Eventos RADIAN</strong>, el <strong>Total a pagar</strong>, la
+            <strong>Fecha de emisión</strong> y el CUFE («Copiar CUFE» lo copia). Debajo están el
+            historial de eventos, <strong>Registrar un evento</strong>,
+            <strong>Lo que reporta la DIAN</strong> y los datos del <strong>Proveedor</strong>, los
+            <strong>Totales</strong> y la <strong>Factura</strong>. «Descargar XML» descarga la
+            factura.
+          </p>
+          <h2 id="registrar-un-evento-de-una-factura-recibida">
+            Registrar un evento de una factura recibida
+          </h2>
+          <p>Los eventos van en orden y cada uno se registra una sola vez:</p>
+          <div
+            class="table-wrap"
+            role="region"
+            aria-label="Tabla: Registrar un evento de una factura recibida"
+            tabindex="0"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Evento</th>
+                  <th scope="col">Botón</th>
+                  <th scope="col">Cuándo se registra</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>030</td>
+                  <td>Acuse de recibo de la factura</td>
+                  <td>«Acuse de recibo»</td>
+                  <td>Cuando la empresa recibe la factura. Es el primero.</td>
+                </tr>
+                <tr>
+                  <td>032</td>
+                  <td>Recibo del bien o prestación del servicio</td>
+                  <td>«Recibo del bien o servicio»</td>
+                  <td>
+                    Cuando la empresa recibe la mercancía o el servicio facturado. Requiere el acuse
+                    de recibo.
+                  </td>
+                </tr>
+                <tr>
+                  <td>033</td>
+                  <td>Aceptación expresa</td>
+                  <td>«Aceptar»</td>
+                  <td>
+                    Cuando la empresa acepta la factura. Requiere el acuse y el recibo del bien;
+                    después no podrá reclamarla.
+                  </td>
+                </tr>
+                <tr>
+                  <td>031</td>
+                  <td>Reclamo de la factura</td>
+                  <td>«Reclamar»</td>
+                  <td>
+                    Cuando la empresa no acepta la factura. Requiere el acuse y el recibo del bien;
+                    después no podrá aceptarla.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ol>
+            <li>
+              Abra el detalle de la factura recibida. En <strong>Registrar un evento</strong>, el
+              botón del paso siguiente aparece resaltado. Debajo de un botón deshabilitado, el panel
+              dice por qué, por ejemplo «Requiere antes: Acuse de recibo de la factura.» o «Ya está
+              registrado.».
+            </li>
+            <li>
+              Haga clic en el botón del evento. El diálogo explica qué informa ese evento a la DIAN
+              y al proveedor.
+            </li>
+            <li>
+              Si quiere que el evento lleve el nombre de quien recibe o decide, marque «Indicar la
+              persona que recibe o decide» y escriba su <strong>Número de documento</strong>,
+              <strong>Nombres</strong>, <strong>Apellidos</strong>, <strong>Cargo</strong> y
+              <strong>Área o dependencia</strong>. Si no la indica, el evento va a nombre de la
+              empresa.
+            </li>
+            <li>Haga clic en «Continuar».</li>
+            <li>
+              El panel pregunta si quiere registrar el evento ante la DIAN. Haga clic en «Registrar
+              en la DIAN» para enviarlo, o en «Volver» para revisarlo.
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/59-recibida-confirmar.png"
+              ><img
+                src="img/59-recibida-confirmar.png"
+                alt="Pregunta antes de registrar el acuse de recibo ante la DIAN."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 56.</span> Pregunta antes de registrar el acuse de recibo ante la DIAN.
+            </figcaption>
+          </figure>
+          <div class="callout callout--warning" role="note">
+            <p>
+              <strong>Importante:</strong> un evento registrado no se puede deshacer ni anular. Por
+              eso el panel siempre pregunta antes de enviarlo.
+            </p>
+          </div>
+          <p>
+            Cuando la DIAN registra el evento, el panel lo confirma y el evento aparece en
+            <strong>Eventos RADIAN</strong>, con su fecha, su número y la respuesta de la DIAN; el
+            botón del paso siguiente se habilita. Si la DIAN lo rechaza, el historial muestra las
+            reglas que no se cumplieron: revíselas y vuelva a enviarlo si corresponde. Si la DIAN no
+            lo confirma, vuelva a enviarlo; ImpiFact reenvía el mismo XML firmado.
+          </p>
+          <figure class="figure">
+            <a href="img/59-recibida-detalle.png"
+              ><img
+                src="img/59-recibida-detalle.png"
+                alt="Factura recibida con el acuse de recibo registrado y el siguiente paso habilitado."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 57.</span> Factura recibida con el acuse de recibo registrado y el
+              siguiente paso habilitado.
+            </figcaption>
+          </figure>
+          <p>
+            Para reclamar una factura, elija además el <strong>Motivo del reclamo</strong>: «01 ·
+            Documento con inconsistencias», «02 · Mercancía no entregada totalmente», «03 ·
+            Mercancía no entregada parcialmente» o «04 · Servicio no prestado».
+          </p>
+          <figure class="figure">
+            <a href="img/59-recibida-reclamo.png"
+              ><img
+                src="img/59-recibida-reclamo.png"
+                alt="Diálogo «Reclamar la factura» con el motivo del reclamo."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 58.</span> Diálogo «Reclamar la factura» con el motivo del reclamo.
+            </figcaption>
+          </figure>
+          <p>
+            En <strong>Lo que reporta la DIAN</strong>, «Consultar en la DIAN» muestra los eventos
+            que la DIAN tiene registrados para la factura, de todos los participantes: también los
+            del proveedor y los de terceros.
+          </p>
+          <h2 id="facturas-de-contado">Facturas de contado</h2>
+          <p>
+            La DIAN solo admite eventos RADIAN sobre facturas a crédito (regla LGC62): rechaza los
+            eventos de una factura de contado. Por eso, si la factura es de contado, el panel avisa
+            en <strong>Registrar un evento</strong> «Los eventos RADIAN solo aplican a facturas a
+            crédito. Esta factura es de contado, así que la DIAN los rechazaría.» y deshabilita
+            todos los botones de eventos.
+          </p>
+          <figure class="figure">
+            <a href="img/59-recibida-contado.png"
+              ><img
+                src="img/59-recibida-contado.png"
+                alt="Factura recibida de contado: el aviso y los botones de eventos deshabilitados."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 59.</span> Factura recibida de contado: el aviso y los botones de eventos
+              deshabilitados.
+            </figcaption>
+          </figure>
+          <h2 id="eventos-radian-de-sus-facturas-emitidas">
+            Eventos RADIAN de sus facturas emitidas
+          </h2>
+          <p>
+            El detalle de una factura que usted emitió y que la DIAN aceptó tiene la tarjeta
+            <strong>Eventos RADIAN</strong>. En sus facturas, quien registra el acuse, el recibo del
+            bien y la aceptación o el reclamo es su cliente, el adquiriente:
+          </p>
+          <ol>
+            <li>Abra el detalle de la factura desde «Documentos».</li>
+            <li>
+              En <strong>Lo que reporta la DIAN</strong>, haga clic en «Consultar en la DIAN» para
+              ver los eventos que su cliente y otros participantes registraron.
+            </li>
+            <li>
+              Si pasaron 3 días hábiles desde el recibo del bien o servicio y el cliente no aceptó
+              ni reclamó la factura, haga clic en «Aceptación tácita». El panel pregunta antes de
+              enviarla; haga clic en «Registrar en la DIAN». Con este evento la empresa declara bajo
+              juramento que el adquiriente no aceptó ni reclamó la factura en ese plazo.
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/60-factura-eventos-radian.png"
+              ><img
+                src="img/60-factura-eventos-radian.png"
+                alt="Tarjeta «Eventos RADIAN» de una factura emitida, con los eventos que reporta la DIAN."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 60.</span> Tarjeta «Eventos RADIAN» de una factura emitida, con los
+              eventos que reporta la DIAN.
+            </figcaption>
+          </figure>
+          <p>
+            El botón «Aceptación tácita» lo ven el dueño, el administrador y el vendedor. Como en
+            las facturas recibidas, en una factura de contado el botón queda deshabilitado con el
+            mismo aviso.
+          </p>
+        </article>
+        <nav class="pager" aria-label="Anterior y siguiente">
+          <a class="pager__link pager__link--prev" href="consultar-documentos.html" rel="prev"
+            ><span>Anterior</span> Consultar documentos</a
+          >
+          <a
+            class="pager__link pager__link--next"
+            href="tablero-avisos-llaves-de-api-y-plan.html"
+            rel="next"
+            ><span>Siguiente</span> Tablero, avisos, llaves de API y plan</a
+          >
+        </nav>
+      </main>
+    </div>
+    <footer class="footer">
+      <p>
+        Las pantallas de este manual muestran datos de ejemplo ficticios.
+        <a href="../">Ir al panel</a>
+      </p>
+    </footer>
+  </body>
+</html>

@@ -4,6 +4,7 @@
 import { DashboardQuotaResponse } from '../models/dashboard-quota-response';
 export interface DashboardPlanResponse {
   expired?: boolean;
+  families?: Array<string>;
   is_active?: boolean;
   name?: string;
   period?: string;
