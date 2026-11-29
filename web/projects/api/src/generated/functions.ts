@@ -15,6 +15,8 @@ export type { ReactivatePlatformCompany$Params as ReactivatePlatformCompany$Para
 export { reactivatePlatformCompany as reactivatePlatformCompany } from './fn/empresas/reactivate-platform-company';
 export type { GetPlatformMonitoring$Params as GetPlatformMonitoring$Params } from './fn/empresas/get-platform-monitoring';
 export { getPlatformMonitoring as getPlatformMonitoring } from './fn/empresas/get-platform-monitoring';
+export type { ListPlatformAuditLogs$Params as ListPlatformAuditLogs$Params } from './fn/empresas/list-platform-audit-logs';
+export { listPlatformAuditLogs as listPlatformAuditLogs } from './fn/empresas/list-platform-audit-logs';
 export type { ListCompanyUsers$Params as ListCompanyUsers$Params } from './fn/empresas/list-company-users';
 export { listCompanyUsers as listCompanyUsers } from './fn/empresas/list-company-users';
 export type { UpdateCompanyUser$Params as UpdateCompanyUser$Params } from './fn/empresas/update-company-user';

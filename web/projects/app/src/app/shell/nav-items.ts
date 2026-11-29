@@ -44,6 +44,7 @@ const ICONS = {
   plan: 'M4 6h16v12H4zM4 10h16',
   notifications: 'M18 16V11a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4',
   monitoring: 'M3 12h4l3-8 4 16 3-8h4',
+  auditLogs: 'M9 3h6v3H9zM7 4H5v17h14V4h-2M9 11h6M9 15h6M9 19h3',
 } as const;
 
 /** Sidebar menu, grouped by section and filtered by role. Each feature adds its entries here. */
@@ -148,6 +149,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         path: '/plataforma/monitoreo',
         label: 'nav.platformMonitoring',
         icon: ICONS.monitoring,
+        roles: PLATFORM_ROLES,
+        scope: PLATFORM_SCOPE,
+      },
+      {
+        path: '/plataforma/logs',
+        label: 'nav.platformAuditLogs',
+        icon: ICONS.auditLogs,
         roles: PLATFORM_ROLES,
         scope: PLATFORM_SCOPE,
       },

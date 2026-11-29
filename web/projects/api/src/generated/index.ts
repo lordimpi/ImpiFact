@@ -113,6 +113,8 @@ export type { PlanCompanyResponse } from './models/plan-company-response';
 export type { PlanResponse } from './models/plan-response';
 export type { PlanSavedResponse } from './models/plan-saved-response';
 export type { PlansResponse } from './models/plans-response';
+export type { PlatformAuditLogItem } from './models/platform-audit-log-item';
+export type { PlatformAuditLogListResponse } from './models/platform-audit-log-list-response';
 export type { PlatformBatchQueue } from './models/platform-batch-queue';
 export type { PlatformCompanyAlertCountsResponse } from './models/platform-company-alert-counts-response';
 export type { PlatformCompanyItem } from './models/platform-company-item';
@@ -168,6 +170,8 @@ export type { ReactivatePlatformCompany$Params as ReactivatePlatformCompany$Para
 export { reactivatePlatformCompany as reactivatePlatformCompany } from './fn/empresas/reactivate-platform-company';
 export type { GetPlatformMonitoring$Params as GetPlatformMonitoring$Params } from './fn/empresas/get-platform-monitoring';
 export { getPlatformMonitoring as getPlatformMonitoring } from './fn/empresas/get-platform-monitoring';
+export type { ListPlatformAuditLogs$Params as ListPlatformAuditLogs$Params } from './fn/empresas/list-platform-audit-logs';
+export { listPlatformAuditLogs as listPlatformAuditLogs } from './fn/empresas/list-platform-audit-logs';
 export type { ListCompanyUsers$Params as ListCompanyUsers$Params } from './fn/empresas/list-company-users';
 export { listCompanyUsers as listCompanyUsers } from './fn/empresas/list-company-users';
 export type { UpdateCompanyUser$Params as UpdateCompanyUser$Params } from './fn/empresas/update-company-user';

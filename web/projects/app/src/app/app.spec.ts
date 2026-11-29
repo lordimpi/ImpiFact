@@ -368,6 +368,9 @@ describe('App shell', () => {
     expect(within(nav).getByRole('link', { name: 'Monitoreo' }).getAttribute('href')).toBe(
       '/plataforma/monitoreo',
     );
+    expect(within(nav).getByRole('link', { name: 'Auditoría' }).getAttribute('href')).toBe(
+      '/plataforma/logs',
+    );
     expect(within(nav).queryByRole('link', { name: 'Llaves de API' })).toBeNull();
   });
 

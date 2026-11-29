@@ -88,6 +88,7 @@ public sealed class OpenApiContractTests
     [TestCase("POST /api/v1/platform/companies/{nit}/deactivate", "deactivatePlatformCompany")]
     [TestCase("GET /api/v1/platform/monitoring", "getPlatformMonitoring")]
     [TestCase("POST /api/v1/platform/companies/{nit}/reactivate", "reactivatePlatformCompany")]
+    [TestCase("GET /api/v1/platform/audit-logs", "listPlatformAuditLogs")]
     [TestCase("PUT /api/v1/companies/{nit}/plan", "assignCompanyPlan")]
     [TestCase("PUT /api/v1/companies/{nit}/logo", "saveCompanyLogo")]
     [TestCase("GET /api/v1/companies/{nit}/logo", "getCompanyLogo")]
@@ -303,6 +304,32 @@ public sealed class OpenApiContractTests
             Assert.That(alert.TryGetProperty("required", out var required) && required.GetBoolean(), Is.False);
             Assert.That(item.GetProperty("properties").GetProperty("alerts").GetRawText(), Does.Contain("array"));
             Assert.That(Names(item, "required"), Does.Not.Contain("alerts"));
+        });
+    }
+
+    // Phase 7b, T3: the platform audit viewer is a new read with optional filters only.
+    [Test]
+    public void The_platform_audit_log_list_takes_only_optional_filters_and_documents_its_items()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/audit-logs").GetProperty("get");
+        var parameters = operation.GetProperty("parameters").EnumerateArray().ToList();
+        var item = _document.GetProperty("components").GetProperty("schemas").GetProperty("PlatformAuditLogItem");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parameters.Select(parameter => Text(parameter, "name")), Is.EquivalentTo(new[]
+            {
+                "company_nit", "action", "entity_type", "actor_type", "from", "to", "cursor", "limit",
+            }));
+            Assert.That(parameters.Where(parameter => parameter.TryGetProperty("required", out var required) && required.GetBoolean()), Is.Empty);
+            Assert.That(parameters.Select(parameter => Text(parameter, "in")).Distinct(), Is.EqualTo(new[] { "query" }));
+            Assert.That(Text(operation, "summary"), Is.Not.Empty);
+            Assert.That(Text(operation, "description"), Does.Contain("***").And.Contain("platform:*"));
+            Assert.That(item.GetProperty("properties").EnumerateObject().Select(property => property.Name), Is.SupersetOf(new[]
+            {
+                "id", "created_at", "company_id", "company_name", "company_nit", "actor_type", "actor_id", "action", "entity_type",
+                "entity_id", "correlation_id", "ip", "user_agent", "changes",
+            }));
         });
     }
 

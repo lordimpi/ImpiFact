@@ -105,7 +105,7 @@ El panel abre en modo claro. Para trabajar con colores oscuros, haga clic en la 
 
 ## Administración de la plataforma
 
-Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes», «Empresas» y «Monitoreo», y la barra superior dice «Administración de la plataforma».
+Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes», «Empresas», «Monitoreo» y «Auditoría», y la barra superior dice «Administración de la plataforma».
 
 ### Crear una empresa
 
@@ -228,6 +228,12 @@ El plan empieza en ese momento y queda activo; los que la empresa tenía activos
 ### Monitoreo
 
 En la barra lateral, haga clic en «Monitoreo» para revisar en una sola página cómo va el trabajo de todas las empresas. La tarjeta **Estado de la DIAN** resume las llamadas al servicio de la DIAN de la última hora: «En línea» si la mayoría tuvo respuesta, «Con fallas» si la mayoría quedó sin respuesta y «Sin datos» si no hubo llamadas; también muestra la hora de la última respuesta y de la última falla. La tarjeta **Cola de envíos** cuenta las tareas pendientes (y cuánto lleva esperando la más antigua), en proceso y fallidas, los documentos que esperan la respuesta de la DIAN y los lotes en cola. La tabla **Errores recientes** lista los 20 más recientes, con la fecha, la empresa y su NIT (o «Sistema» si la tarea no es de una empresa), qué falló y el detalle, por ejemplo la regla de la DIAN que rechazó un documento. La página se actualiza sola cada minuto y dice la hora de la última actualización; no hace falta recargarla. Si una actualización falla, sigue mostrando los datos anteriores con un aviso y lo intenta de nuevo en el minuto siguiente.
+
+### Registros de auditoría
+
+En la barra lateral, «Auditoría» abre los **Registros de auditoría**: los cambios sensibles de todas las empresas y de la propia plataforma, del más reciente al más antiguo, con la fecha y hora de Colombia, la empresa (o «Sin empresa»), quién hizo el cambio (un usuario del panel, una llave de API, la plataforma o el sistema), la acción y la entidad afectada. Puede filtrar por **NIT de la empresa** (sin dígito de verificación), **Acción**, **Tipo de entidad**, **Actor** y un rango de días con **Desde** y **Hasta**; haga clic en «Aplicar filtros» y la dirección de la página guarda los filtros, así puede compartirla o recargarla y ver lo mismo. Use «Siguiente» y «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su correlación, la dirección IP, el navegador o cliente y los cambios guardados.
+
+> **Nota:** los datos sensibles nunca se muestran: el PIN del software, las contraseñas, los certificados, las llaves y los tokens aparecen como `***`. Solo el administrador de la plataforma ve esta pantalla.
 
 ## Configurar la empresa
 

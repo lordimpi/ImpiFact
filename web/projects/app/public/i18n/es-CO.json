@@ -25,7 +25,8 @@
     "plan": "Mi plan",
     "platformPlans": "Planes",
     "platformCompanies": "Empresas",
-    "platformMonitoring": "Monitoreo"
+    "platformMonitoring": "Monitoreo",
+    "platformAuditLogs": "Auditoría"
   },
   "navGroups": {
     "issue": "Emisión",
