@@ -426,12 +426,13 @@ Para cambiar los datos de un cliente, haga clic en «Editar» en su fila. «Desa
 ### Emitir una factura
 
 1. En la barra lateral, haga clic en «Nueva factura» (o en «Emitir factura» en la lista de documentos).
-2. En **Cliente**, escriba la identificación o el nombre en **Buscar cliente** y haga clic en «Elegir» junto al cliente. Si no existe, use «Crear un cliente nuevo».
-3. En **Pago**, elija la **Forma de pago** («Contado» o «Crédito») y el **Medio de pago**. A crédito, escriba también la **Fecha de vencimiento** y el **Plazo en días**.
-4. En **Líneas**, busque cada producto en **Agregar un producto** y haga clic en «Agregar». Ajuste la **Cantidad**, el precio o el IVA de cada línea si hace falta. Para algo que no está en sus productos, use «Agregar línea libre».
-5. Si quiere, escriba **Notas**; aparecen en el PDF de la factura.
-6. Revise el recuadro **Totales calculados por el servidor**: subtotal, impuestos y **Total a pagar** los calcula ImpiFact con las reglas de la DIAN.
-7. Haga clic en «Emitir factura».
+2. En **Tipo de factura**, deje «Factura estándar» para una venta nacional o elija otro tipo (vea «Tipos de factura» más abajo). El panel muestra solo los datos que pide el tipo elegido.
+3. En **Cliente**, escriba la identificación o el nombre en **Buscar cliente** y haga clic en «Elegir» junto al cliente. Si no existe, use «Crear un cliente nuevo».
+4. En **Pago**, elija la **Forma de pago** («Contado» o «Crédito») y el **Medio de pago**. A crédito, escriba también la **Fecha de vencimiento** y el **Plazo en días**.
+5. En **Líneas**, busque cada producto en **Agregar un producto** y haga clic en «Agregar». Ajuste la **Cantidad**, el precio o el IVA de cada línea si hace falta. Para algo que no está en sus productos, use «Agregar línea libre».
+6. Si quiere, escriba **Notas**; aparecen en el PDF de la factura.
+7. Revise el recuadro **Totales calculados por el servidor**: subtotal, impuestos y **Total a pagar** los calcula ImpiFact con las reglas de la DIAN.
+8. Haga clic en «Emitir factura».
 
 ![Pantalla «Emitir factura» con el cliente elegido y los totales.](img/40-factura-nueva.png)
 
@@ -439,13 +440,25 @@ Para cambiar los datos de un cliente, haga clic en «Editar» en su fila. «Desa
 
 > **Nota:** el botón «Emitir factura» se habilita cuando hay cliente, las líneas están completas y llegaron los totales. Si falta algo, el panel lo indica: «Para emitir elija el cliente, complete las líneas y espere los totales del servidor.».
 
-**Vista previa.** Antes de emitir, «Vista previa» muestra el PDF de la factura en un diálogo, sin enviarla a la DIAN. Desde ahí puede descargarlo con «Descargar PDF».
+**Vista previa.** Antes de emitir, «Vista previa» muestra el PDF de la factura en un diálogo, sin enviarla a la DIAN. Desde ahí puede descargarlo con «Descargar PDF». Por ahora la vista previa está disponible para la factura estándar y la del sector salud.
 
 **Envío por correo.** La casilla «Enviar la factura por correo al cliente cuando la DIAN la acepte» viene marcada si el cliente tiene correo. Se le envía, con el PDF y el XML, cuando la DIAN acepta la factura. Si el cliente no tiene correo, agréguelo en su ficha.
 
 Después de emitir, el panel abre el detalle de la factura y muestra «Consultando el estado en la DIAN…» mientras espera la respuesta. No necesita recargar la página: el estado se actualiza solo.
 
 ![Detalle de la factura recién emitida, enviada a la DIAN.](img/43-factura-emitida.png)
+
+#### Tipos de factura
+
+Todos los tipos usan el mismo cliente, el mismo pago y las mismas líneas; los totales también los calcula el servidor. Cada tipo agrega sus propios datos, y los campos con el ícono de información explican qué escribir.
+
+- **Factura AIU.** Para contratos de obra o de servicios que cobran administración, imprevistos y utilidad. Escriba el **Objeto del contrato**. La administración, los imprevistos y la utilidad son líneas de la factura: el botón «Agregar las líneas de administración, imprevistos y utilidad» las crea para que complete el código, el precio y el IVA. La línea que se llama exactamente «Administración» lleva la nota del contrato; si ninguna se llama así, el panel lo advierte.
+- **Factura de mandato.** Para vender a nombre de otra persona o empresa. En cada línea vendida por cuenta de un tercero, escriba el **NIT del mandante**; el panel calcula el dígito de verificación. Deje vacías las líneas que son venta propia.
+- **Factura de transporte de carga.** Para el servicio de transporte de carga. En cada línea que corresponde a una remesa del RNDC (Registro Nacional de Despachos de Carga), marque «Esta línea es una remesa del RNDC» y escriba el número de la remesa en el RNDC, el número interno, el valor, la unidad y la cantidad transportada.
+- **Factura de exportación.** Para ventas al exterior. Usa la resolución y el consecutivo de exportación, que se registran aparte en **Resoluciones de numeración**. Elija el **Incoterm** y escriba las condiciones del transporte y quién responde por el riesgo. Si la factura va en otra moneda, elíjala y escriba la tasa de cambio y su fecha (ImpiFact no la consulta en línea); los precios de las líneas van entonces en esa moneda. Si el comprador está fuera de Colombia, elija su país y escriba la ciudad y el estado o provincia. La marca y el modelo de cada línea son opcionales.
+- **Factura del sector salud.** Para prestadores de servicios de salud: pide el periodo facturado, el tipo de operación del sector salud, los datos del prestador y la cobertura y, si los hay, los usuarios atendidos y el aporte del usuario (copago o cuota moderadora), que se descuenta del valor a pagar.
+
+Si la DIAN o ImpiFact rechazan un dato, el mensaje aparece debajo del campo correspondiente.
 
 ### Emitir una nota crédito
 

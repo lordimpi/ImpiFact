@@ -62,7 +62,7 @@ export interface HealthPatientModel {
 }
 
 export interface HealthModel {
-  /** «Es una factura del sector salud»: without it nothing of this section is checked or sent. */
+  /** The person chose the «Sector salud» invoice type: without it nothing of this section is checked or sent. */
   enabled: boolean;
   /** Billing period `YYYY-MM-DD`. */
   periodStart: string;

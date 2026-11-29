@@ -1,0 +1,50 @@
+/* Cards of the invoice variants (AIU, mandate, transport and export): the same look as the health-sector card. */
+:host {
+  display: block;
+}
+
+.variant__hint,
+.variant__notice {
+  margin: var(--if-space-1) 0 var(--if-space-3);
+  font-size: var(--if-font-size-sm);
+  color: var(--if-color-text-muted);
+}
+
+.variant__notice {
+  color: var(--if-color-text);
+}
+
+.variant__check {
+  display: block;
+  margin-block-end: var(--if-space-3);
+}
+
+.variant__grid {
+  display: grid;
+  gap: 0 var(--if-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+}
+
+.variant__wide {
+  grid-column: 1 / -1;
+}
+
+.variant__group,
+.variant__line {
+  min-inline-size: 0;
+  margin: 0 0 var(--if-space-3);
+  padding: var(--if-space-3);
+  border: 1px solid var(--if-color-border);
+  border-radius: var(--if-radius-md);
+}
+
+.variant__line {
+  background: var(--if-color-bg);
+}
+
+.variant__legend {
+  padding: 0 var(--if-space-1);
+  font-size: var(--if-font-size-sm);
+  font-weight: var(--if-font-weight-bold);
+  overflow-wrap: anywhere;
+}

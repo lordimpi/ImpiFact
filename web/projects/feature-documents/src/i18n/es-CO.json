@@ -174,6 +174,31 @@
     "openResolutions": "Ir a Empresa › Resoluciones",
     "title": "Emitir factura",
     "description": "Los totales e impuestos los calcula el servidor con las reglas de la DIAN.",
+    "variant": {
+      "title": "Tipo de factura",
+      "label": "Tipo de factura",
+      "help": "La factura estándar sirve para la mayoría de las ventas. Elija otro tipo solo cuando la operación lo exija: cada uno agrega los datos que pide la DIAN para ese caso.",
+      "options": {
+        "standard": "Factura estándar",
+        "aiu": "Factura AIU (administración, imprevistos y utilidad)",
+        "mandate": "Factura de mandato (venta por cuenta de terceros)",
+        "transport": "Factura de transporte de carga",
+        "export": "Factura de exportación",
+        "health": "Factura del sector salud"
+      },
+      "hints": {
+        "standard": "Venta nacional de bienes o servicios.",
+        "aiu": "Para contratos de obra o de servicios que cobran administración, imprevistos y utilidad.",
+        "mandate": "Para vender bienes o servicios a nombre de otra persona o empresa (el mandante).",
+        "transport": "Para el servicio de transporte de carga, con los datos de las remesas del RNDC.",
+        "export": "Para ventas al exterior: usa su propia resolución y lleva los términos de entrega.",
+        "health": "Para prestadores de servicios de salud, con los datos que pide el Ministerio de Salud."
+      },
+      "noLines": "Agregue líneas a la factura para completar estos datos.",
+      "lineTitle": "Línea {{ number }}: {{ description }}",
+      "lineTitleEmpty": "Línea {{ number }}",
+      "noPreview": "La vista previa del PDF está disponible para la factura estándar y la del sector salud."
+    },
     "customer": "Cliente",
     "customerSearch": "Buscar cliente",
     "customerSearchHint": "Escriba la identificación o el nombre.",
@@ -195,13 +220,13 @@
     },
     "paymentMethod": "Medio de pago",
     "paymentMethods": {
+      "1": "Instrumento no definido",
       "10": "Efectivo",
       "20": "Cheque",
       "42": "Consignación bancaria",
       "47": "Transferencia débito bancaria",
       "48": "Tarjeta crédito",
-      "49": "Tarjeta débito",
-      "1": "Instrumento no definido"
+      "49": "Tarjeta débito"
     },
     "dueDate": "Fecha de vencimiento",
     "dueDateRequired": "Escriba la fecha de vencimiento del crédito.",
@@ -229,9 +254,9 @@
       "unitPricePlaceholder": "12500.50",
       "taxPercent": "IVA",
       "taxOptions": {
-        "19": "19 %",
+        "0": "0 % (exento)",
         "5": "5 %",
-        "0": "0 % (exento)"
+        "19": "19 %"
       },
       "amount": "Valor calculado",
       "remove": "Quitar la línea {{ number }}",
@@ -259,7 +284,6 @@
     "sendEmailNoAddress": "El cliente no tiene correo: agréguelo en su ficha para poder enviarle el documento.",
     "health": {
       "title": "Sector salud",
-      "enabled": "Es una factura del sector salud",
       "enabledHint": "Para prestadores de servicios de salud: la factura llevará el periodo facturado y los datos que pide el Ministerio de Salud (Resolución 948 de 2026).",
       "periodStart": "Inicio del periodo facturado",
       "periodEnd": "Fin del periodo facturado",
@@ -376,6 +400,116 @@
       "contributionAmountPlaceholder": "3300.00",
       "contributionDate": "Fecha en que se recibió",
       "contributionTooHigh": "El aporte del usuario no puede superar el valor a pagar de la factura."
+    },
+    "aiu": {
+      "title": "Factura AIU",
+      "intro": "La administración, los imprevistos y la utilidad van como líneas de la factura. La línea llamada exactamente «Administración» lleva la nota del contrato.",
+      "note": "Objeto del contrato",
+      "notePlaceholder": "Construcción de la sede administrativa",
+      "help": {
+        "note": "Describe el contrato que se factura. Se imprime como «Contrato de servicios AIU por concepto de: …» en la línea de administración."
+      },
+      "noAdministration": "Ninguna línea se llama «Administración»: la nota del contrato no saldrá en la factura.",
+      "addLines": "Agregar las líneas de administración, imprevistos y utilidad"
+    },
+    "mandate": {
+      "title": "Mandato",
+      "intro": "Escriba el NIT del mandante en cada línea que vende por cuenta de un tercero. Deje vacías las líneas que son venta propia.",
+      "nit": "NIT del mandante",
+      "nitPlaceholder": "900123456",
+      "nitHint": "Sin dígito de verificación; el panel lo calcula.",
+      "dvHint": "Dígito de verificación: {{ dv }}",
+      "help": {
+        "nit": "NIT de la persona o empresa por cuya cuenta se vende esta línea, de 1 a 15 dígitos."
+      }
+    },
+    "transport": {
+      "title": "Transporte de carga",
+      "intro": "Marque las líneas que corresponden a una remesa registrada en el RNDC (Registro Nacional de Despachos de Carga) y escriba sus datos.",
+      "rndc": "Esta línea es una remesa del RNDC",
+      "consignmentNumber": "Número de la remesa en el RNDC",
+      "internalNumber": "Número interno de la remesa",
+      "value": "Valor de la remesa",
+      "unit": "Unidad de la carga",
+      "unitPlaceholder": "Escriba para buscar la unidad",
+      "unitLoading": "Cargando unidades…",
+      "unitError": "No se pudieron cargar las unidades.",
+      "unitNone": "Ninguna unidad coincide con la búsqueda.",
+      "unitRetry": "Reintentar",
+      "otherUnit": "Otra unidad (id {{ id }})",
+      "quantity": "Cantidad transportada",
+      "help": {
+        "consignmentNumber": "Número que el RNDC asignó a la remesa. Solo dígitos.",
+        "internalNumber": "Número con el que su empresa identifica la remesa.",
+        "value": "Valor de la remesa en pesos, sin decimales.",
+        "unit": "Unidad en que se mide la carga, del catálogo de la DIAN (por ejemplo, kilogramo).",
+        "quantity": "Cantidad de carga en la unidad elegida."
+      }
+    },
+    "export": {
+      "title": "Exportación",
+      "intro": "La factura de exportación usa la resolución y el consecutivo de exportación, distintos de los de la factura nacional.",
+      "delivery": "Términos de entrega",
+      "incoterm": "Incoterm",
+      "incoterms": {
+        "EXW": "EXW: en fábrica",
+        "FCA": "FCA: franco transportista",
+        "FAS": "FAS: franco al costado del buque",
+        "FOB": "FOB: franco a bordo",
+        "CFR": "CFR: costo y flete",
+        "CIF": "CIF: costo, seguro y flete",
+        "CPT": "CPT: transporte pagado hasta",
+        "CIP": "CIP: transporte y seguro pagados hasta",
+        "DAP": "DAP: entregado en un lugar",
+        "DAT": "DAT: entregado en terminal",
+        "DDP": "DDP: entregado con derechos pagados"
+      },
+      "specialTerms": "Condiciones del transporte",
+      "specialTermsPlaceholder": "Flete pagado por el comprador",
+      "lossRisk": "Responsable del riesgo",
+      "lossRiskPlaceholder": "El comprador desde la carga en el puerto",
+      "help": {
+        "incoterm": "Término internacional que reparte los costos y los riesgos del envío entre el vendedor y el comprador.",
+        "specialTerms": "Cómo se pagan los costos del transporte, en palabras propias.",
+        "lossRisk": "Quién responde por la pérdida o el daño de la mercancía y desde qué momento.",
+        "currency": "Déjelo en pesos si la factura va en pesos. Con otra moneda, todos los valores de las líneas deben ir en esa moneda.",
+        "calculationRate": "Pesos colombianos por cada unidad de la moneda: la TRM o la tasa pactada con el comprador. ImpiFact no la consulta en línea.",
+        "country": "Elija el país solo si el comprador está fuera de Colombia; si no, se usa la dirección guardada del cliente."
+      },
+      "currency": "Moneda",
+      "currencyLabel": "Moneda de la factura",
+      "localCurrency": "Pesos colombianos (COP)",
+      "calculationRate": "Tasa de cambio",
+      "calculationRatePlaceholder": "4012.35",
+      "rateDate": "Fecha de la tasa de cambio",
+      "currencyNotice": "Escriba los precios de las líneas en la moneda elegida. Los totales se muestran con el formato de pesos, pero se envían en esa moneda.",
+      "buyer": "Comprador en el exterior",
+      "country": "País del comprador",
+      "savedAddress": "Colombia (dirección guardada del cliente)",
+      "cityName": "Ciudad",
+      "stateName": "Estado, provincia o región",
+      "items": "Marca y modelo",
+      "itemsHint": "Opcionales en cada línea.",
+      "brand": "Marca",
+      "model": "Modelo"
+    },
+    "variantErrors": {
+      "aiuNoteRequired": "Escriba el objeto del contrato.",
+      "consignmentNumberRequired": "Escriba el número de la remesa.",
+      "internalNumberRequired": "Escriba el número interno de la remesa.",
+      "consignmentValueRequired": "Escriba el valor de la remesa.",
+      "consignmentUnitRequired": "Elija la unidad de la carga.",
+      "consignmentQuantityRequired": "Escriba la cantidad transportada.",
+      "incotermRequired": "Elija el Incoterm.",
+      "specialTermsRequired": "Escriba las condiciones del transporte.",
+      "lossRiskRequired": "Escriba quién responde por el riesgo.",
+      "calculationRateRequired": "Escriba la tasa de cambio.",
+      "rateDateRequired": "Elija la fecha de la tasa de cambio.",
+      "nit": "El NIT debe tener de 1 a 15 dígitos.",
+      "digits": "Escriba solo dígitos.",
+      "wholeNumber": "Escriba un valor sin decimales.",
+      "positive": "La tasa debe ser mayor que cero.",
+      "maxLength": "Escriba como máximo {{ max }} caracteres."
     }
   },
   "notices": {
