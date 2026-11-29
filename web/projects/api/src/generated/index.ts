@@ -113,6 +113,7 @@ export type { PlanCompanyResponse } from './models/plan-company-response';
 export type { PlanResponse } from './models/plan-response';
 export type { PlanSavedResponse } from './models/plan-saved-response';
 export type { PlansResponse } from './models/plans-response';
+export type { PlatformCompanyAlertCountsResponse } from './models/platform-company-alert-counts-response';
 export type { PlatformCompanyItem } from './models/platform-company-item';
 export type { PlatformCompanyListResponse } from './models/platform-company-list-response';
 export type { ProductListResponse } from './models/product-list-response';
@@ -148,6 +149,12 @@ export type { UtilityDocumentResponse } from './models/utility-document-response
 
 export type { ListPlatformCompanies$Params as ListPlatformCompanies$Params } from './fn/empresas/list-platform-companies';
 export { listPlatformCompanies as listPlatformCompanies } from './fn/empresas/list-platform-companies';
+export type { CountPlatformCompanyAlerts$Params as CountPlatformCompanyAlerts$Params } from './fn/empresas/count-platform-company-alerts';
+export { countPlatformCompanyAlerts as countPlatformCompanyAlerts } from './fn/empresas/count-platform-company-alerts';
+export type { ExportPlatformCompaniesCsv$Params as ExportPlatformCompaniesCsv$Params } from './fn/empresas/export-platform-companies-csv';
+export { exportPlatformCompaniesCsv as exportPlatformCompaniesCsv } from './fn/empresas/export-platform-companies-csv';
+export type { ExportPlatformCompaniesXlsx$Params as ExportPlatformCompaniesXlsx$Params } from './fn/empresas/export-platform-companies-xlsx';
+export { exportPlatformCompaniesXlsx as exportPlatformCompaniesXlsx } from './fn/empresas/export-platform-companies-xlsx';
 export type { DeactivatePlatformCompany$Params as DeactivatePlatformCompany$Params } from './fn/empresas/deactivate-platform-company';
 export { deactivatePlatformCompany as deactivatePlatformCompany } from './fn/empresas/deactivate-platform-company';
 export type { ReactivatePlatformCompany$Params as ReactivatePlatformCompany$Params } from './fn/empresas/reactivate-platform-company';

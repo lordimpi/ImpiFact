@@ -1,7 +1,8 @@
 import { HttpContext } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormField, submit } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import {
   Api,
   CompanyActivationResponse,
@@ -30,7 +31,8 @@ import {
   UiTableLabels,
 } from '@impifact/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { firstValueFrom } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { CompanyAlertIconComponent } from '../components/company-alert-icon.component';
 import {
   CompanyUserDialogComponent,
   UserCompany,
@@ -44,7 +46,24 @@ import {
   serverFieldErrors,
 } from '../forms/platform.forms';
 import { platformText, providePlatformI18n } from '../platform-i18n';
-import { PlatformCompaniesStore } from '../state/platform-companies.store';
+import {
+  ALERT_PARAM,
+  COMPANY_ALERTS,
+  CompanyAlert,
+  SEARCH_PARAM,
+  companyFiltersFromParams,
+  isCompanyAlert,
+  sameCompanyFilters,
+} from '../state/company-filters';
+import {
+  COMPANY_EXPORT_FORMATS,
+  CompanyExportFormat,
+  CompanyExports,
+} from '../state/company-exports';
+import {
+  COMPANY_SEARCH_DEBOUNCE_MS,
+  PlatformCompaniesStore,
+} from '../state/platform-companies.store';
 import { PlatformPlansStore } from '../state/platform-plans.store';
 
 const DATE = new Intl.DateTimeFormat('es-CO', {
@@ -53,6 +72,19 @@ const DATE = new Intl.DateTimeFormat('es-CO', {
   year: 'numeric',
   timeZone: 'America/Bogota',
 });
+
+const COUNT = new Intl.NumberFormat('es-CO');
+
+/** Alerts that mean the company cannot sign today; the rest warn ahead of time. */
+const DANGER_ALERTS: readonly CompanyAlert[] = ['certificate_expired', 'no_certificate'];
+
+/** One alert filter card: its alert (`null` is «Todas»), visible label and count, and accessible name. */
+interface AlertFilter {
+  alert: CompanyAlert | null;
+  label: string;
+  count: string;
+  name: string;
+}
 
 const ASSIGN_FIELDS: readonly (keyof AssignModel & string)[] = ['plan_id'];
 
@@ -76,8 +108,15 @@ const CONFLICT = 409;
  * sus usuarios pierden el acceso y los documentos se conservan. La fila muestra el estado que devuelve el Api, sin
  * recargar a mano; un 404 o un 409 vuelven a pedir la lista. Los errores salen en un aviso (toast).
  *
+ * Alertas: las tarjetas de arriba son a la vez los conteos por alerta de la búsqueda actual
+ * (`countPlatformCompanyAlerts`) y los filtros rápidos («Todas» y una por alerta, con `aria-pressed`). La búsqueda y el
+ * filtro viven en la URL (`?q=` y `?alerta=`): un enlace compartido abre la lista igual, «Atrás» vuelve al filtro
+ * anterior y una alerta desconocida se ignora. Cada fila muestra sus alertas con el mismo icono de su tarjeta y el
+ * nombre para lectores de pantalla, y el menú «Exportar» descarga la lista (CSV o Excel) con la búsqueda y el filtro
+ * actuales.
+ *
  * The row actions live in one «Acciones» menu per row (`ui-menu-button`), so the table fits on one line per row at
- * 1366 px; the NIT column never wraps.
+ * 1366 px; the NIT column and the alert tags never wrap.
  */
 @Component({
   selector: 'feat-platform-companies-page',
@@ -98,17 +137,20 @@ const CONFLICT = 409;
     TableCellDirective,
     CompanyUserDialogComponent,
     PlatformNavComponent,
+    CompanyAlertIconComponent,
   ],
-  providers: [providePlatformI18n(), PlatformCompaniesStore],
+  providers: [providePlatformI18n(), PlatformCompaniesStore, CompanyExports],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-companies.page.html',
-  styleUrl: './platform-page.css',
+  styleUrls: ['./platform-page.css', './platform-companies.page.css'],
 })
 export class PlatformCompaniesPage {
   protected readonly store = inject(PlatformPlansStore);
   protected readonly companies = inject(PlatformCompaniesStore);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly exports = inject(CompanyExports);
   private readonly transloco = inject(TranslocoService);
   private readonly confirm = inject(UiConfirm);
   private readonly toasts = inject(ToastStore);
@@ -117,8 +159,9 @@ export class PlatformCompaniesPage {
   protected readonly userCompany = signal<UserCompany | null>(null);
   protected readonly userOpen = signal(false);
 
-  /** Texto escrito en la búsqueda (la consulta al Api sale tras una pausa). */
+  /** Texto escrito en la búsqueda (pasa a la URL, y de ahí al Api, tras una pausa). */
   protected readonly query = signal('');
+  private readonly typed = new Subject<string>();
   /** Empresa a la que se le asigna un plan (diálogo abierto). */
   protected readonly selected = signal<PlatformCompanyItem | null>(null);
   protected readonly dialogOpen = signal(false);
@@ -140,8 +183,38 @@ export class PlatformCompaniesPage {
     { key: 'email', header: this.text('companies.email') },
     { key: 'plan', header: this.text('companies.plan') },
     { key: 'active', header: this.text('companies.status') },
+    { key: 'alerts', header: this.text('companies.alertsColumn'), nowrap: true },
     { key: 'actions', header: this.text('common.actions') },
   ]);
+
+  /** «Todas» and one card per alert, with the counts of the current search; the applied one is pressed. */
+  protected readonly alertFilters = computed<AlertFilter[]>(() => {
+    const counts = this.companies.counts();
+    // The OpenAPI types the counts as number or string (64-bit integers); unknown means not loaded (or failed).
+    const card = (alert: CompanyAlert | null, raw: number | string | undefined): AlertFilter => {
+      const label = this.text(alert ? `companies.alerts.${alert}` : 'companies.alerts.all');
+      const value = raw === undefined || raw === '' ? NaN : Number(raw);
+      if (!Number.isFinite(value)) {
+        return { alert, label, count: '—', name: label };
+      }
+      const count = COUNT.format(value);
+      const key = value === 1 ? 'companies.alerts.cardOne' : 'companies.alerts.card';
+      return { alert, label, count, name: this.text(key, { label, count }) };
+    };
+    return [
+      card(null, counts?.total),
+      ...COMPANY_ALERTS.map((alert) => card(alert, counts?.[alert])),
+    ];
+  });
+
+  /** Options of the «Exportar» menu, one per format. */
+  protected readonly exportFormats = computed<UiMenuItem[]>(() =>
+    COMPANY_EXPORT_FORMATS.map((format) => ({
+      id: format,
+      label: this.text(`export.formats.${format}`),
+    })),
+  );
+  protected readonly exporting = signal(false);
   private readonly commonActions = computed<UiMenuItem[]>(() => [
     { id: 'assign' satisfies RowAction, label: this.text('assign.submit') },
     { id: 'user' satisfies RowAction, label: this.text('user.open') },
@@ -181,12 +254,81 @@ export class PlatformCompaniesPage {
     if (!this.store.loaded()) {
       void this.store.load();
     }
-    this.companies.load();
+    // The URL is the only source of the query: a shared link, «Atrás» and the cards all go through it.
+    this.route.queryParamMap
+      .pipe(
+        map(companyFiltersFromParams),
+        distinctUntilChanged(sameCompanyFilters),
+        takeUntilDestroyed(),
+      )
+      .subscribe((filters) => {
+        if (this.query().trim() !== filters.term) {
+          this.query.set(filters.term);
+        }
+        this.companies.setFilters(filters);
+      });
+    this.typed
+      .pipe(
+        debounceTime(COMPANY_SEARCH_DEBOUNCE_MS),
+        map((term) => term.trim()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((term) => {
+        if (term !== this.companies.term()) {
+          // A key is not a step back: the search replaces the current entry of the history.
+          this.navigate({ [SEARCH_PARAM]: term || null }, true);
+        }
+      });
   }
 
   protected onSearch(term: string): void {
     this.query.set(term);
-    this.companies.search(term);
+    this.typed.next(term);
+  }
+
+  /** Applies the filter of a card (`null` is «Todas») through the URL. */
+  protected onFilter(alert: CompanyAlert | null): void {
+    if (alert !== this.companies.alert()) {
+      this.navigate({ [ALERT_PARAM]: alert });
+    }
+  }
+
+  private navigate(queryParams: Params, replaceUrl = false): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+
+  protected async onExport(format: string): Promise<void> {
+    this.exporting.set(true);
+    try {
+      await this.exports.export(format as CompanyExportFormat, {
+        term: this.companies.term(),
+        alert: this.companies.alert(),
+      });
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  /** Alerts of a row that this panel knows, in the fixed order of the Api. */
+  protected alertsOf(row: PlatformCompanyItem): CompanyAlert[] {
+    return (row.alerts ?? []).filter(isCompanyAlert);
+  }
+
+  protected alertLabel(alert: CompanyAlert): string {
+    return this.text(`companies.alerts.${alert}`);
+  }
+
+  /** Expired or missing certificate: the company cannot sign today. The rest warn ahead of time. */
+  protected alertTone(alert: CompanyAlert | null): 'danger' | 'warning' | null {
+    if (!alert) {
+      return null;
+    }
+    return DANGER_ALERTS.includes(alert) ? 'danger' : 'warning';
   }
 
   protected rowText(key: string, row: PlatformCompanyItem): string {

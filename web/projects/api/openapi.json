@@ -12,7 +12,7 @@
           "Empresas"
         ],
         "summary": "Listar las empresas de la plataforma",
-        "description": "Devuelve en \u0060items\u0060 las empresas de la plataforma ordenadas por raz\u00F3n social (sin distinguir may\u00FAsculas): \u0060id\u0060, \u0060name\u0060, \u0060nit\u0060, \u0060dv\u0060, \u0060email\u0060, \u0060is_active\u0060 y el plan vigente (\u0060plan_id\u0060 y \u0060plan_name\u0060, nulos si no tiene plan). \u0060search\u0060 busca el texto dentro del NIT o de la raz\u00F3n social, sin distinguir may\u00FAsculas (hasta 100 caracteres). Pagina por cursor: \u0060limit\u0060 (20 por defecto, m\u00E1ximo 100) y \u0060cursor\u0060 con el \u0060next_cursor\u0060 de la p\u00E1gina anterior (nulo en la \u00FAltima). Pide \u0060platform:*\u0060 sin empresa.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "description": "Devuelve en \u0060items\u0060 las empresas de la plataforma ordenadas por raz\u00F3n social (sin distinguir may\u00FAsculas): \u0060id\u0060, \u0060name\u0060, \u0060nit\u0060, \u0060dv\u0060, \u0060email\u0060, \u0060is_active\u0060, el plan vigente (\u0060plan_id\u0060 y \u0060plan_name\u0060, nulos si no tiene plan) y sus alertas en \u0060alerts\u0060. Las alertas van en este orden fijo: \u0060certificate_expired\u0060 (el certificado activo ya venci\u00F3), \u0060certificate_expiring\u0060 (vence en 30 d\u00EDas o menos del calendario de Colombia), \u0060no_certificate\u0060 (no hay certificado activo), \u0060incomplete_setup\u0060 (falta el software de factura en el ambiente actual de la factura o una resoluci\u00F3n activa de factura en ese ambiente) y \u0060resolution_alert\u0060 (alguna resoluci\u00F3n activa tiene menos del 10 % de su rango por usar o termina su vigencia en menos de 30 d\u00EDas, o ya termin\u00F3). \u0060search\u0060 busca el texto dentro del NIT o de la raz\u00F3n social, sin distinguir may\u00FAsculas (hasta 100 caracteres). \u0060alert\u0060, uno de esos cinco nombres, deja solo las empresas con esa alerta (cada una trae igual todas las suyas); otro valor responde 422. Pagina por cursor: \u0060limit\u0060 (20 por defecto, m\u00E1ximo 100) y \u0060cursor\u0060 con el \u0060next_cursor\u0060 de la p\u00E1gina anterior (nulo en la \u00FAltima), tambi\u00E9n con \u0060alert\u0060. Pide \u0060platform:*\u0060 sin empresa.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
         "operationId": "listPlatformCompanies",
         "parameters": [
           {
@@ -40,6 +40,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "alert",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -52,6 +59,114 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/companies/alerts": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Contar las alertas de las empresas",
+        "description": "Cu\u00E1ntas empresas hay (\u0060total\u0060) y cu\u00E1ntas tienen cada alerta (\u0060certificate_expired\u0060, \u0060certificate_expiring\u0060, \u0060no_certificate\u0060, \u0060incomplete_setup\u0060 y \u0060resolution_alert\u0060), con las reglas de \u0060GET /api/v1/platform/companies\u0060. Las alertas van en este orden fijo: \u0060certificate_expired\u0060 (el certificado activo ya venci\u00F3), \u0060certificate_expiring\u0060 (vence en 30 d\u00EDas o menos del calendario de Colombia), \u0060no_certificate\u0060 (no hay certificado activo), \u0060incomplete_setup\u0060 (falta el software de factura en el ambiente actual de la factura o una resoluci\u00F3n activa de factura en ese ambiente) y \u0060resolution_alert\u0060 (alguna resoluci\u00F3n activa tiene menos del 10 % de su rango por usar o termina su vigencia en menos de 30 d\u00EDas, o ya termin\u00F3). Una empresa con varias alertas cuenta en cada una. \u0060search\u0060 es la misma b\u00FAsqueda del listado (hasta 100 caracteres). Pide \u0060platform:*\u0060 sin empresa.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "countPlatformCompanyAlerts",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformCompanyAlertCountsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/companies/export.csv": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Exportar las empresas de la plataforma a CSV",
+        "description": "Las empresas de \u0060GET /api/v1/platform/companies\u0060 con la misma b\u00FAsqueda (\u0060search\u0060), el mismo filtro (\u0060alert\u0060) y el mismo orden, sin cursor ni l\u00EDmite, en un archivo CSV \u0060empresas.csv\u0060 para hoja de c\u00E1lculo. Formato pensado para abrir con doble clic en espa\u00F1ol de Colombia: UTF-8 con BOM, separador \u0060;\u0060 y fin de l\u00EDnea CRLF. Columnas: Raz\u00F3n social, NIT (con el d\u00EDgito de verificaci\u00F3n, \u0060900123456-7\u0060), Correo, Plan, Estado (Activa o Inactiva) y Alertas, en espa\u00F1ol y separadas por coma (Certificado vencido, Certificado por vencer, Sin certificado, Configuraci\u00F3n incompleta, Resoluci\u00F3n por agotar o vencer). Un texto que empieza por \u0060=\u0060, \u0060\u002B\u0060, \u0060-\u0060 o \u0060@\u0060 lleva un ap\u00F3strofo delante para que la hoja no lo ejecute como f\u00F3rmula. M\u00E1ximo 50.000 empresas: si son m\u00E1s, responde 422 (\u0060company.export_too_large\u0060) sin escribir nada. Un \u0060alert\u0060 desconocido responde 422. Pide \u0060platform:*\u0060 sin empresa.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "exportPlatformCompaniesCsv",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alert",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/companies/export.xlsx": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Exportar las empresas de la plataforma a Excel",
+        "description": "Las mismas empresas, filtros, orden y columnas de \u0060GET /api/v1/platform/companies/export.csv\u0060, en un libro de Excel (.xlsx) \u0060empresas.xlsx\u0060 con una hoja \u00ABEmpresas\u00BB. Encabezados en negrita y celdas de texto, nunca f\u00F3rmulas. M\u00E1ximo 50.000 empresas: si son m\u00E1s, responde 422 (\u0060company.export_too_large\u0060) sin escribir nada. Un \u0060alert\u0060 desconocido responde 422. Pide \u0060platform:*\u0060 sin empresa.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "exportPlatformCompaniesXlsx",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alert",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         },
         "security": [
@@ -69491,6 +69606,59 @@
           "data": {}
         }
       },
+      "PlatformCompanyAlertCountsResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "certificate_expired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "certificate_expiring": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "no_certificate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "incomplete_setup": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resolution_alert": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlatformCompanyItem": {
         "type": "object",
         "properties": {
@@ -69527,6 +69695,12 @@
               "null",
               "string"
             ]
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

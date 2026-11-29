@@ -1,0 +1,106 @@
+/*
+ * Alert cards (counts and quick filters at once) and the alert tags of each row. The cards wrap into as many rows as
+ * the width needs, so a phone never scrolls sideways; the tags are icons (named for screen readers), so a row stays on
+ * one line at 1366 px.
+ */
+.platform-alert-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--if-space-3);
+}
+
+/* The count sits at the bottom, so the counts line up when some labels take two lines. */
+.platform-alert-card {
+  --platform-tone: var(--if-color-text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--if-space-1);
+  min-inline-size: 0;
+  padding: var(--if-space-3) var(--if-space-4);
+  font: inherit;
+  text-align: start;
+  color: var(--if-color-text);
+  background: var(--if-color-bg);
+  border: 1px solid var(--if-color-border);
+  border-radius: var(--if-radius-lg);
+  box-shadow: var(--if-shadow-card);
+  cursor: pointer;
+}
+
+.platform-alert-card[data-tone='danger'] {
+  --platform-tone: var(--if-color-danger);
+}
+
+.platform-alert-card[data-tone='warning'] {
+  --platform-tone: var(--if-color-warning);
+}
+
+.platform-alert-card:hover {
+  border-color: var(--if-color-primary);
+}
+
+.platform-alert-card:focus-visible {
+  outline: var(--if-focus-ring-width) solid var(--if-color-focus);
+  outline-offset: var(--if-focus-ring-offset);
+}
+
+/* The applied filter: a thicker primary frame on its subtle background (aria-pressed says it to screen readers). */
+.platform-alert-card[aria-pressed='true'] {
+  background: var(--if-color-primary-subtle);
+  border-color: var(--if-color-primary);
+  box-shadow: inset 0 0 0 1px var(--if-color-primary);
+}
+
+.platform-alert-card__label {
+  display: flex;
+  gap: var(--if-space-2);
+  align-items: center;
+  font-size: var(--if-font-size-sm);
+  font-weight: var(--if-font-weight-medium);
+}
+
+.platform-alert-card__icon {
+  color: var(--platform-tone);
+}
+
+.platform-alert-card__count {
+  font-size: var(--if-font-size-xl);
+  font-weight: var(--if-font-weight-bold);
+  line-height: var(--if-line-height-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.platform-tags {
+  display: flex;
+  gap: var(--if-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform-tag {
+  --platform-tone: var(--if-color-text-muted);
+  --platform-tone-bg: var(--if-color-neutral-subtle);
+  display: inline-flex;
+  padding: 0.125rem;
+  color: var(--platform-tone);
+  background: var(--platform-tone-bg);
+  border-radius: var(--if-radius-pill);
+}
+
+.platform-tag[data-tone='danger'] {
+  --platform-tone: var(--if-color-danger);
+  --platform-tone-bg: var(--if-color-danger-subtle);
+}
+
+.platform-tag[data-tone='warning'] {
+  --platform-tone: var(--if-color-warning);
+  --platform-tone-bg: var(--if-color-warning-subtle);
+}
+
+.platform-no-alerts {
+  font-size: var(--if-font-size-xs);
+  color: var(--if-color-text-muted);
+}

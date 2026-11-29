@@ -15,4 +15,7 @@ internal static class CertificateDays
 
     /// <summary>Fecha del calendario en Colombia de un instante.</summary>
     public static DateOnly ColombiaDate(DateTimeOffset instant) => DateOnly.FromDateTime(instant.ToOffset(ColombiaOffset).DateTime);
+
+    /// <summary>Instante en que empieza el día <paramref name="date"/> en Colombia (las 00:00 en UTC-5).</summary>
+    public static DateTimeOffset StartOfColombiaDay(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), ColombiaOffset);
 }
