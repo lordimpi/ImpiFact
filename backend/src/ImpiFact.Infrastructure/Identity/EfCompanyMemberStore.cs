@@ -20,7 +20,8 @@ internal sealed class EfCompanyMemberStore(ImpiFactDbContext db, CredentialStore
 
     private static readonly Guid OwnerRoleId = PlatformSeed.OwnerRoleId;
 
-    private static readonly Guid SellerRoleId = PlatformSeed.SellerRoleId;
+    /// <summary>The staff role ids, strongest first (<see cref="PlatformSeed.StaffRoles"/>); the customer role is not staff.</summary>
+    private static readonly Guid[] StaffRoleIds = [.. PlatformSeed.StaffRoles.Select(role => role.Id)];
 
     public Task<Guid?> FindCompanyIdAsync(string nit, CancellationToken ct) =>
         guard.RunAsync(() => db.Set<Company>().AsNoTracking()
@@ -33,7 +34,7 @@ internal sealed class EfCompanyMemberStore(ImpiFactDbContext db, CredentialStore
         {
             var rows = await db.Set<UserCompany>().AsNoTracking()
                 .IgnoreQueryFilters([QueryFilters.Tenant])
-                .Where(link => link.CompanyId == companyId && (link.RoleId == OwnerRoleId || link.RoleId == SellerRoleId))
+                .Where(link => link.CompanyId == companyId && StaffRoleIds.Contains(link.RoleId))
                 .Join(
                     db.Set<User>(),
                     link => link.UserId,
@@ -45,11 +46,12 @@ internal sealed class EfCompanyMemberStore(ImpiFactDbContext db, CredentialStore
                 .GroupBy(row => row.Id)
                 .Select(group =>
                 {
-                    // A user may hold both staff roles; the active rows decide, and owner wins over seller.
+                    // A user may hold several staff roles; the active rows decide, and the strongest role wins
+                    // (owner, admin, seller, billing assistant, accountant). A role is never flattened to another one.
                     var first = group.First();
                     var isActive = group.Any(row => row.IsActive);
-                    var deciding = group.Where(row => row.IsActive == isActive).ToList();
-                    var role = deciding.Any(row => row.RoleId == OwnerRoleId) ? RoleNames.Owner : RoleNames.Seller;
+                    var deciding = group.Where(row => row.IsActive == isActive).Select(row => row.RoleId).ToHashSet();
+                    var role = PlatformSeed.StaffRoles.First(staff => deciding.Contains(staff.Id)).Name;
                     return new CompanyMember(first.Id, first.Email, first.Name, first.Phone, role, isActive);
                 })
                 .OrderBy(member => member.Name, NameOrder)
@@ -63,14 +65,15 @@ internal sealed class EfCompanyMemberStore(ImpiFactDbContext db, CredentialStore
                 .IgnoreQueryFilters([QueryFilters.Tenant])
                 .Where(link => link.CompanyId == companyId && link.UserId == userId)
                 .ToListAsync(ct);
-            var staff = links.Where(link => link.RoleId == OwnerRoleId || link.RoleId == SellerRoleId).ToList();
+            var staff = links.Where(link => StaffRoleIds.Contains(link.RoleId)).ToList();
             if (staff.Count == 0)
             {
                 return CompanyMemberChange.NotFound;
             }
 
             var wasActiveOwner = staff.Any(link => link is { IsActive: true } && link.RoleId == OwnerRoleId);
-            var roleId = role == RoleNames.Owner ? OwnerRoleId : SellerRoleId;
+            // The use case validated the role (CompanyUserRules.StaffRoles); an unknown name never becomes another role.
+            var roleId = PlatformSeed.StaffRoles.Single(staffRole => staffRole.Name == role).Id;
             if (wasActiveOwner && !(isActive && roleId == OwnerRoleId))
             {
                 // The use case checked the last-owner rule on an earlier read; another request may have removed an

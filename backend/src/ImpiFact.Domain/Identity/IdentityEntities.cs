@@ -62,7 +62,10 @@ public sealed class User : PlatformEntity
     public required string SecurityStamp { get; set; }
 }
 
-/// <summary>Rol (<c>roles</c>). Los cinco roles se siembran en la migración con llaves fijas.</summary>
+/// <summary>
+/// Rol (<c>roles</c>). Los roles se siembran en las migraciones con llaves fijas: los cinco del esquema inicial y los
+/// tres de personal de la fase 7b (migración <c>AddStaffRoles</c>).
+/// </summary>
 public sealed class Role
 {
     public Guid Id { get; init; }
@@ -82,6 +85,15 @@ public static class RoleNames
     public const string Seller = "seller";
 
     public const string Customer = "customer";
+
+    /// <summary>Administrador de la empresa: la configura y maneja sus usuarios, sin administrar dueños (fase 7b).</summary>
+    public const string Admin = "admin";
+
+    /// <summary>Contador: consulta documentos, reportes y exportaciones, sin emitir ni configurar (fase 7b).</summary>
+    public const string Accountant = "accountant";
+
+    /// <summary>Auxiliar de facturación: emite facturas y sus notas, sin documento soporte, RADIAN ni configuración (fase 7b).</summary>
+    public const string BillingAssistant = "billing_assistant";
 }
 
 /// <summary>Rol de plataforma de un usuario (<c>user_roles</c>), con llave compuesta.</summary>
@@ -101,7 +113,7 @@ public sealed class UserCompany : TenantEntity
 {
     public Guid UserId { get; init; }
 
-    /// <summary>Role in the company; the owner changes it between <c>owner</c> and <c>seller</c>.</summary>
+    /// <summary>Role in the company: one of the staff roles (<c>owner</c>, <c>admin</c>, <c>seller</c>, <c>accountant</c>, <c>billing_assistant</c>) or <c>customer</c>.</summary>
     public Guid RoleId { get; set; }
 
     /// <summary>

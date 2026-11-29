@@ -1,5 +1,6 @@
 using ImpiFact.Api.Endpoints;
 using ImpiFact.Api.Http;
+using ImpiFact.Api.Identity;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -15,7 +16,8 @@ namespace ImpiFact.Api.Documents;
 /// <summary>
 /// Rutas utilitarias de documentos de la primera entrega (carpetas 03 «Consultas de estado», 05 «Utilidades» y 10
 /// «Regenerar PDFs» del Postman): estado en la DIAN, XML validado y descargas con el alcance <c>documents:read</c>;
-/// regenerar el PDF o el AttachedDocument y reenviar el correo con <c>documents:write</c>, bajo <c>/api/v1/documents</c>
+/// regenerar el PDF o el AttachedDocument y reenviar el correo con <c>documents:write</c> o <c>invoices:write</c> (fase 7b),
+/// bajo <c>/api/v1/documents</c>
 /// (las heredadas <c>/api/ubl2.1/...</c> se borraron en la fase 7a, T9b2). Ninguna llama a la DIAN (la autoridad
 /// tributaria de Colombia) ni espera al Worker: las consultas responden con lo que guardó el Worker y las regeneraciones
 /// y el correo quedan en la bandeja de salida (decisión C5 de la fase 4). Cada endpoint solo arma la solicitud, llama al
@@ -26,7 +28,8 @@ internal sealed class DocumentUtilityEndpoints : IEndpointModule
     /// <summary>Regla de las tareas de mantenimiento: se encolan y solo aplican a documentos aceptados.</summary>
     private const string QueuedRules =
         " La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la " +
-        "DIAN: si no, 409 (`document.not_accepted`); un documento que no existe o es de otra empresa responde 404.";
+        "DIAN: si no, 409 (`document.not_accepted`); un documento que no existe o es de otra empresa responde 404. Con " +
+        "`invoices:write` sin `documents:write`, un documento soporte o su nota de ajuste responde 403 (`identity.forbidden`).";
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
@@ -78,7 +81,7 @@ internal sealed class DocumentUtilityEndpoints : IEndpointModule
                 "la DIAN), responde 422 (`documents.pdf_missing`) con sus números. Si el conversor de PDF no responde: 503 " +
                 "(`pdf.unavailable`, reintente después de `Retry-After`).");
 
-        var canonicalWrite = endpoints.MapGroup("/api/v1/documents").WithTags(ApiTags.Documents).RequireAuthorization(ApiScopes.DocumentsWrite);
+        var canonicalWrite = endpoints.MapGroup("/api/v1/documents").WithTags(ApiTags.Documents).RequireAuthorization(IdentityPolicies.IssueInvoices);
         canonicalWrite.MapPost("/{id:guid}/pdf/regenerate", (Guid id, IHandler<RegeneratePdfCommand, MaintenanceQueuedResponse> handler,
             CancellationToken ct) => Queue(new RegeneratePdfCommand(id), handler, ct))
             .Produces<MaintenanceQueuedResponse>()

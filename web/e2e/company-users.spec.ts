@@ -142,10 +142,8 @@ test('the owner creates a seller, changes a role and deactivates a user after co
     },
   ]);
 
-  // Change a role.
-  await userRow(page, 'carlos@example.test')
-    .getByRole('button', { name: 'Cambiar a dueño: Carlos Ruiz' })
-    .click();
+  // Change a role from the «Cambiar rol» menu of the row.
+  await pickMenuItem(page, 'Cambiar rol: Carlos Ruiz', 'Dueño');
   await expect(userRow(page, 'carlos@example.test')).toContainText('Dueño');
   await expect(page.getByText('Carlos Ruiz ahora es dueño.')).toBeVisible();
 
@@ -195,9 +193,7 @@ test('explains a conflict with another change in a toast and refreshes the list 
       listsAfterConflict++;
     }
   });
-  await userRow(page, 'carlos@example.test')
-    .getByRole('button', { name: 'Cambiar a dueño: Carlos Ruiz' })
-    .click();
+  await pickMenuItem(page, 'Cambiar rol: Carlos Ruiz', 'Dueño');
 
   await expect(
     page.getByText('Otra persona cambió estos datos al mismo tiempo; la lista se actualizó.'),

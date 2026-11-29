@@ -277,11 +277,17 @@
     "role": "Rol",
     "roles": {
       "owner": "Dueño",
-      "seller": "Vendedor"
+      "admin": "Administrador",
+      "seller": "Vendedor",
+      "billing_assistant": "Auxiliar de facturación",
+      "accountant": "Contador"
     },
     "roleNames": {
       "owner": "dueño",
-      "seller": "vendedor"
+      "admin": "administrador",
+      "seller": "vendedor",
+      "billing_assistant": "auxiliar de facturación",
+      "accountant": "contador"
     },
     "submit": "Crear usuario",
     "done": "Se creó el usuario {{ email }} como {{ role }} de {{ name }}; ya puede iniciar sesión.",

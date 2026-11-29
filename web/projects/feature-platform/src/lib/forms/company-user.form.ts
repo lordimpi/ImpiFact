@@ -1,17 +1,18 @@
 import { WritableSignal } from '@angular/core';
 import { FieldTree, email, form, maxLength, required } from '@angular/forms/signals';
 import { CreateUserBody } from '@impifact/api';
+import { STAFF_ROLES, StaffRole } from '@impifact/core';
 
 /*
- * Formulario de un usuario de una empresa (`createUser` con `company_id`): la plataforma crea el primer dueño o un
- * vendedor. Solo valida forma; la política de contraseñas (largo) la aplica el Api y su error llega en el campo
+ * Formulario de un usuario de una empresa (`createUser` con `company_id`): la plataforma crea el primer dueño o
+ * cualquier otro rol de personal (fase 7b). Solo valida forma; la política de contraseñas (largo) la aplica el Api y su error llega en el campo
  * `password`. La contraseña nunca se guarda fuera de este modelo y se borra apenas se envía.
  */
 
-/** Roles de empresa que la plataforma puede crear. */
-export const COMPANY_USER_ROLES = ['owner', 'seller'] as const;
+/** Roles de empresa que la plataforma puede crear: los cinco de personal, el dueño primero. */
+export const COMPANY_USER_ROLES = STAFF_ROLES;
 
-export type CompanyUserRole = (typeof COMPANY_USER_ROLES)[number];
+export type CompanyUserRole = StaffRole;
 
 export interface CompanyUserModel {
   email: string;

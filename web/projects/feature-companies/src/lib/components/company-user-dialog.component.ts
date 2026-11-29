@@ -24,9 +24,9 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { companiesText } from '../companies-i18n';
 import {
   COMPANY_USER_FIELDS,
-  COMPANY_USER_ROLES,
   CompanyUserModel,
   PASSWORD_MIN_LENGTH,
+  assignableRoles,
   companyUserBody,
   createCompanyUserForm,
   emptyCompanyUser,
@@ -35,7 +35,9 @@ import { fieldMessage, serverFieldErrors } from '../forms/form-messages';
 import { CompanyUsersStore } from '../state/company-users.store';
 
 /**
- * Dialog where the owner creates another owner or a seller of the active company (`createUser` with `company_id`).
+ * Dialog where the owner or the administrator creates a user of the active company (`createUser` with `company_id`)
+ * with one of the staff roles; the administrator does not get the owner role (`managesOwners`). Under the role, its
+ * description says what that person may do.
  * It mirrors the platform «Crear usuario» dialog of feature-platform, which cannot be imported here (features never
  * import each other). The password only lives in the form model and is cleared as soon as it is sent; every time the
  * dialog opens the form starts empty. On success it emits the confirmation text and closes.
@@ -120,6 +122,7 @@ import { CompanyUsersStore } from '../state/company-users.store';
         </ui-field>
         <ui-field
           [label]="'companies.users.form.role' | transloco"
+          [hint]="roleDescription()"
           [error]="errors().role"
           required
         >
@@ -172,15 +175,24 @@ export class CompanyUserDialogComponent {
 
   /** Id of the active company the user is created in. */
   readonly companyId = input<string | null>(null);
+  /** Whether the session may create owners: the owner and the platform yes, the administrator no. */
+  readonly managesOwners = input(true);
   readonly visible = model(false);
   /** Confirmation text for the page, once the user exists. */
   readonly created = output<string>();
 
   protected readonly minLength = PASSWORD_MIN_LENGTH;
   protected readonly roleOptions = computed(() =>
-    COMPANY_USER_ROLES.map((role) => ({ id: role, name: this.text(`users.roles.${role}`) })),
+    assignableRoles(this.managesOwners()).map((role) => ({
+      id: role,
+      name: this.text(`users.roles.${role}`),
+    })),
   );
   private readonly model = signal<CompanyUserModel>(emptyCompanyUser());
+  /** What the chosen role may do, under the role field. */
+  protected readonly roleDescription = computed(() =>
+    this.text(`users.roleDescriptions.${this.model().role}`),
+  );
   protected readonly userForm = createCompanyUserForm(this.model);
   protected readonly submitting = computed(() => this.userForm().submitting());
   protected readonly generalError = signal<string | null>(null);

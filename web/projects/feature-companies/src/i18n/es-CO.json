@@ -394,11 +394,27 @@
     },
     "roles": {
       "owner": "Dueño",
-      "seller": "Vendedor"
+      "admin": "Administrador",
+      "seller": "Vendedor",
+      "billing_assistant": "Auxiliar de facturación",
+      "accountant": "Contador"
     },
     "roleNames": {
       "owner": "dueño",
-      "seller": "vendedor"
+      "admin": "administrador",
+      "seller": "vendedor",
+      "billing_assistant": "auxiliar de facturación",
+      "accountant": "contador"
+    },
+    "roleDescriptions": {
+      "owner": "Configura la empresa, administra los usuarios y las llaves de API, y emite y consulta todos los documentos.",
+      "admin": "Hace lo mismo que el dueño, salvo administrar dueños: no crea, cambia ni desactiva a un dueño y no da ese rol.",
+      "seller": "Emite y consulta todos los documentos, incluidos el documento soporte y los eventos RADIAN. No configura la empresa.",
+      "billing_assistant": "Emite facturas y sus notas crédito y débito, y consulta documentos. No emite documento soporte, no registra eventos RADIAN y no configura la empresa.",
+      "accountant": "Consulta documentos, reportes y exportaciones, y el plan. No emite ni configura."
+    },
+    "guide": {
+      "title": "Qué puede hacer cada rol"
     },
     "list": {
       "caption": "Usuarios de la empresa",
@@ -413,6 +429,7 @@
       "active": "Activo",
       "inactive": "Inactivo",
       "selfHint": "Es su cuenta: no puede cambiar su rol ni desactivarla.",
+      "ownerOnlyHint": "Solo un dueño puede cambiar el rol de un dueño o desactivarlo.",
       "loading": "Cargando los usuarios…",
       "emptyTitle": "La empresa aún no tiene usuarios",
       "emptyDescription": "Cree el primero con «Nuevo usuario».",
@@ -420,12 +437,10 @@
       "errorDescription": "Revise su conexión e intente de nuevo."
     },
     "actions": {
-      "makeOwner": "Cambiar a dueño",
-      "makeSeller": "Cambiar a vendedor",
+      "changeRole": "Cambiar rol",
       "deactivate": "Desactivar",
       "reactivate": "Reactivar",
-      "makeOwnerRow": "Cambiar a dueño: {{ name }}",
-      "makeSellerRow": "Cambiar a vendedor: {{ name }}",
+      "changeRoleRow": "Cambiar rol: {{ name }}",
       "deactivateRow": "Desactivar a {{ name }}",
       "reactivateRow": "Reactivar a {{ name }}"
     },
@@ -443,13 +458,15 @@
       "lastOwner": "La empresa debe tener al menos un dueño activo: nombre otro dueño antes de hacer este cambio.",
       "cannotDeactivateSelf": "No puede desactivar su propia cuenta.",
       "cannotRemoveOwnOwnerRole": "No puede quitarse a usted mismo el rol de dueño.",
+      "cannotChangeOwnRole": "No puede cambiar su propio rol en la empresa.",
+      "ownerOnly": "Solo un dueño puede crear, cambiar o desactivar a un dueño, o dar ese rol.",
       "notFound": "Este usuario ya no pertenece a la empresa; la lista se actualizó.",
       "conflict": "Otra persona cambió estos datos al mismo tiempo; la lista se actualizó.",
       "companyNotFound": "La empresa ya no existe; vuelva a la lista de empresas."
     },
     "form": {
       "title": "Nuevo usuario",
-      "description": "Cree un dueño o un vendedor de esta empresa. El dueño configura la empresa y administra los usuarios; el vendedor emite y consulta documentos.",
+      "description": "Cree un usuario de esta empresa y elija su rol. Debajo del rol verá lo que esa persona podrá hacer.",
       "email": "Correo electrónico",
       "name": "Nombre",
       "phone": "Teléfono",

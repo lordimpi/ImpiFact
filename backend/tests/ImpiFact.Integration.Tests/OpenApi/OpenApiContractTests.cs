@@ -371,6 +371,25 @@ public sealed class OpenApiContractTests
         });
     }
 
+    // Phase 7b, T6: invoices:write is additive; the routes of the invoice family say they take either scope, and the
+    // support document family and RADIAN keep documents:write only.
+    [TestCase("/api/v1/documents/invoices", "post")]
+    [TestCase("/api/v1/documents/invoices/aiu", "post")]
+    [TestCase("/api/v1/documents/credit-notes", "post")]
+    [TestCase("/api/v1/documents/calculate", "post")]
+    [TestCase("/api/v1/documents/batches", "post")]
+    [TestCase("/api/v1/customers", "post")]
+    public void An_invoice_family_route_takes_documents_write_or_invoices_write(string path, string method) =>
+        Assert.That(Text(_document.GetProperty("paths").GetProperty(path).GetProperty(method), "description"),
+            Does.Contain("**Permiso:** alcance `documents:write` o `invoices:write`."));
+
+    [TestCase("/api/v1/documents/support-documents")]
+    [TestCase("/api/v1/documents/support-documents/adjustment-notes")]
+    [TestCase("/api/v1/documents/{id}/events")]
+    public void A_support_document_or_radian_route_keeps_documents_write_only(string path) =>
+        Assert.That(Text(_document.GetProperty("paths").GetProperty(path).GetProperty("post"), "description"),
+            Does.Contain("**Permiso:** alcance `documents:write`.").And.Not.Contain("invoices:write"));
+
     [TestCase("/api/v1/documents/invoices")]
     [TestCase("/api/v1/documents/invoices/test-set/{testSetId}")]
     public void The_invoice_routes_do_not_say_they_ignore_health_fields(string path) =>

@@ -25,7 +25,10 @@ Lo que usted ve en el panel depende de su rol:
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Administrador de la plataforma     | Crea las empresas y su primer usuario dueño, administra los usuarios de cada empresa y los planes.                                                                            |
 | Dueño                              | Configura la empresa y la pasa a producción, administra sus usuarios, emite y consulta documentos, administra clientes, productos y llaves de API, y consulta su plan.        |
+| Administrador                      | Hace lo mismo que el dueño, salvo administrar dueños: no crea, cambia ni desactiva a un dueño, no da el rol de dueño y no cambia su propio rol.                              |
 | Vendedor                           | Consulta documentos, clientes y productos. Si tiene permiso para emitir, también emite facturas y notas.                                                                      |
+| Auxiliar de facturación            | Emite facturas (todos sus tipos) y sus notas crédito y débito, y consulta documentos, clientes y productos. No emite documento soporte, no registra eventos RADIAN ni configura. |
+| Contador                           | Consulta documentos, documentos recibidos, reportes y exportaciones, y el plan. No emite ni configura.                                                                        |
 | Cliente                            | Ve la página de inicio y los avisos.                                                                                                                                          |
 
 ### Requisitos
@@ -407,18 +410,28 @@ Para pasar a producción:
 
 ## Usuarios de la empresa
 
-El dueño administra las personas que trabajan con la empresa en el panel. En la barra lateral, en **Ajustes**, haga clic en «Usuarios». Solo los dueños ven esta sección.
+El dueño y el administrador manejan las personas que trabajan con la empresa en el panel. En la barra lateral, en **Ajustes**, haga clic en «Usuarios». Solo los dueños y los administradores ven esta sección.
 
-La página **Usuarios** muestra el **Nombre**, el **Correo**, el **Teléfono**, el **Rol** («Dueño» o «Vendedor») y el **Estado** («Activo» o «Inactivo») de cada usuario. Su propia fila dice «(usted)» y no tiene acciones: «Es su cuenta: no puede cambiar su rol ni desactivarla.».
+La página **Usuarios** muestra el **Nombre**, el **Correo**, el **Teléfono**, el **Rol** («Dueño», «Administrador», «Vendedor», «Auxiliar de facturación» o «Contador») y el **Estado** («Activo» o «Inactivo») de cada usuario. Su propia fila dice «(usted)» y no tiene acciones: «Es su cuenta: no puede cambiar su rol ni desactivarla.».
 
 ![Página «Usuarios» con la lista de usuarios de la empresa.](img/29-usuarios-empresa.png)
+
+Debajo de la lista, el recuadro **Qué puede hacer cada rol** resume los cinco roles:
+
+- **Dueño:** configura la empresa, administra los usuarios y las llaves de API, y emite y consulta todos los documentos.
+- **Administrador:** hace lo mismo que el dueño, salvo administrar dueños.
+- **Vendedor:** emite y consulta todos los documentos, incluidos el documento soporte y los eventos RADIAN. No configura la empresa.
+- **Auxiliar de facturación:** emite facturas y sus notas crédito y débito, y consulta documentos. No emite documento soporte, no registra eventos RADIAN y no configura la empresa.
+- **Contador:** consulta documentos, reportes y exportaciones, y el plan. No emite ni configura.
+
+Cada persona ve en la barra lateral solo las opciones de su rol. Si escribe en el navegador la dirección de una página que su rol no permite, el panel la lleva a la página de inicio.
 
 ### Crear un usuario
 
 1. Haga clic en «Nuevo usuario».
 2. Escriba el **Correo electrónico** y el **Nombre** de la persona y, si quiere, su **Teléfono**.
 3. Escriba una **Contraseña** de al menos 10 caracteres.
-4. Elija el **Rol**: «Dueño» configura la empresa y administra los usuarios; «Vendedor» emite y consulta documentos. Viene en «Vendedor».
+4. Elija el **Rol**. Debajo del campo aparece lo que esa persona podrá hacer. Viene en «Vendedor». El administrador no ve la opción «Dueño»: solo un dueño o el administrador de la plataforma crean dueños.
 5. Haga clic en «Crear usuario». El usuario aparece en la lista y ya puede iniciar sesión.
 
 ![Diálogo «Nuevo usuario».](img/29-usuarios-nuevo.png)
@@ -429,15 +442,17 @@ La página **Usuarios** muestra el **Nombre**, el **Correo**, el **Teléfono**, 
 
 En la fila del usuario:
 
-- «Cambiar a dueño» o «Cambiar a vendedor» cambia su rol enseguida.
+- «Cambiar rol» abre la lista de los otros roles. Al elegir uno, el rol cambia enseguida.
 - «Desactivar» le quita el acceso. Lea el diálogo de confirmación y haga clic en «Desactivar». La persona pierde el acceso a esta empresa y se cierran sus sesiones abiertas. Los documentos que emitió conservan su autor.
 - «Reactivar» le devuelve el acceso a un usuario inactivo.
+
+El administrador no cambia ni desactiva a un dueño: en la fila de un dueño ve «Solo un dueño puede cambiar el rol de un dueño o desactivarlo.». Tampoco puede cambiar su propio rol.
 
 > **Importante:** la empresa siempre debe tener al menos un dueño activo. Si el cambio la dejaría sin dueño, el panel no lo hace y muestra «La empresa debe tener al menos un dueño activo: nombre otro dueño antes de hacer este cambio.».
 
 Si otra persona cambió el mismo usuario al mismo tiempo, el panel muestra «Otra persona cambió estos datos al mismo tiempo; la lista se actualizó.» y actualiza la lista solo. Revise la lista y repita el cambio si todavía hace falta.
 
-Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su cuenta de dueño.
+Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su cuenta de dueño o de administrador.
 
 ## Respaldos
 
@@ -679,7 +694,7 @@ Las llaves de API permiten que sus otros sistemas (tienda en línea, ERP) emitan
 
 1. En la barra lateral, haga clic en «Llaves de API».
 2. En **Nueva llave**, escriba el **Nombre de la llave** (para reconocerla después, por ejemplo «Tienda en línea»).
-3. Marque los **Permisos**: «Consultar documentos y descargar sus archivos», «Emitir documentos (facturas y notas)» o «Cambiar la configuración de la empresa». Solo puede dar los permisos que usted tiene.
+3. Marque los **Permisos**: «Consultar documentos y descargar sus archivos», «Emitir documentos (facturas y notas)», «Emitir solo facturas y sus notas crédito y débito (sin documento soporte ni eventos RADIAN)» o «Cambiar la configuración de la empresa». Solo puede dar los permisos que usted tiene; quien emite documentos también puede dar el de emitir solo facturas.
 4. Si quiere que venza, escriba o elija en el calendario la fecha en **Vence el (opcional)**.
 5. Haga clic en «Crear llave».
 6. En el diálogo **Copie su llave ahora**, haga clic en «Copiar llave», guárdela en un lugar seguro y haga clic en «Ya la copié».

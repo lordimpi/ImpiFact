@@ -1,5 +1,6 @@
 using ImpiFact.Api.Endpoints;
 using ImpiFact.Api.Http;
+using ImpiFact.Api.Identity;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -11,9 +12,10 @@ namespace ImpiFact.Api.Masters;
 
 /// <summary>
 /// Clientes y productos de la empresa activa (Arquitectura frontend, sección 7: <c>/clientes</c> y <c>/productos</c>, para
-/// el propietario y el vendedor). Todas las rutas piden <c>documents:write</c>, el alcance de quien emite: lo tienen el
-/// propietario, el vendedor y las API keys de emisión, y no el rol cliente del portal ni las llaves de solo consulta, que
-/// con <c>documents:read</c> verían los datos de todos los clientes de la empresa. Toda lista pagina, ordena y filtra en el
+/// el propietario y el vendedor). Todas las rutas piden <c>documents:write</c> o <c>invoices:write</c>, el alcance de quien
+/// emite: lo tienen el propietario, el administrador, el vendedor, el auxiliar de facturación (fase 7b) y las API keys de
+/// emisión, y no el rol cliente del portal, el contador ni las llaves de solo consulta, que con <c>documents:read</c>
+/// verían los datos de todos los clientes de la empresa. Toda lista pagina, ordena y filtra en el
 /// servidor.
 /// </summary>
 internal sealed class MasterEndpoints : IEndpointModule
@@ -27,7 +29,7 @@ internal sealed class MasterEndpoints : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        var customers = endpoints.MapGroup("/api/v1/customers").WithTags(ApiTags.Masters).RequireAuthorization(ApiScopes.DocumentsWrite);
+        var customers = endpoints.MapGroup("/api/v1/customers").WithTags(ApiTags.Masters).RequireAuthorization(IdentityPolicies.IssueInvoices);
         customers.MapGet("/", ListCustomers)
             .Produces<CustomerListResponse>()
             .WithOperationId("listCustomers")
@@ -82,7 +84,7 @@ internal sealed class MasterEndpoints : IEndpointModule
                 "documentos emitidos pueden referirse a él. Deja de salir en el listado por defecto (`status=active`) y se " +
                 "reactiva con la edición (`is_active: true`)." + Isolation);
 
-        var products = endpoints.MapGroup("/api/v1/products").WithTags(ApiTags.Masters).RequireAuthorization(ApiScopes.DocumentsWrite);
+        var products = endpoints.MapGroup("/api/v1/products").WithTags(ApiTags.Masters).RequireAuthorization(IdentityPolicies.IssueInvoices);
         products.MapGet("/", ListProducts)
             .Produces<ProductListResponse>()
             .WithOperationId("listProducts")

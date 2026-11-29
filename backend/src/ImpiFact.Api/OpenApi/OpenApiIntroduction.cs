@@ -90,9 +90,17 @@ internal static class OpenApiIntroduction
         | Alcance | Permite |
         | --- | --- |
         | `{{ApiScopes.DocumentsWrite}}` | Emitir facturas y notas, regenerar el PDF o el AttachedDocument y reenviar el correo. |
+        | `{{ApiScopes.InvoicesWrite}}` | Solo facturas (todas sus variantes) y sus notas crédito y débito: emitir, calcular, ver la vista previa, armar lotes, manejar clientes y productos, regenerar el PDF y reenviar el correo. No emite documento soporte ni su nota de ajuste, no envía eventos RADIAN y no configura. `{{ApiScopes.DocumentsWrite}}` lo incluye. |
         | `{{ApiScopes.DocumentsRead}}` | Consultar documentos y su estado en la DIAN, descargar sus archivos y ver el plan vigente. |
         | `{{ApiScopes.ConfigWrite}}` | Cambiar la configuración de la empresa (datos, ambiente, software, certificado, resoluciones) y administrar sus API keys. |
         | `{{ApiScopes.Platform}}` | Administrar la plataforma: crear empresas y planes y asignarlos. Solo lo tienen las llaves sin empresa. |
+
+        Los usuarios del panel reciben los alcances de su rol en la empresa: dueño (`owner`) y administrador (`admin`),
+        `{{ApiScopes.DocumentsRead}}`, `{{ApiScopes.DocumentsWrite}}` y `{{ApiScopes.ConfigWrite}}`; vendedor (`seller`),
+        `{{ApiScopes.DocumentsRead}}` y `{{ApiScopes.DocumentsWrite}}`; auxiliar de facturación (`billing_assistant`),
+        `{{ApiScopes.DocumentsRead}}` y `{{ApiScopes.InvoicesWrite}}`; contador (`accountant`) y cliente (`customer`),
+        `{{ApiScopes.DocumentsRead}}`. El administrador no crea, cambia ni desactiva dueños, no da el rol de dueño y no
+        cambia su propio rol (403 `user.owner_only` o 422 `user.cannot_change_own_role`).
 
         En las rutas que llevan `{nit}`, el NIT (número de identificación tributaria) debe ser el de la empresa de la
         credencial; otro NIT responde 403.
