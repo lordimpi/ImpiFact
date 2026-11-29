@@ -179,6 +179,28 @@ Para que vuelva a trabajar, abra «Acciones» en su fila, elija «Reactivar» y 
 
 > **Nota:** solo el administrador de la plataforma puede desactivar o reactivar una empresa.
 
+### Alertas de las empresas
+
+Sobre la lista de «Empresas» hay seis tarjetas. Cada una muestra cuántas empresas tienen esa alerta, contando solo las que coinciden con la búsqueda actual:
+
+- **Todas**: el total de empresas.
+- **Certificado vencido**: el certificado digital activo ya venció. La empresa no puede firmar documentos.
+- **Certificado por vencer**: el certificado activo vence en 30 días o menos.
+- **Sin certificado**: la empresa no tiene un certificado activo.
+- **Configuración incompleta**: en el ambiente actual de la factura falta el software de factura o una resolución de factura activa.
+- **Resolución por agotar o vencer**: a alguna resolución activa le queda menos del 10 % de sus números o vence en menos de 30 días.
+
+Haga clic en una tarjeta para ver solo las empresas con esa alerta; la tarjeta elegida queda resaltada. Para volver a la lista completa, haga clic en «Todas». La columna **Alertas** de cada fila muestra un ícono por alerta, el mismo de su tarjeta; pase el puntero sobre el ícono para leer su nombre. Las empresas sin alertas dicen «Sin alertas».
+
+La búsqueda y la tarjeta elegida quedan en la dirección de la página. Puede guardarla o compartirla con otro administrador, y se abrirá con el mismo filtro; el botón «Atrás» del navegador vuelve al filtro anterior.
+
+### Exportar la lista de empresas
+
+1. En «Empresas», escriba la búsqueda o elija la tarjeta de la alerta que necesita.
+2. Haga clic en «Exportar» y elija «CSV» o «Excel (.xlsx)».
+
+El archivo (`empresas.csv` o `empresas.xlsx`) trae las empresas que cumplen la búsqueda y el filtro actuales, con su razón social, NIT, correo, plan, estado y alertas. Admite hasta 50.000 empresas; si son más, el panel muestra un mensaje para que acote la búsqueda o filtre por una alerta.
+
 ### Planes
 
 Un plan define cuántos documentos de cada familia puede emitir una empresa en cada periodo. Un documento cuenta cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza.

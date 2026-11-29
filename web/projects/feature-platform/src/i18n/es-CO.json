@@ -125,7 +125,7 @@
   },
   "companies": {
     "title": "Empresas de la plataforma",
-    "description": "Busque una empresa por razón social o NIT; desde su fila asígnele un plan, cree un usuario, administre sus usuarios o desactívela.",
+    "description": "Busque una empresa por razón social o NIT o fíltrelas por alerta; desde su fila asígnele un plan, cree un usuario, administre sus usuarios o desactívela.",
     "search": "Buscar empresa",
     "searchHint": "Escriba parte de la razón social o del NIT; la búsqueda se hace en el servidor.",
     "caption": "Empresas de la plataforma",
@@ -144,7 +144,21 @@
     "new": "Nueva empresa",
     "users": "Usuarios",
     "actionsOf": "Acciones de {{ name }}",
-    "searchPlaceholder": "Buscar por razón social o NIT"
+    "searchPlaceholder": "Buscar por razón social o NIT",
+    "alertsColumn": "Alertas",
+    "alerts": {
+      "filters": "Filtrar por alerta",
+      "all": "Todas",
+      "certificate_expired": "Certificado vencido",
+      "certificate_expiring": "Certificado por vencer",
+      "no_certificate": "Sin certificado",
+      "incomplete_setup": "Configuración incompleta",
+      "resolution_alert": "Resolución por agotar o vencer",
+      "card": "{{ label }}: {{ count }} empresas",
+      "cardOne": "{{ label }}: 1 empresa",
+      "of": "Alertas de {{ name }}",
+      "none": "Sin alertas"
+    }
   },
   "activation": {
     "deactivate": "Desactivar",
@@ -266,5 +280,17 @@
       "name": "Ana Gómez",
       "phone": "3001234567"
     }
+  },
+  "export": {
+    "label": "Exportar",
+    "formats": {
+      "csv": "CSV",
+      "xlsx": "Excel (.xlsx)"
+    },
+    "done": {
+      "csv": "Se descargó el archivo CSV de las empresas.",
+      "xlsx": "Se descargó el archivo de Excel de las empresas."
+    },
+    "failed": "No se pudo exportar la lista de empresas. Intente de nuevo."
   }
 }

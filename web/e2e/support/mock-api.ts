@@ -217,6 +217,19 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
       ? route.fulfill({ json: { items: [], next_cursor: null } })
       : route.fallback(),
   );
+  // Conteos por alerta de las empresas de la plataforma: ninguna con alertas por defecto.
+  await page.route(/\/api\/v1\/platform\/companies\/alerts(\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        total: 0,
+        certificate_expired: 0,
+        certificate_expiring: 0,
+        no_certificate: 0,
+        incomplete_setup: 0,
+        resolution_alert: 0,
+      },
+    }),
+  );
   // Catálogos de la DIAN que piden los formularios (empresa, clientes, productos y notas).
   await mockCatalogs(page);
 

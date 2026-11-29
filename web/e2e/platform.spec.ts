@@ -202,6 +202,13 @@ test('fits every company on one line at 1366×768, with its NIT and its actions 
     is_active: true,
     plan_id: plan ? 1 : null,
     plan_name: plan,
+    // The worst case of a real list: the three certificate alerts exclude each other, so a company has at most three
+    // alerts at once; and one company without any.
+    alerts: [
+      ['certificate_expired', 'incomplete_setup', 'resolution_alert'],
+      ['no_certificate', 'incomplete_setup'],
+      [],
+    ][index],
   }));
   await page.route('**/api/v1/plans', (route) =>
     route.fulfill({ json: { success: true, data: PLANS } }),
@@ -231,14 +238,122 @@ test('fits every company on one line at 1366×768, with its NIT and its actions 
     ),
   );
   expect(oneLine).toEqual([
-    [true, true, true, true, true, true],
-    [true, true, true, true, true, true],
-    [true, true, true, true, true, true],
+    [true, true, true, true, true, true, true],
+    [true, true, true, true, true, true, true],
+    [true, true, true, true, true, true, true],
   ]);
+  await expect(
+    table.getByRole('list', { name: 'Alertas de Café La Montaña SAS' }).getByRole('listitem'),
+  ).toHaveCount(3);
   await expect(table.getByRole('cell', { name: '901458321-4', exact: true })).toHaveCSS(
     'white-space',
     'nowrap',
   );
+});
+
+test('filters the companies by alert from a shared link and the cards, and exports the filtered list', async ({
+  page,
+}) => {
+  // Two axe runs in both themes.
+  test.slow();
+  const flagged = [
+    { ...COMPANIES[0]!, alerts: ['certificate_expired', 'incomplete_setup'] },
+    { ...COMPANIES[1]!, alerts: ['no_certificate', 'incomplete_setup'] },
+  ];
+  const listed: URLSearchParams[] = [];
+  const exported: { url: URL; authorization: string | undefined }[] = [];
+  await signInAt(page, '/plataforma/empresas?alerta=certificate_expired', asPlatformAdmin);
+  await page.route('**/api/v1/plans', (route) =>
+    route.fulfill({ json: { success: true, data: PLANS } }),
+  );
+  await page.route(/\/api\/v1\/platform\/companies(\?|$)/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    listed.push(params);
+    const alert = params.get('alert');
+    const items = flagged.filter((company) => !alert || company.alerts.includes(alert));
+    return route.fulfill({ json: { items, next_cursor: null } });
+  });
+  await page.route(/\/api\/v1\/platform\/companies\/alerts(\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        total: 2,
+        certificate_expired: 1,
+        certificate_expiring: 0,
+        no_certificate: 1,
+        incomplete_setup: 2,
+        resolution_alert: 0,
+      },
+    }),
+  );
+  await page.route(/\/api\/v1\/platform\/companies\/export\.(csv|xlsx)(\?|$)/, (route) => {
+    exported.push({
+      url: new URL(route.request().url()),
+      authorization: route.request().headers()['authorization'],
+    });
+    return route.fulfill({
+      body: 'Razón social;NIT\r\nBeta Ltda;800111222-3\r\n',
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="empresas.csv"',
+        'Access-Control-Expose-Headers': 'Content-Disposition',
+      },
+    });
+  });
+  await page.reload();
+
+  // The shared link opens the list with its filter applied.
+  const table = page.getByRole('table', { name: 'Empresas de la plataforma' });
+  await expect(table.getByText('Acme SAS')).toBeVisible();
+  await expect(table.getByText('Beta Ltda')).toHaveCount(0);
+  expect(listed.at(-1)!.get('alert')).toBe('certificate_expired');
+  const cards = page.getByRole('group', { name: 'Filtrar por alerta' });
+  await expect(cards.getByRole('button')).toHaveText([
+    /Todas\s*2/,
+    /Certificado vencido\s*1/,
+    /Certificado por vencer\s*0/,
+    /Sin certificado\s*1/,
+    /Configuración incompleta\s*2/,
+    /Resolución por agotar o vencer\s*0/,
+  ]);
+  const expired = cards.getByRole('button', { name: 'Certificado vencido: 1 empresa' });
+  await expect(expired).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards.getByRole('button', { name: 'Todas: 2 empresas' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(
+    table.getByRole('list', { name: 'Alertas de Acme SAS' }).getByRole('listitem'),
+  ).toHaveText(['Certificado vencido', 'Configuración incompleta']);
+  expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
+
+  // Another card switches the filter, through the URL.
+  await cards.getByRole('button', { name: 'Sin certificado: 1 empresa' }).click();
+  await expect(page).toHaveURL('/plataforma/empresas?alerta=no_certificate');
+  await expect(table.getByText('Beta Ltda')).toBeVisible();
+  await expect(table.getByText('Acme SAS')).toHaveCount(0);
+  await expect(expired).toHaveAttribute('aria-pressed', 'false');
+  expect(listed.at(-1)!.get('alert')).toBe('no_certificate');
+
+  // The export carries the current filter and goes with the token, not through a plain link.
+  const download = page.waitForEvent('download');
+  await pickMenuItem(page, 'Exportar', 'CSV');
+  expect((await download).suggestedFilename()).toBe('empresas.csv');
+  expect(exported).toHaveLength(1);
+  expect(exported[0]!.url.pathname).toBe('/api/v1/platform/companies/export.csv');
+  expect(exported[0]!.url.searchParams.get('alert')).toBe('no_certificate');
+  expect(exported[0]!.url.searchParams.has('search')).toBe(false);
+  expect(exported[0]!.authorization).toMatch(/^Bearer /);
+  await expect(page.getByText('Se descargó el archivo CSV de las empresas.')).toBeVisible();
+
+  // On a phone the cards and the stacked rows fit the width: the page never scrolls sideways.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(cards.getByRole('button')).toHaveCount(6);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(await seriousViolations(page)).toEqual([]);
 });
 
 test('cancels a new plan without showing required errors', async ({ page }) => {
