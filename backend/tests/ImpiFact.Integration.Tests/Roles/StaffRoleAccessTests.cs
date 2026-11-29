@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using ImpiFact.Application.Abstractions;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Domain.Identity;
 using ImpiFact.Integration.Tests.DocumentIssue;
+using Microsoft.EntityFrameworkCore;
 using static ImpiFact.Integration.Tests.Roles.StaffCompany;
 
 namespace ImpiFact.Integration.Tests.Roles;
@@ -139,6 +141,36 @@ public sealed class StaffRoleAccessTests
     }
 
     [Test]
+    public async Task A_billing_assistant_cannot_regenerate_or_email_a_support_document()
+    {
+        using var company = await StaffCompany.CreateAsync();
+        var documentId = await AcceptedSupportDocumentAsync(company);
+        using var assistant = await company.SessionAsync(RoleNames.BillingAssistant);
+
+        var answers = await SendAllAsync(assistant, SupportMaintenance(documentId));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (route, status) in answers)
+            {
+                Assert.That(status, Is.EqualTo(HttpStatusCode.Forbidden), route);
+            }
+        });
+    }
+
+    [Test]
+    public async Task A_seller_still_regenerates_the_pdf_of_a_support_document()
+    {
+        using var company = await StaffCompany.CreateAsync();
+        var documentId = await AcceptedSupportDocumentAsync(company);
+        using var seller = await company.SessionAsync(RoleNames.Seller);
+
+        using var response = await SendAsync(seller, HttpMethod.Post, $"/api/v1/documents/{documentId}/pdf/regenerate");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+    }
+
+    [Test]
     public async Task A_seller_still_issues_invoices_but_does_not_configure()
     {
         using var company = await StaffCompany.CreateAsync();
@@ -241,6 +273,23 @@ public sealed class StaffRoleAccessTests
         }
 
         return answers;
+    }
+
+    private static (HttpMethod Method, string Route)[] SupportMaintenance(Guid documentId) =>
+    [
+        (HttpMethod.Post, $"/api/v1/documents/{documentId}/pdf/regenerate"),
+        (HttpMethod.Post, $"/api/v1/documents/{documentId}/attached-document/regenerate"),
+        (HttpMethod.Post, $"/api/v1/documents/{documentId}/email"),
+    ];
+
+    /// <summary>An invoice turned into an accepted support document (type 11, status Accepted), as the DIAN would leave it.</summary>
+    private static async Task<Guid> AcceptedSupportDocumentAsync(StaffCompany company)
+    {
+        var documentId = await IssueInvoiceAsync(company.CompanyKey);
+        await using var scope = StaffRolesHost.Api.OpenScope(company.CompanyId, null, ActorType.System);
+        Assert.That(await scope.Db.Database.ExecuteSqlInterpolatedAsync(
+            $"update documents set document_type_id = 11, status = 4 where id = {documentId}"), Is.EqualTo(1));
+        return documentId;
     }
 
     private static async Task<Guid> IssueInvoiceAsync(HttpClient client)

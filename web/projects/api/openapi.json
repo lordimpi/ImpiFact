@@ -60943,7 +60943,7 @@
           "Documentos"
         ],
         "summary": "Regenerar el PDF",
-        "description": "Vuelve a generar el PDF del documento con sus datos guardados; queda como una revisi\u00F3n nueva y las descargas entregan la m\u00E1s reciente. La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404.\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
+        "description": "Vuelve a generar el PDF del documento con sus datos guardados; queda como una revisi\u00F3n nueva y las descargas entregan la m\u00E1s reciente. La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404. Con \u0060invoices:write\u0060 sin \u0060documents:write\u0060, un documento soporte o su nota de ajuste responde 403 (\u0060identity.forbidden\u0060).\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
         "operationId": "regenerateDocumentPdf",
         "parameters": [
           {
@@ -60982,7 +60982,7 @@
           "Documentos"
         ],
         "summary": "Regenerar el AttachedDocument",
-        "description": "Vuelve a armar y firmar el AttachedDocument con la respuesta firmada de la DIAN (ApplicationResponse) guardada; queda como una revisi\u00F3n nueva. Si la DIAN no devolvi\u00F3 el ApplicationResponse: 409 (\u0060document.application_response_missing\u0060); sin certificado activo para firmar: 422 (\u0060certificate.missing\u0060). La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404.\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
+        "description": "Vuelve a armar y firmar el AttachedDocument con la respuesta firmada de la DIAN (ApplicationResponse) guardada; queda como una revisi\u00F3n nueva. Si la DIAN no devolvi\u00F3 el ApplicationResponse: 409 (\u0060document.application_response_missing\u0060); sin certificado activo para firmar: 422 (\u0060certificate.missing\u0060). La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404. Con \u0060invoices:write\u0060 sin \u0060documents:write\u0060, un documento soporte o su nota de ajuste responde 403 (\u0060identity.forbidden\u0060).\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
         "operationId": "regenerateAttachedDocument",
         "parameters": [
           {
@@ -61021,7 +61021,7 @@
           "Documentos"
         ],
         "summary": "Reenviar el correo al comprador",
-        "description": "Vuelve a enviar el correo del documento a los destinatarios de la solicitud con que se emiti\u00F3, aunque ya se hubiera enviado. Responde 422 si esa solicitud no pidi\u00F3 el correo (\u0060email.not_requested\u0060), si el comprador es el consumidor final sin \u0060email_pos_customer\u0060 (\u0060email.final_consumer\u0060) o si no tiene un correo v\u00E1lido (\u0060email.no_recipient\u0060). La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404.\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
+        "description": "Vuelve a enviar el correo del documento a los destinatarios de la solicitud con que se emiti\u00F3, aunque ya se hubiera enviado. Responde 422 si esa solicitud no pidi\u00F3 el correo (\u0060email.not_requested\u0060), si el comprador es el consumidor final sin \u0060email_pos_customer\u0060 (\u0060email.final_consumer\u0060) o si no tiene un correo v\u00E1lido (\u0060email.no_recipient\u0060). La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la DIAN: si no, 409 (\u0060document.not_accepted\u0060); un documento que no existe o es de otra empresa responde 404. Con \u0060invoices:write\u0060 sin \u0060documents:write\u0060, un documento soporte o su nota de ajuste responde 403 (\u0060identity.forbidden\u0060).\n\n**Permiso:** alcance \u0060documents:write\u0060 o \u0060invoices:write\u0060.",
         "operationId": "resendDocumentEmail",
         "parameters": [
           {

@@ -28,7 +28,8 @@ internal sealed class DocumentUtilityEndpoints : IEndpointModule
     /// <summary>Regla de las tareas de mantenimiento: se encolan y solo aplican a documentos aceptados.</summary>
     private const string QueuedRules =
         " La respuesta es inmediata: la tarea queda en cola y la hace el Worker. Solo aplica a documentos aceptados por la " +
-        "DIAN: si no, 409 (`document.not_accepted`); un documento que no existe o es de otra empresa responde 404.";
+        "DIAN: si no, 409 (`document.not_accepted`); un documento que no existe o es de otra empresa responde 404. Con " +
+        "`invoices:write` sin `documents:write`, un documento soporte o su nota de ajuste responde 403 (`identity.forbidden`).";
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
