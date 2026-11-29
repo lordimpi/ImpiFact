@@ -42,6 +42,8 @@ export const AUDIT_ACTIONS = [
   'company.environment_changed',
   'company.deactivated',
   'company.reactivated',
+  'company.backup_requested',
+  'company.backup_downloaded',
   'user.created',
   'user.role_changed',
   'user.deactivated',

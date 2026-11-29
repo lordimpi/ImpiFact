@@ -425,7 +425,9 @@
         "production_switched": "Paso a producción",
         "environment_changed": "Cambio de ambiente",
         "deactivated": "Empresa desactivada",
-        "reactivated": "Empresa reactivada"
+        "reactivated": "Empresa reactivada",
+        "backup_requested": "Respaldo solicitado",
+        "backup_downloaded": "Respaldo descargado"
       },
       "user": {
         "created": "Usuario creado",
@@ -467,6 +469,34 @@
       "changes": "Cambios guardados",
       "masked": "Los datos sensibles (PIN, contraseñas, certificados, llaves y tokens) se muestran como ***.",
       "noChanges": "Este registro no guardó cambios."
+    }
+  },
+  "backups": {
+    "generate": "Generar respaldo",
+    "view": "Respaldos",
+    "title": "Respaldos de {{ name }}",
+    "description": "El ZIP trae los documentos y los datos de la empresa, sin secretos. Un respaldo manual se puede descargar durante 7 días.",
+    "caption": "Respaldos de la empresa",
+    "empty": "La empresa todavía no tiene respaldos.",
+    "loadError": "No se pudieron consultar los respaldos.",
+    "download": "Descargar",
+    "downloadRow": "Descargar el respaldo solicitado el {{ date }}",
+    "requested": "Se pidió un respaldo de {{ name }}. La lista se actualiza sola mientras se prepara.",
+    "pending": "Esta empresa ya tiene un respaldo en preparación.",
+    "status": {
+      "pending": "Pendiente",
+      "processing": "En preparación",
+      "ready": "Listo",
+      "failed": "Falló",
+      "expired": "Vencido"
+    },
+    "kinds": {
+      "manual": "Manual",
+      "scheduled": "Programado"
+    },
+    "announce": {
+      "ready": "El respaldo está listo para descargar.",
+      "failed": "No se pudo generar el respaldo."
     }
   }
 }

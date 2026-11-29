@@ -43,6 +43,7 @@ test('shows the owner menu grouped by section and marks the current page', async
     'Empresa',
     'Paso a producción',
     'Usuarios',
+    'Respaldos',
     'Llaves de API',
     'Mi plan',
     'Avisos',

@@ -465,5 +465,71 @@
         "phone": "3001234567"
       }
     }
+  },
+  "backups": {
+    "title": "Respaldos",
+    "subtitle": "Descargue un ZIP con los documentos y los datos de la empresa, o prográmelo cada semana o cada mes.",
+    "generate": "Generar respaldo",
+    "requested": "El respaldo quedó en preparación. Le avisaremos en la campana cuando esté listo.",
+    "pendingHint": "Hay un respaldo en preparación. La lista se actualiza sola; puede seguir trabajando y volver más tarde.",
+    "schedule": {
+      "title": "Programación",
+      "subtitle": "Genere un respaldo automático en la madrugada (hora de Colombia).",
+      "label": "Frecuencia",
+      "options": {
+        "off": "Apagado",
+        "weekly": "Semanal",
+        "monthly": "Mensual"
+      },
+      "next": "Próximo respaldo programado: {{ date }}.",
+      "offHint": "Sin respaldos programados.",
+      "saved": {
+        "off": "Se apagó la programación de los respaldos.",
+        "weekly": "Los respaldos se generarán cada semana.",
+        "monthly": "Los respaldos se generarán cada mes."
+      }
+    },
+    "contents": {
+      "title": "Qué incluye el respaldo",
+      "documents": "Los archivos de cada documento emitido: XML firmado, AttachedDocument, PDF, respuesta de la DIAN y la solicitud.",
+      "data": "Los datos en JSON: empresa, clientes, productos, resoluciones, documentos, documentos recibidos y eventos RADIAN.",
+      "secrets": "Nunca incluye secretos: ni el PIN, ni el certificado o su contraseña, ni la contraseña del correo, ni llaves de API.",
+      "retention": "Un respaldo manual se puede descargar durante 7 días. De los programados se conservan los últimos 4."
+    },
+    "list": {
+      "caption": "Respaldos de la empresa",
+      "requested": "Solicitado",
+      "kind": "Tipo",
+      "status": "Estado",
+      "size": "Tamaño",
+      "expires": "Disponible hasta",
+      "actions": "Acciones",
+      "empty": "Todavía no hay respaldos.",
+      "loadError": "No se pudieron consultar los respaldos.",
+      "loadErrorDescription": "Revise su conexión e intente de nuevo.",
+      "kept": "Se conserva",
+      "download": "Descargar",
+      "downloadRow": "Descargar el respaldo solicitado el {{ date }}",
+      "inProgress": "En preparación"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "processing": "En preparación",
+      "ready": "Listo",
+      "failed": "Falló",
+      "expired": "Vencido"
+    },
+    "kinds": {
+      "manual": "Manual",
+      "scheduled": "Programado"
+    },
+    "announce": {
+      "ready": "El respaldo está listo para descargar.",
+      "failed": "No se pudo generar el respaldo."
+    },
+    "errors": {
+      "pending": "Ya hay un respaldo en preparación. Espere a que termine para pedir otro.",
+      "expired": "Ese respaldo ya venció. Genere uno nuevo."
+    }
   }
 }

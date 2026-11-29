@@ -202,6 +202,16 @@ La búsqueda y la tarjeta elegida quedan en la dirección de la página. Puede g
 
 El archivo (`empresas.csv` o `empresas.xlsx`) trae las empresas que cumplen la búsqueda y el filtro actuales, con su razón social, NIT, correo, plan, estado y alertas. Admite hasta 50.000 empresas; si son más, el panel muestra un mensaje para que acote la búsqueda o filtre por una alerta.
 
+### Respaldos de una empresa
+
+El administrador de la plataforma puede generar y descargar el respaldo de cualquier empresa.
+
+1. En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Generar respaldo».
+2. Se abre el diálogo **Respaldos de …** con el respaldo nuevo en estado «Pendiente». La lista se actualiza sola mientras se prepara; no hace falta recargar la página.
+3. Cuando el respaldo quede «Listo», haga clic en «Descargar».
+
+Para ver los respaldos sin pedir uno nuevo, elija «Respaldos» en el mismo menú. El contenido y los plazos son los mismos que ve la empresa (vea «Respaldos»). Si la empresa ya tiene un respaldo en preparación, el panel lo avisa y no pide otro.
+
 ### Planes
 
 Un plan define qué familias de documentos puede emitir una empresa y cuántos documentos de cada una en cada periodo. Un documento cuenta cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza.
@@ -266,6 +276,7 @@ Quedan registradas estas acciones, cada una con su nombre en español y, debajo,
 | Resolución creada o actualizada | `company.resolution_created`, `company.resolution_updated` | Los datos de la resolución o lo que cambió (también el próximo número); de la clave técnica solo `technical_key_changed: true`. |
 | Paso a producción o cambio de ambiente | `company.production_switched`, `company.environment_changed` | Las familias que cambiaron y su ambiente nuevo. |
 | Empresa desactivada o reactivada | `company.deactivated`, `company.reactivated` | El estado y, al desactivar, cuántas llaves de API se revocaron. |
+| Respaldo solicitado o descargado | `company.backup_requested`, `company.backup_downloaded` | El tipo de respaldo: `manual` o `scheduled` (programado). Un respaldo programado queda a nombre del sistema. |
 | Usuario creado | `user.created` | Correo, nombre, teléfono y rol; nunca la contraseña. |
 | Rol cambiado, usuario desactivado o reactivado | `user.role_changed`, `user.deactivated`, `user.reactivated` | El rol nuevo o el estado nuevo en la empresa. |
 | Llave de API creada o revocada | `api_key.created`, `api_key.revoked` | El nombre, los alcances y el vencimiento; nunca la llave. |
@@ -427,6 +438,39 @@ En la fila del usuario:
 Si otra persona cambió el mismo usuario al mismo tiempo, el panel muestra «Otra persona cambió estos datos al mismo tiempo; la lista se actualizó.» y actualiza la lista solo. Revise la lista y repita el cambio si todavía hace falta.
 
 Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su cuenta de dueño.
+
+## Respaldos
+
+El dueño puede descargar una copia de los documentos y los datos de la empresa en un archivo ZIP. En la barra lateral, en **Ajustes**, haga clic en «Respaldos». Solo quienes configuran la empresa ven esta sección.
+
+### Qué incluye un respaldo
+
+- **Documentos emitidos:** una carpeta por documento con su XML firmado, el AttachedDocument, el PDF, la respuesta de la DIAN y la solicitud con que se emitió.
+- **Datos en JSON (carpeta `data`):** la empresa y su configuración, los clientes, los productos, las resoluciones, la lista de documentos, los documentos recibidos y los eventos RADIAN.
+- **`manifest.json`:** la fecha del respaldo y cuántos registros y archivos trae.
+
+El respaldo nunca incluye secretos: ni el PIN del software, ni el identificador del software o del set de pruebas, ni el certificado digital o su contraseña, ni la clave técnica de las resoluciones, ni el usuario o la contraseña del correo, ni llaves de API.
+
+> **Nota:** el XML firmado y el AttachedDocument se copian tal como se enviaron a la DIAN. Esos archivos fiscales llevan dentro los datos que exige la DIAN, por ejemplo el identificador del software.
+
+### Generar y descargar un respaldo
+
+1. Haga clic en «Generar respaldo». El respaldo aparece en la lista como «Pendiente» y luego «En preparación».
+2. Puede seguir trabajando: la lista se actualiza sola y, cuando termina, la campana de avisos muestra «El respaldo está listo».
+3. En la fila del respaldo «Listo», haga clic en «Descargar». El archivo se llama, por ejemplo, `respaldo-900123456-20261129.zip`.
+
+Mientras un respaldo está en preparación no se puede pedir otro. Si algo falla, la fila dice «Falló» y puede generar uno nuevo.
+
+### Programar los respaldos
+
+En **Programación**, elija la **Frecuencia**: «Apagado», «Semanal» o «Mensual». El primer respaldo programado se genera en la madrugada del día siguiente (hora de Colombia) y después cada semana o cada mes. Debajo del selector aparece la fecha del próximo respaldo programado.
+
+### Cuánto tiempo se guardan
+
+- Un respaldo **manual** se puede descargar durante 7 días. Después dice «Vencido» y su archivo se borra.
+- De los respaldos **programados** se conservan los últimos 4; cuando llega uno nuevo, el más viejo se borra. En la columna **Disponible hasta** dicen «Se conserva».
+
+Descargue y guarde sus respaldos en un lugar seguro: el archivo trae los datos de sus clientes.
 
 ## Clientes y productos
 

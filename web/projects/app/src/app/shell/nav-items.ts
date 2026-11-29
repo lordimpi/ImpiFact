@@ -48,6 +48,7 @@ const ICONS = {
   notifications: 'M18 16V11a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4',
   monitoring: 'M3 12h4l3-8 4 16 3-8h4',
   auditLogs: 'M9 3h6v3H9zM7 4H5v17h14V4h-2M9 11h6M9 15h6M9 19h3',
+  backups: 'M4 7h16v4H4zM5 11v8h14v-8M10 15h4',
 } as const;
 
 /** Sidebar menu, grouped by section and filtered by role. Each feature adds its entries here. */
@@ -122,6 +123,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         path: '/empresa/usuarios',
         label: 'nav.companyUsers',
         icon: ICONS.users,
+        roles: COMPANY_ROLES,
+      },
+      {
+        path: '/empresa/respaldos',
+        label: 'nav.companyBackups',
+        icon: ICONS.backups,
         roles: COMPANY_ROLES,
       },
       { path: '/llaves-api', label: 'nav.apiKeys', icon: ICONS.apiKeys, roles: API_KEYS_ROLES },

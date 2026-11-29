@@ -24,10 +24,15 @@ import { activeCompanyGuard, redirectToActiveCompany } from './guards/active-com
  * the route lives here, next to its lazy entry, because the app cannot load a feature's internal chunk, and it keeps
  * the guards of `/plataforma/*` (role `platform_admin` and scope `platform:*`, which the API gives only without an
  * active company). The app spreads these routes before `platformRoutes`, so this path wins over `/plataforma`.
+ *
+ * The company backups page (`/empresa/respaldos`, phase 7b, T7) is also its own sidebar entry under Ajustes: it works on
+ * the active company of the session (the Api routes take no NIT) and lives in its own lazy chunk,
+ * `feature-company-backups`.
  */
 const loadCompanies = () => import('./feature-companies');
 const loadWizard = () => import('./feature-production-wizard');
 const loadUsers = () => import('./feature-company-users');
+const loadBackups = () => import('./feature-company-backups');
 
 /** Roles que configuran la empresa. */
 export const COMPANY_ROLES: readonly string[] = ['owner'];
@@ -53,6 +58,12 @@ export const companiesRoutes: Routes = [
     canActivate: [authGuard, companyGuard, roleGuard(COMPANY_ROLES)],
     resolve: { texts: companiesTextsResolver },
     loadComponent: () => loadUsers().then((m) => m.CompanyUsersPage),
+  },
+  {
+    path: 'empresa/respaldos',
+    canActivate: [authGuard, companyGuard, roleGuard(COMPANY_ROLES)],
+    resolve: { texts: companiesTextsResolver },
+    loadComponent: () => loadBackups().then((m) => m.CompanyBackupsPage),
   },
   {
     path: 'plataforma/empresas/:nit/usuarios',

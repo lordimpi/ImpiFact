@@ -82,6 +82,7 @@
               </li>
               <li><a href="#alertas-de-las-empresas">Alertas de las empresas</a></li>
               <li><a href="#exportar-la-lista-de-empresas">Exportar la lista de empresas</a></li>
+              <li><a href="#respaldos-de-una-empresa">Respaldos de una empresa</a></li>
               <li><a href="#planes">Planes</a></li>
               <li><a href="#asignar-un-plan-a-una-empresa">Asignar un plan a una empresa</a></li>
               <li><a href="#monitoreo">Monitoreo</a></li>
@@ -90,6 +91,7 @@
           </li>
           <li><a href="configurar-la-empresa.html">Configurar la empresa</a></li>
           <li><a href="usuarios-de-la-empresa.html">Usuarios de la empresa</a></li>
+          <li><a href="respaldos.html">Respaldos</a></li>
           <li><a href="clientes-y-productos.html">Clientes y productos</a></li>
           <li><a href="emitir-documentos.html">Emitir documentos</a></li>
           <li><a href="consultar-documentos.html">Consultar documentos</a></li>
@@ -110,7 +112,7 @@
       </nav>
       <main id="contenido" tabindex="-1">
         <article class="content">
-          <p class="eyebrow">Capítulo 4 de 11</p>
+          <p class="eyebrow">Capítulo 4 de 12</p>
           <h1 id="administracion-de-la-plataforma">Administración de la plataforma</h1>
           <p>
             Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el
@@ -388,6 +390,28 @@
             estado y alertas. Admite hasta 50.000 empresas; si son más, el panel muestra un mensaje
             para que acote la búsqueda o filtre por una alerta.
           </p>
+          <h2 id="respaldos-de-una-empresa">Respaldos de una empresa</h2>
+          <p>
+            El administrador de la plataforma puede generar y descargar el respaldo de cualquier
+            empresa.
+          </p>
+          <ol>
+            <li>
+              En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Generar
+              respaldo».
+            </li>
+            <li>
+              Se abre el diálogo <strong>Respaldos de …</strong> con el respaldo nuevo en estado
+              «Pendiente». La lista se actualiza sola mientras se prepara; no hace falta recargar la
+              página.
+            </li>
+            <li>Cuando el respaldo quede «Listo», haga clic en «Descargar».</li>
+          </ol>
+          <p>
+            Para ver los respaldos sin pedir uno nuevo, elija «Respaldos» en el mismo menú. El
+            contenido y los plazos son los mismos que ve la empresa (vea «Respaldos»). Si la empresa
+            ya tiene un respaldo en preparación, el panel lo avisa y no pide otro.
+          </p>
           <h2 id="planes">Planes</h2>
           <p>
             Un plan define qué familias de documentos puede emitir una empresa y cuántos documentos
@@ -662,6 +686,16 @@
                   <td>Empresa desactivada o reactivada</td>
                   <td><code>company.deactivated</code>, <code>company.reactivated</code></td>
                   <td>El estado y, al desactivar, cuántas llaves de API se revocaron.</td>
+                </tr>
+                <tr>
+                  <td>Respaldo solicitado o descargado</td>
+                  <td>
+                    <code>company.backup_requested</code>, <code>company.backup_downloaded</code>
+                  </td>
+                  <td>
+                    El tipo de respaldo: <code>manual</code> o <code>scheduled</code> (programado).
+                    Un respaldo programado queda a nombre del sistema.
+                  </td>
                 </tr>
                 <tr>
                   <td>Usuario creado</td>

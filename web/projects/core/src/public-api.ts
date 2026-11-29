@@ -5,6 +5,7 @@
 export * from './lib/companies/my-companies.store';
 export * from './lib/config/runtime-config';
 export * from './lib/errors/app-error';
+export * from './lib/files/file-download';
 export * from './lib/guards/guards';
 export * from './lib/http/api-request';
 export * from './lib/http/interceptors';

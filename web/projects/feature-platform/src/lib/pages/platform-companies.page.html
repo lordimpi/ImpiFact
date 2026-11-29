@@ -178,4 +178,10 @@
     [(visible)]="userOpen"
     (created)="done.set($event)"
   />
+
+  <feat-company-backups-dialog
+    [company]="backupsCompany()"
+    [generateOnOpen]="backupsGenerate()"
+    [(visible)]="backupsOpen"
+  />
 </section>

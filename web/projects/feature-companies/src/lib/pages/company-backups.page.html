@@ -1,0 +1,99 @@
+<section class="backups-page">
+  <ui-page-title [subtitle]="'companies.backups.subtitle' | transloco">
+    {{ 'companies.backups.title' | transloco }}
+    <div uiPageTitleActions class="backups-title-actions">
+      <ui-button
+        [label]="'companies.backups.generate' | transloco"
+        [loading]="store.requesting()"
+        [disabled]="store.hasActive() || store.status() !== 'ready'"
+        (pressed)="generate()"
+      />
+    </div>
+  </ui-page-title>
+
+  <p class="ui-visually-hidden" role="status">{{ announcement() }}</p>
+
+  <div class="backups-grid">
+    <ui-card
+      [headingLevel]="2"
+      [title]="'companies.backups.schedule.title' | transloco"
+      [subtitle]="'companies.backups.schedule.subtitle' | transloco"
+    >
+      <ui-field [label]="'companies.backups.schedule.label' | transloco" [hint]="nextRun()">
+        <ui-select
+          [options]="frequencyOptions()"
+          [value]="frequency()"
+          [disabled]="store.savingSchedule() || store.status() !== 'ready'"
+          (valueChange)="onFrequency($event)"
+        />
+      </ui-field>
+    </ui-card>
+
+    <ui-card [headingLevel]="2" [title]="'companies.backups.contents.title' | transloco">
+      <ul class="backups-contents">
+        <li>{{ 'companies.backups.contents.documents' | transloco }}</li>
+        <li>{{ 'companies.backups.contents.data' | transloco }}</li>
+        <li>{{ 'companies.backups.contents.secrets' | transloco }}</li>
+        <li>{{ 'companies.backups.contents.retention' | transloco }}</li>
+      </ul>
+    </ui-card>
+  </div>
+
+  @if (store.hasActive()) {
+    <p class="backups-pending">{{ 'companies.backups.pendingHint' | transloco }}</p>
+  }
+
+  @if (store.status() === 'loading') {
+    <ui-loading [label]="'companies.common.loading' | transloco" />
+  } @else if (store.status() === 'error') {
+    <ui-error-state
+      [title]="'companies.backups.list.loadError' | transloco"
+      [description]="'companies.backups.list.loadErrorDescription' | transloco"
+      [retryLabel]="'companies.common.retry' | transloco"
+      (retry)="store.retry()"
+    />
+  } @else {
+    <ui-card padding="none">
+      <ui-table
+        flush
+        [caption]="'companies.backups.list.caption' | transloco"
+        [columns]="columns()"
+        [rows]="store.items()"
+        [labels]="tableLabels()"
+        [trackBy]="trackById"
+      >
+        <ng-template uiTableCell="created_at" let-row>
+          <span class="backups-nowrap">{{ dateTime(row.created_at) }}</span>
+        </ng-template>
+        <ng-template uiTableCell="kind" let-row>{{ kindLabel(row) }}</ng-template>
+        <ng-template uiTableCell="status" let-row>
+          <ui-badge [tone]="statusTone(row)">{{ statusLabel(row) }}</ui-badge>
+          @if (row.error) {
+            <span class="backups-error">{{ row.error }}</span>
+          }
+        </ng-template>
+        <ng-template uiTableCell="size" let-row>{{ size(row) }}</ng-template>
+        <ng-template uiTableCell="expires_at" let-row>
+          <span class="backups-nowrap">{{ expiry(row) }}</span>
+        </ng-template>
+        <ng-template uiTableCell="actions" let-row>
+          @if (row.status === 'ready') {
+            <ui-button
+              variant="ghost"
+              size="small"
+              [label]="'companies.backups.list.download' | transloco"
+              [ariaLabel]="downloadName(row)"
+              [loading]="store.downloadingId() === row.id"
+              [disabled]="store.downloadingId() !== null"
+              (pressed)="download(row)"
+            />
+          } @else if (isActive(row)) {
+            <span class="backups-muted">{{ 'companies.backups.list.inProgress' | transloco }}</span>
+          } @else {
+            <span class="backups-muted">—</span>
+          }
+        </ng-template>
+      </ui-table>
+    </ui-card>
+  }
+</section>

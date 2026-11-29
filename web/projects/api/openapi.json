@@ -65249,6 +65249,287 @@
           }
         ]
       }
+    },
+    "/api/v1/backups": {
+      "post": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Pedir un respaldo de la empresa",
+        "description": "Pide un respaldo de la empresa de la credencial y responde 202 con el respaldo pendiente: el Worker arma el ZIP en segundo plano y, al terminar, deja un aviso en la campana. Solo uno pendiente o en proceso a la vez: otro responde 409 (\u0060backup.already_pending\u0060). Queda en la auditor\u00EDa (\u0060company.backup_requested\u0060). El ZIP trae los archivos de cada documento emitido (XML firmado, AttachedDocument, PDF, respuesta de la DIAN y JSON de la solicitud, en \u0060documents/{n\u00FAmero}_{id}/\u0060), los datos en JSON (\u0060data/\u0060: empresa, clientes, productos, resoluciones, documentos, documentos recibidos y eventos RADIAN) y \u0060manifest.json\u0060 con la fecha y los conteos. Nunca trae secretos: ni el PIN, ni el id del software o del set de pruebas, ni el certificado o su contrase\u00F1a, ni la llave t\u00E9cnica, ni el usuario o la contrase\u00F1a del correo, ni llaves de API, hashes o tokens.\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "operationId": "requestCompanyBackup",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Listar los respaldos de la empresa",
+        "description": "Los 20 respaldos m\u00E1s recientes de la empresa de la credencial, del m\u00E1s nuevo al m\u00E1s viejo, en \u0060items\u0060, y en \u0060has_active\u0060 si hay uno pendiente o en proceso. Cada respaldo trae \u0060id\u0060, \u0060status\u0060 (\u0060pending\u0060, \u0060processing\u0060, \u0060ready\u0060, \u0060failed\u0060 o \u0060expired\u0060), \u0060kind\u0060 (\u0060manual\u0060 o \u0060scheduled\u0060), \u0060requested_by\u0060 (\u0060user\u0060, \u0060api_key\u0060, \u0060platform\u0060 o \u0060system\u0060), \u0060created_at\u0060, \u0060started_at\u0060, \u0060completed_at\u0060, \u0060expires_at\u0060 (uno manual vence a los 7 d\u00EDas de quedar listo; uno programado no tiene fecha y se conservan los \u00FAltimos 4), \u0060size_bytes\u0060 y \u0060error\u0060.\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "operationId": "listCompanyBackups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/backups/{id}/download": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Descargar un respaldo de la empresa",
+        "description": "Descarga el ZIP del respaldo \u0060{id}\u0060 (\u0060respaldo-{nit}-{aaaammdd}.zip\u0060) y deja la descarga en la auditor\u00EDa (\u0060company.backup_downloaded\u0060). Uno de otra empresa responde 404 (\u0060backup.not_found\u0060), igual que uno que no existe; uno vencido, 404 (\u0060backup.expired\u0060); uno pendiente o en proceso, 409 (\u0060backup.not_ready\u0060); uno fallido, 409 (\u0060backup.failed\u0060). El ZIP trae los archivos de cada documento emitido (XML firmado, AttachedDocument, PDF, respuesta de la DIAN y JSON de la solicitud, en \u0060documents/{n\u00FAmero}_{id}/\u0060), los datos en JSON (\u0060data/\u0060: empresa, clientes, productos, resoluciones, documentos, documentos recibidos y eventos RADIAN) y \u0060manifest.json\u0060 con la fecha y los conteos. Nunca trae secretos: ni el PIN, ni el id del software o del set de pruebas, ni el certificado o su contrase\u00F1a, ni la llave t\u00E9cnica, ni el usuario o la contrase\u00F1a del correo, ni llaves de API, hashes o tokens.\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "operationId": "downloadCompanyBackup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196f3a2-7c41-7d2e-9b8a-3c4d5e6f7a8b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/backups/schedule": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Ver la programaci\u00F3n de los respaldos",
+        "description": "La programaci\u00F3n de la empresa de la credencial: \u0060frequency\u0060 (\u0060off\u0060, \u0060weekly\u0060 o \u0060monthly\u0060), \u0060next_run_at\u0060 (desde cu\u00E1ndo toca el pr\u00F3ximo respaldo programado; nulo si est\u00E1 apagada), \u0060scheduled_to_keep\u0060 (respaldos programados que se conservan: 4) y \u0060manual_retention_days\u0060 (d\u00EDas que dura uno manual: 7).\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "operationId": "getBackupSchedule",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Programar los respaldos",
+        "description": "Cambia la frecuencia de los respaldos programados: \u0060off\u0060, \u0060weekly\u0060 (semanal) o \u0060monthly\u0060 (mensual); otro valor responde 422. Al encenderla o cambiar la frecuencia, el primer respaldo programado se genera en la madrugada del d\u00EDa siguiente (hora de Colombia) y despu\u00E9s cada semana o cada mes. Repetir la misma frecuencia no cambia la fecha. Se conservan los \u00FAltimos 4 respaldos programados; los m\u00E1s viejos se borran.\n\n**Permiso:** alcance \u0060config:write\u0060.",
+        "operationId": "setBackupSchedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBackupScheduleCommand"
+              },
+              "examples": {
+                "semanal": {
+                  "summary": "Un respaldo programado cada semana",
+                  "value": {
+                    "frequency": "weekly"
+                  }
+                },
+                "mensual": {
+                  "summary": "Un respaldo programado cada mes",
+                  "value": {
+                    "frequency": "monthly"
+                  }
+                },
+                "apagado": {
+                  "summary": "Apagar la programaci\u00F3n",
+                  "value": {
+                    "frequency": "off"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/companies/{nit}/backups": {
+      "post": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Pedir un respaldo de una empresa",
+        "description": "La plataforma pide un respaldo de la empresa del NIT, con las mismas reglas de \u0060POST /api/v1/backups\u0060: 202 con el respaldo pendiente y 409 (\u0060backup.already_pending\u0060) si ya hay uno en proceso. NIT inexistente: 404 (\u0060company.not_found\u0060). Pide \u0060platform:*\u0060 sin empresa; otra credencial: 403.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "requestPlatformCompanyBackup",
+        "parameters": [
+          {
+            "name": "nit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "900123456"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Listar los respaldos de una empresa",
+        "description": "Los 20 respaldos m\u00E1s recientes de la empresa del NIT, como \u0060GET /api/v1/backups\u0060. Cada respaldo trae \u0060id\u0060, \u0060status\u0060 (\u0060pending\u0060, \u0060processing\u0060, \u0060ready\u0060, \u0060failed\u0060 o \u0060expired\u0060), \u0060kind\u0060 (\u0060manual\u0060 o \u0060scheduled\u0060), \u0060requested_by\u0060 (\u0060user\u0060, \u0060api_key\u0060, \u0060platform\u0060 o \u0060system\u0060), \u0060created_at\u0060, \u0060started_at\u0060, \u0060completed_at\u0060, \u0060expires_at\u0060 (uno manual vence a los 7 d\u00EDas de quedar listo; uno programado no tiene fecha y se conservan los \u00FAltimos 4), \u0060size_bytes\u0060 y \u0060error\u0060. NIT inexistente: 404 (\u0060company.not_found\u0060). Pide \u0060platform:*\u0060 sin empresa; otra credencial: 403.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "listPlatformCompanyBackups",
+        "parameters": [
+          {
+            "name": "nit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "900123456"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/companies/{nit}/backups/{id}/download": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Descargar un respaldo de una empresa",
+        "description": "Descarga el ZIP del respaldo \u0060{id}\u0060 de la empresa del NIT, con las mismas respuestas de \u0060GET /api/v1/backups/{id}/download\u0060, y deja la descarga en la auditor\u00EDa. Un respaldo de otra empresa responde 404 (\u0060backup.not_found\u0060). Pide \u0060platform:*\u0060 sin empresa; otra credencial: 403.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "downloadPlatformCompanyBackup",
+        "parameters": [
+          {
+            "name": "nit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "900123456"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196f3a2-7c41-7d2e-9b8a-3c4d5e6f7a8b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -65358,6 +65639,109 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BackupListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupResponse"
+            }
+          },
+          "has_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BackupResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "size_bytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BackupScheduleResponse": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string"
+          },
+          "next_run_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "scheduled_to_keep": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "manual_retention_days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
               "integer",
               "string"
             ],
@@ -71042,6 +71426,20 @@
           }
         },
         "description": "Sesi\u00F3n de una integraci\u00F3n (sin el encabezado \u0060X-Client: panel\u0060): trae el \u0060refresh_token\u0060 con el que se renueva."
+      },
+      "SetBackupScheduleCommand": {
+        "required": [
+          "frequency"
+        ],
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "SetEnvironmentCommand": {
         "type": "object",
