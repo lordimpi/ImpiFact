@@ -82,6 +82,9 @@ public sealed class OpenApiContractTests
     [TestCase("PUT /api/v1/companies/{nit}/resolutions/{id}/next-number", "setResolutionNextNumber")]
     [TestCase("GET /api/v1/companies/{nit}/setup-status", "getCompanySetupStatus")]
     [TestCase("GET /api/v1/platform/companies", "listPlatformCompanies")]
+    [TestCase("GET /api/v1/platform/companies/alerts", "countPlatformCompanyAlerts")]
+    [TestCase("GET /api/v1/platform/companies/export.csv", "exportPlatformCompaniesCsv")]
+    [TestCase("GET /api/v1/platform/companies/export.xlsx", "exportPlatformCompaniesXlsx")]
     [TestCase("POST /api/v1/platform/companies/{nit}/deactivate", "deactivatePlatformCompany")]
     [TestCase("POST /api/v1/platform/companies/{nit}/reactivate", "reactivatePlatformCompany")]
     [TestCase("PUT /api/v1/companies/{nit}/plan", "assignCompanyPlan")]
@@ -262,6 +265,23 @@ public sealed class OpenApiContractTests
         {
             Assert.That(operation.GetProperty("description").GetString(), Does.Contain(HealthOnlyInInvoice));
             Assert.That(health.GetProperty("description").GetString(), Is.EqualTo(HealthOnlyInInvoice));
+        });
+    }
+
+    // Phase 7b, T1a: the company alerts are additive: an optional query parameter and a new array in each item.
+    [Test]
+    public void The_platform_company_list_takes_an_optional_alert_and_returns_the_alerts_of_each_company()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/companies").GetProperty("get");
+        var alert = operation.GetProperty("parameters").EnumerateArray().Single(parameter => Text(parameter, "name") == "alert");
+        var item = _document.GetProperty("components").GetProperty("schemas").GetProperty("PlatformCompanyItem");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Text(alert, "in"), Is.EqualTo("query"));
+            Assert.That(alert.TryGetProperty("required", out var required) && required.GetBoolean(), Is.False);
+            Assert.That(item.GetProperty("properties").GetProperty("alerts").GetRawText(), Does.Contain("array"));
+            Assert.That(Names(item, "required"), Does.Not.Contain("alerts"));
         });
     }
 

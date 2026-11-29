@@ -3,6 +3,12 @@
 
 export type { ListPlatformCompanies$Params as ListPlatformCompanies$Params } from './fn/empresas/list-platform-companies';
 export { listPlatformCompanies as listPlatformCompanies } from './fn/empresas/list-platform-companies';
+export type { CountPlatformCompanyAlerts$Params as CountPlatformCompanyAlerts$Params } from './fn/empresas/count-platform-company-alerts';
+export { countPlatformCompanyAlerts as countPlatformCompanyAlerts } from './fn/empresas/count-platform-company-alerts';
+export type { ExportPlatformCompaniesCsv$Params as ExportPlatformCompaniesCsv$Params } from './fn/empresas/export-platform-companies-csv';
+export { exportPlatformCompaniesCsv as exportPlatformCompaniesCsv } from './fn/empresas/export-platform-companies-csv';
+export type { ExportPlatformCompaniesXlsx$Params as ExportPlatformCompaniesXlsx$Params } from './fn/empresas/export-platform-companies-xlsx';
+export { exportPlatformCompaniesXlsx as exportPlatformCompaniesXlsx } from './fn/empresas/export-platform-companies-xlsx';
 export type { DeactivatePlatformCompany$Params as DeactivatePlatformCompany$Params } from './fn/empresas/deactivate-platform-company';
 export { deactivatePlatformCompany as deactivatePlatformCompany } from './fn/empresas/deactivate-platform-company';
 export type { ReactivatePlatformCompany$Params as ReactivatePlatformCompany$Params } from './fn/empresas/reactivate-platform-company';

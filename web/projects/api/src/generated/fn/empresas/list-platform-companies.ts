@@ -13,6 +13,7 @@ export interface ListPlatformCompanies$Params {
   search?: string;
   cursor?: string;
   limit?: (number | string);
+  alert?: string;
 }
 
 export function listPlatformCompanies(http: HttpClient, rootUrl: string, params?: ListPlatformCompanies$Params, context?: HttpContext): Observable<StrictHttpResponse<PlatformCompanyListResponse>> {
@@ -21,6 +22,7 @@ export function listPlatformCompanies(http: HttpClient, rootUrl: string, params?
     rb.query('search', params.search, {});
     rb.query('cursor', params.cursor, {});
     rb.query('limit', params.limit, {});
+    rb.query('alert', params.alert, {});
   }
 
   return http.request(
