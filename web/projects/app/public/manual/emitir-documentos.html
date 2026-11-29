@@ -77,9 +77,20 @@
               <li><a href="#emitir-una-factura">Emitir una factura</a></li>
               <li><a href="#emitir-una-nota-credito">Emitir una nota crédito</a></li>
               <li><a href="#emitir-una-nota-debito">Emitir una nota débito</a></li>
+              <li><a href="#emitir-un-documento-soporte">Emitir un documento soporte</a></li>
+              <li>
+                <a href="#emitir-una-nota-de-ajuste-al-documento-soporte"
+                  >Emitir una nota de ajuste al documento soporte</a
+                >
+              </li>
             </ol>
           </li>
           <li><a href="consultar-documentos.html">Consultar documentos</a></li>
+          <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
           <li>
             <a href="tablero-avisos-llaves-de-api-y-plan.html"
               >Tablero, avisos, llaves de API y plan</a
@@ -97,7 +108,7 @@
       </nav>
       <main id="contenido" tabindex="-1">
         <article class="content">
-          <p class="eyebrow">Capítulo 9 de 12</p>
+          <p class="eyebrow">Capítulo 9 de 13</p>
           <h1 id="emitir-documentos">Emitir documentos</h1>
           <h2 id="emitir-una-factura">Emitir una factura</h2>
           <ol>
@@ -144,7 +155,7 @@
                 loading="lazy"
             /></a>
             <figcaption>
-              <span>Figura 31.</span> Pantalla «Emitir factura» con el cliente elegido y los
+              <span>Figura 37.</span> Pantalla «Emitir factura» con el cliente elegido y los
               totales.
             </figcaption>
           </figure>
@@ -158,7 +169,7 @@
                 loading="lazy"
             /></a>
             <figcaption>
-              <span>Figura 32.</span> Líneas de la factura, notas y envío por correo.
+              <span>Figura 38.</span> Líneas de la factura, notas y envío por correo.
             </figcaption>
           </figure>
           <div class="callout callout--info" role="note">
@@ -196,7 +207,7 @@
                 loading="lazy"
             /></a>
             <figcaption>
-              <span>Figura 33.</span> Detalle de la factura recién emitida, enviada a la DIAN.
+              <span>Figura 39.</span> Detalle de la factura recién emitida, enviada a la DIAN.
             </figcaption>
           </figure>
           <h3 id="tipos-de-factura">Tipos de factura</h3>
@@ -205,6 +216,20 @@
             también los calcula el servidor. Cada tipo agrega sus propios datos, y los campos con el
             ícono de información explican qué escribir.
           </p>
+          <figure class="figure">
+            <a href="img/42-factura-tipos.png"
+              ><img
+                src="img/42-factura-tipos.png"
+                alt="Lista «Tipo de factura» abierta. «Factura del sector salud» no aparece porque el plan de esta empresa no incluye ese paquete."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 40.</span> Lista «Tipo de factura» abierta. «Factura del sector salud» no
+              aparece porque el plan de esta empresa no incluye ese paquete.
+            </figcaption>
+          </figure>
           <ul>
             <li>
               <strong>Factura AIU.</strong> Para contratos de obra o de servicios que cobran
@@ -280,7 +305,7 @@
                 height="768"
                 loading="lazy"
             /></a>
-            <figcaption><span>Figura 34.</span> Pantalla «Emitir nota crédito».</figcaption>
+            <figcaption><span>Figura 41.</span> Pantalla «Emitir nota crédito».</figcaption>
           </figure>
           <h2 id="emitir-una-nota-debito">Emitir una nota débito</h2>
           <p>La nota débito suma cargos (intereses, gastos) a una factura aceptada por la DIAN.</p>
@@ -310,7 +335,7 @@
                 height="768"
                 loading="lazy"
             /></a>
-            <figcaption><span>Figura 35.</span> Pantalla «Emitir nota débito».</figcaption>
+            <figcaption><span>Figura 42.</span> Pantalla «Emitir nota débito».</figcaption>
           </figure>
           <div class="callout callout--info" role="note">
             <p>
@@ -319,6 +344,186 @@
               hasta que la DIAN la acepte.
             </p>
           </div>
+          <h2 id="emitir-un-documento-soporte">Emitir un documento soporte</h2>
+          <p>
+            El documento soporte respalda una compra a una persona o empresa que no está obligada a
+            expedir factura, por ejemplo un caficultor que le vende su cosecha. ImpiFact lo envía a
+            la DIAN, que lo valida como cualquier otro documento.
+          </p>
+          <p>
+            «Documento soporte» aparece en la barra lateral solo si el plan de la empresa incluye el
+            paquete de documento soporte, y solo para el dueño, el administrador y el vendedor. El
+            auxiliar de facturación y el contador no lo ven.
+          </p>
+          <ol>
+            <li>
+              En la barra lateral, en <strong>Emisión</strong>, haga clic en «Documento soporte».
+            </li>
+            <li>
+              En <strong>Proveedor (sujeto no obligado)</strong>, escriba los datos de quien le
+              vendió:
+              <ul>
+                <li>
+                  <strong>Tipo de identificación</strong> y
+                  <strong>Número de identificación</strong>. La DIAN no acepta cédula de ciudadanía
+                  en el documento soporte: si el proveedor es una persona natural colombiana, elija
+                  «NIT» y escriba su número de cédula. Con NIT, el
+                  <strong>Dígito de verificación</strong> se calcula solo; revíselo contra el RUT
+                  del proveedor, porque la DIAN rechaza el documento si no corresponde.
+                </li>
+                <li>
+                  <strong>Nombre o razón social</strong>, <strong>Dirección</strong>,
+                  <strong>Teléfono</strong>, <strong>Matrícula mercantil</strong> y
+                  <strong>Código postal</strong> (en Colombia, 6 dígitos). El
+                  <strong>Correo</strong> es opcional.
+                </li>
+              </ul>
+            </li>
+            <li>
+              En <strong>Operación</strong>, elija la <strong>Operación</strong> («Residente» o «No
+              residente»), la <strong>Forma de generación</strong> («Por operación» o «Acumulado
+              semanal»; se aplica a todas las líneas) y la <strong>Fecha de la compra</strong> (en
+              el acumulado semanal, el primer día de la semana). Para un proveedor residente, elija
+              el <strong>Departamento</strong> y después la <strong>Ciudad</strong> de su dirección;
+              para uno no residente, el <strong>País del proveedor</strong> y, si quiere, el
+              <strong>Departamento o estado</strong> y la <strong>Ciudad</strong>.
+            </li>
+            <li>
+              En <strong>Pago</strong>, elija la <strong>Forma de pago</strong> y el
+              <strong>Medio de pago</strong>, como en la factura.
+            </li>
+            <li>
+              En <strong>Líneas</strong>, describa lo que compró: <strong>Descripción</strong>,
+              <strong>Código</strong>, <strong>Cantidad</strong>,
+              <strong>Precio unitario (sin impuestos)</strong> e <strong>IVA</strong> (viene en «0 %
+              (exento)»). Para otra línea, haga clic en «Agregar línea».
+            </li>
+            <li>
+              Si quiere, escriba <strong>Notas</strong>; aparecen en el PDF del documento soporte.
+              Si escribió el correo del proveedor, la casilla «Enviar el documento por correo al
+              proveedor cuando la DIAN lo acepte» se lo envía.
+            </li>
+            <li>
+              Revise <strong>Totales calculados por el servidor</strong> y haga clic en «Emitir
+              documento soporte».
+            </li>
+          </ol>
+          <figure class="figure">
+            <a href="img/46-documento-soporte.png"
+              ><img
+                src="img/46-documento-soporte.png"
+                alt="Pantalla «Emitir documento soporte» con los datos del proveedor."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 43.</span> Pantalla «Emitir documento soporte» con los datos del
+              proveedor.
+            </figcaption>
+          </figure>
+          <figure class="figure">
+            <a href="img/46-documento-soporte-lineas.png"
+              ><img
+                src="img/46-documento-soporte-lineas.png"
+                alt="Pago y líneas del documento soporte, con los totales."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 44.</span> Pago y líneas del documento soporte, con los totales.
+            </figcaption>
+          </figure>
+          <div class="callout callout--info" role="note">
+            <p>
+              <strong>Nota:</strong> el botón «Emitir documento soporte» se habilita cuando están
+              los datos del proveedor y las líneas y llegaron los totales. Si falta algo, el panel
+              lo indica: «Para emitir complete los datos del proveedor y las líneas y espere los
+              totales del servidor.».
+            </p>
+          </div>
+          <p>
+            Después de emitir, el panel abre el detalle del documento soporte, como el de una
+            factura: el <strong>Estado en la DIAN</strong>, el <strong>Correo al proveedor</strong>,
+            los <strong>Archivos</strong>, las <strong>Líneas</strong>, los datos del
+            <strong>Proveedor</strong> y la <strong>Respuesta de la DIAN</strong>, con el CUDS
+            (código único del documento soporte). Lo encuentra después en «Documentos», con el
+            <strong>Tipo de documento</strong> «Documento soporte». Cada documento soporte aceptado
+            cuenta en el paquete de documento soporte del plan.
+          </p>
+          <figure class="figure">
+            <a href="img/47-documento-soporte-detalle.png"
+              ><img
+                src="img/47-documento-soporte-detalle.png"
+                alt="Detalle de un documento soporte aceptado, con el botón «Emitir nota de ajuste»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 45.</span> Detalle de un documento soporte aceptado, con el botón «Emitir
+              nota de ajuste».
+            </figcaption>
+          </figure>
+          <h2 id="emitir-una-nota-de-ajuste-al-documento-soporte">
+            Emitir una nota de ajuste al documento soporte
+          </h2>
+          <p>
+            La nota de ajuste corrige o anula un documento soporte aceptado por la DIAN, como la
+            nota crédito con una factura. Se emite desde el detalle del documento soporte.
+          </p>
+          <ol>
+            <li>
+              En «Documentos», elija el <strong>Tipo de documento</strong> «Documento soporte»,
+              aplique los filtros y abra el documento que quiere ajustar.
+            </li>
+            <li>
+              Haga clic en «Emitir nota de ajuste». El botón aparece cuando la DIAN ya aceptó el
+              documento soporte.
+            </li>
+            <li>
+              Revise el <strong>Documento soporte que se ajusta</strong>: número, fecha de emisión,
+              proveedor, total y <strong>Código postal del proveedor</strong>. Si el documento
+              guardado no trae el código postal, escríbalo como en el documento soporte. Para
+              ajustar otro, haga clic en «Cambiar de documento soporte» y búsquelo en
+              <strong>Buscar documento soporte</strong> por número o por el nombre del proveedor.
+            </li>
+            <li>
+              Elija el <strong>Concepto de la corrección</strong>: «Devolución parcial de los bienes
+              y/o no aceptación parcial del servicio», «Anulación del documento soporte en
+              adquisiciones efectuadas a sujetos no obligados a expedir factura de venta o documento
+              equivalente», «Rebaja o descuento parcial o total», «Ajuste de precio» u «Otros».
+            </li>
+            <li>
+              Revise las <strong>Líneas</strong>: el panel copia las del documento soporte. Ajuste
+              cantidades o precios, o quite líneas; «Copiar las líneas del documento soporte» las
+              vuelve a copiar.
+            </li>
+            <li>
+              Si quiere, escriba <strong>Notas</strong> y deje marcada la casilla «Enviar la nota
+              por correo al proveedor cuando la DIAN la acepte».
+            </li>
+            <li>Haga clic en «Emitir nota de ajuste».</li>
+          </ol>
+          <figure class="figure">
+            <a href="img/48-nota-ajuste.png"
+              ><img
+                src="img/48-nota-ajuste.png"
+                alt="Pantalla «Emitir nota de ajuste» con el documento soporte elegido y el concepto «Ajuste de precio»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 46.</span> Pantalla «Emitir nota de ajuste» con el documento soporte
+              elegido y el concepto «Ajuste de precio».
+            </figcaption>
+          </figure>
+          <p>
+            En la lista de documentos, la nota aparece con el tipo «Nota de ajuste DS». Las notas de
+            ajuste también cuentan en el paquete de documento soporte.
+          </p>
         </article>
         <nav class="pager" aria-label="Anterior y siguiente">
           <a class="pager__link pager__link--prev" href="clientes-y-productos.html" rel="prev"

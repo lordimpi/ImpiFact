@@ -13,7 +13,7 @@ Nota para quien mantiene este documento (no aparece en el PDF):
 
 ## Introducción
 
-ImpiFact es un servicio de facturación electrónica ante la DIAN. Desde su panel web usted puede configurar su empresa para facturar, emitir facturas electrónicas y notas crédito y débito, consultar el estado de cada documento ante la DIAN, descargar sus archivos y enviarlos por correo a sus clientes.
+ImpiFact es un servicio de facturación electrónica ante la DIAN. Desde su panel web usted puede configurar su empresa para facturar, emitir facturas electrónicas, notas crédito y débito y documentos soporte, registrar ante la DIAN los eventos RADIAN de las facturas que recibe, consultar el estado de cada documento ante la DIAN, descargar sus archivos y enviarlos por correo a sus clientes.
 
 Este manual explica, paso a paso, las tareas del día a día. Las imágenes muestran el panel con datos de ejemplo ficticios: la empresa «Café La Montaña SAS» y sus clientes no existen.
 
@@ -76,7 +76,7 @@ Todo lo que haga después (emitir, consultar, configurar) se hace sobre esa empr
 
 La pantalla tiene tres partes:
 
-1. **La barra lateral**, a la izquierda, con las secciones agrupadas: «Inicio»; **Emisión** («Nueva factura», «Nota crédito», «Nota débito»); **Consulta** («Documentos», «Clientes», «Productos»), y **Ajustes** («Empresa», «Paso a producción», «Usuarios», «Llaves de API», «Mi plan», «Avisos»). Solo aparecen las secciones que su rol permite.
+1. **La barra lateral**, a la izquierda, con las secciones agrupadas: «Inicio»; **Emisión** («Nueva factura», «Nota crédito», «Nota débito», «Documento soporte»); **Consulta** («Documentos», «Documentos recibidos», «Clientes», «Productos»), y **Ajustes** («Empresa», «Paso a producción», «Usuarios», «Respaldos», «Llaves de API», «Mi plan», «Avisos»). Solo aparecen las secciones que su rol permite; «Documento soporte» y «Documentos recibidos», además, solo si el plan de la empresa incluye su paquete.
 2. **La barra superior**, con el nombre de la empresa activa, el botón de la luna o el sol (cambia entre el modo claro y el oscuro), «Ayuda» (abre este manual en otra pestaña), la campana de avisos (con el número de avisos sin leer) y el menú de su cuenta.
 3. **El contenido** de la sección elegida.
 
@@ -155,7 +155,7 @@ Enseguida el panel abre **Crear usuario** para la empresa nueva. El dueño es qu
 
 ![Lista «Empresas de la plataforma», con el botón «Acciones» de cada fila.](img/10-plataforma-empresas.png)
 
-Cada fila tiene un botón «Acciones» con «Asignar plan», «Crear usuario» y «Usuarios», y además «Desactivar» si la empresa está activa o «Reactivar» si está inactiva.
+Cada fila tiene un botón «Acciones» con «Asignar plan», «Crear usuario», «Usuarios», «Generar respaldo» y «Respaldos», y además «Desactivar» si la empresa está activa o «Reactivar» si está inactiva.
 
 ![Menú «Acciones» de una empresa abierto.](img/10-plataforma-empresas-acciones.png)
 
@@ -196,6 +196,8 @@ Sobre la lista de «Empresas» hay seis tarjetas. Cada una muestra cuántas empr
 
 Haga clic en una tarjeta para ver solo las empresas con esa alerta; la tarjeta elegida queda resaltada. Para volver a la lista completa, haga clic en «Todas». La columna **Alertas** de cada fila muestra un ícono por alerta, el mismo de su tarjeta; pase el puntero sobre el ícono para leer su nombre. Las empresas sin alertas dicen «Sin alertas».
 
+![Empresas filtradas por la tarjeta «Configuración incompleta», con los íconos de sus alertas.](img/18-plataforma-alertas.png)
+
 La búsqueda y la tarjeta elegida quedan en la dirección de la página. Puede guardarla o compartirla con otro administrador, y se abrirá con el mismo filtro; el botón «Atrás» del navegador vuelve al filtro anterior.
 
 ### Exportar la lista de empresas
@@ -212,6 +214,8 @@ El administrador de la plataforma puede generar y descargar el respaldo de cualq
 1. En «Empresas», busque la empresa, abra «Acciones» en su fila y elija «Generar respaldo».
 2. Se abre el diálogo **Respaldos de …** con el respaldo nuevo en estado «Pendiente». La lista se actualiza sola mientras se prepara; no hace falta recargar la página.
 3. Cuando el respaldo quede «Listo», haga clic en «Descargar».
+
+![Diálogo «Respaldos de Café La Montaña SAS» con un respaldo nuevo «Pendiente».](img/18-plataforma-respaldos.png)
 
 Para ver los respaldos sin pedir uno nuevo, elija «Respaldos» en el mismo menú. El contenido y los plazos son los mismos que ve la empresa (vea «Respaldos»). Si la empresa ya tiene un respaldo en preparación, el panel lo avisa y no pide otro.
 
@@ -258,9 +262,13 @@ El plan empieza en ese momento y queda activo; los que la empresa tenía activos
 
 En la barra lateral, haga clic en «Monitoreo» para revisar en una sola página cómo va el trabajo de todas las empresas. La tarjeta **Estado de la DIAN** resume las llamadas al servicio de la DIAN de la última hora: «En línea» si la mayoría tuvo respuesta, «Con fallas» si la mayoría quedó sin respuesta y «Sin datos» si no hubo llamadas; también muestra la hora de la última respuesta y de la última falla. La tarjeta **Cola de envíos** cuenta las tareas pendientes (y cuánto lleva esperando la más antigua), en proceso y fallidas, los documentos que esperan la respuesta de la DIAN y los lotes en cola. La tabla **Errores recientes** lista los 20 más recientes, con la fecha, la empresa y su NIT (o «Sistema» si la tarea no es de una empresa), qué falló y el detalle, por ejemplo la regla de la DIAN que rechazó un documento. La página se actualiza sola cada minuto y dice la hora de la última actualización; no hace falta recargarla. Si una actualización falla, sigue mostrando los datos anteriores con un aviso y lo intenta de nuevo en el minuto siguiente.
 
+![Página «Monitoreo»: estado de la DIAN y cola de envíos.](img/19-plataforma-monitoreo.png)
+
 ### Registros de auditoría
 
 En la barra lateral, «Auditoría» abre los **Registros de auditoría**: los cambios sensibles de todas las empresas y de la propia plataforma, del más reciente al más antiguo, con la fecha y hora de Colombia, la empresa (o «Sin empresa»), quién hizo el cambio (un usuario del panel, una llave de API, la plataforma o el sistema), la acción y la entidad afectada. Puede filtrar por **NIT de la empresa** (sin dígito de verificación), **Acción**, **Tipo de entidad**, **Actor** y un rango de días con **Desde** y **Hasta**; haga clic en «Aplicar filtros» y la dirección de la página guarda los filtros, así puede compartirla o recargarla y ver lo mismo. Use «Siguiente» y «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su correlación, la dirección IP, el navegador o cliente y los cambios guardados.
+
+![Página «Registros de auditoría» con sus filtros.](img/19-plataforma-auditoria.png)
 
 Quedan registradas estas acciones, cada una con su nombre en español y, debajo, el nombre que se escribe en el filtro **Acción**:
 
@@ -288,6 +296,8 @@ Quedan registradas estas acciones, cada una con su nombre en español y, debajo,
 Una solicitud rechazada (por ejemplo, con un dato inválido) no deja registro, salvo el inicio de sesión fallido. Los documentos no están aquí: tienen su propio historial de estados y eventos.
 
 > **Nota:** los datos sensibles nunca se muestran: el PIN del software, las contraseñas, los certificados, las llaves y los tokens aparecen como `***`. Solo el administrador de la plataforma ve esta pantalla.
+
+![Detalle de un registro: el cambio del software guarda solo `pin_changed`, nunca el PIN.](img/19-plataforma-auditoria-detalle.png)
 
 ## Configurar la empresa
 
@@ -458,6 +468,8 @@ Las llaves de API no pueden administrar usuarios: hágalo desde el panel con su 
 
 El dueño puede descargar una copia de los documentos y los datos de la empresa en un archivo ZIP. En la barra lateral, en **Ajustes**, haga clic en «Respaldos». Solo quienes configuran la empresa ven esta sección.
 
+![Página «Respaldos» con la programación semanal y los respaldos listos.](img/29-respaldos-empresa.png)
+
 ### Qué incluye un respaldo
 
 - **Documentos emitidos:** una carpeta por documento con su XML firmado, el AttachedDocument, el PDF, la respuesta de la DIAN y la solicitud con que se emitió.
@@ -551,6 +563,8 @@ Después de emitir, el panel abre el detalle de la factura y muestra «Consultan
 
 Todos los tipos usan el mismo cliente, el mismo pago y las mismas líneas; los totales también los calcula el servidor. Cada tipo agrega sus propios datos, y los campos con el ícono de información explican qué escribir.
 
+![Lista «Tipo de factura» abierta. «Factura del sector salud» no aparece porque el plan de esta empresa no incluye ese paquete.](img/42-factura-tipos.png)
+
 - **Factura AIU.** Para contratos de obra o de servicios que cobran administración, imprevistos y utilidad. Escriba el **Objeto del contrato**. La administración, los imprevistos y la utilidad son líneas de la factura: el botón «Agregar las líneas de administración, imprevistos y utilidad» las crea para que complete el código, el precio y el IVA. La línea que se llama exactamente «Administración» lleva la nota del contrato; si ninguna se llama así, el panel lo advierte.
 - **Factura de mandato.** Para vender a nombre de otra persona o empresa. En cada línea vendida por cuenta de un tercero, escriba el **NIT del mandante**; el panel calcula el dígito de verificación. Deje vacías las líneas que son venta propia.
 - **Factura de transporte de carga.** Para el servicio de transporte de carga. En cada línea que corresponde a una remesa del RNDC (Registro Nacional de Despachos de Carga), marque «Esta línea es una remesa del RNDC» y escriba el número de la remesa en el RNDC, el número interno, el valor, la unidad y la cantidad transportada.
@@ -584,6 +598,48 @@ La nota débito suma cargos (intereses, gastos) a una factura aceptada por la DI
 ![Pantalla «Emitir nota débito».](img/45-nota-debito.png)
 
 > **Nota:** las notas solo se emiten sobre facturas aceptadas por la DIAN. Si la factura todavía no está aceptada, el panel lo advierte y la nota se rechaza hasta que la DIAN la acepte.
+
+### Emitir un documento soporte
+
+El documento soporte respalda una compra a una persona o empresa que no está obligada a expedir factura, por ejemplo un caficultor que le vende su cosecha. ImpiFact lo envía a la DIAN, que lo valida como cualquier otro documento.
+
+«Documento soporte» aparece en la barra lateral solo si el plan de la empresa incluye el paquete de documento soporte, y solo para el dueño, el administrador y el vendedor. El auxiliar de facturación y el contador no lo ven.
+
+1. En la barra lateral, en **Emisión**, haga clic en «Documento soporte».
+2. En **Proveedor (sujeto no obligado)**, escriba los datos de quien le vendió:
+   - **Tipo de identificación** y **Número de identificación**. La DIAN no acepta cédula de ciudadanía en el documento soporte: si el proveedor es una persona natural colombiana, elija «NIT» y escriba su número de cédula. Con NIT, el **Dígito de verificación** se calcula solo; revíselo contra el RUT del proveedor, porque la DIAN rechaza el documento si no corresponde.
+   - **Nombre o razón social**, **Dirección**, **Teléfono**, **Matrícula mercantil** y **Código postal** (en Colombia, 6 dígitos). El **Correo** es opcional.
+3. En **Operación**, elija la **Operación** («Residente» o «No residente»), la **Forma de generación** («Por operación» o «Acumulado semanal»; se aplica a todas las líneas) y la **Fecha de la compra** (en el acumulado semanal, el primer día de la semana). Para un proveedor residente, elija el **Departamento** y después la **Ciudad** de su dirección; para uno no residente, el **País del proveedor** y, si quiere, el **Departamento o estado** y la **Ciudad**.
+4. En **Pago**, elija la **Forma de pago** y el **Medio de pago**, como en la factura.
+5. En **Líneas**, describa lo que compró: **Descripción**, **Código**, **Cantidad**, **Precio unitario (sin impuestos)** e **IVA** (viene en «0 % (exento)»). Para otra línea, haga clic en «Agregar línea».
+6. Si quiere, escriba **Notas**; aparecen en el PDF del documento soporte. Si escribió el correo del proveedor, la casilla «Enviar el documento por correo al proveedor cuando la DIAN lo acepte» se lo envía.
+7. Revise **Totales calculados por el servidor** y haga clic en «Emitir documento soporte».
+
+![Pantalla «Emitir documento soporte» con los datos del proveedor.](img/46-documento-soporte.png)
+
+![Pago y líneas del documento soporte, con los totales.](img/46-documento-soporte-lineas.png)
+
+> **Nota:** el botón «Emitir documento soporte» se habilita cuando están los datos del proveedor y las líneas y llegaron los totales. Si falta algo, el panel lo indica: «Para emitir complete los datos del proveedor y las líneas y espere los totales del servidor.».
+
+Después de emitir, el panel abre el detalle del documento soporte, como el de una factura: el **Estado en la DIAN**, el **Correo al proveedor**, los **Archivos**, las **Líneas**, los datos del **Proveedor** y la **Respuesta de la DIAN**, con el CUDS (código único del documento soporte). Lo encuentra después en «Documentos», con el **Tipo de documento** «Documento soporte». Cada documento soporte aceptado cuenta en el paquete de documento soporte del plan.
+
+![Detalle de un documento soporte aceptado, con el botón «Emitir nota de ajuste».](img/47-documento-soporte-detalle.png)
+
+### Emitir una nota de ajuste al documento soporte
+
+La nota de ajuste corrige o anula un documento soporte aceptado por la DIAN, como la nota crédito con una factura. Se emite desde el detalle del documento soporte.
+
+1. En «Documentos», elija el **Tipo de documento** «Documento soporte», aplique los filtros y abra el documento que quiere ajustar.
+2. Haga clic en «Emitir nota de ajuste». El botón aparece cuando la DIAN ya aceptó el documento soporte.
+3. Revise el **Documento soporte que se ajusta**: número, fecha de emisión, proveedor, total y **Código postal del proveedor**. Si el documento guardado no trae el código postal, escríbalo como en el documento soporte. Para ajustar otro, haga clic en «Cambiar de documento soporte» y búsquelo en **Buscar documento soporte** por número o por el nombre del proveedor.
+4. Elija el **Concepto de la corrección**: «Devolución parcial de los bienes y/o no aceptación parcial del servicio», «Anulación del documento soporte en adquisiciones efectuadas a sujetos no obligados a expedir factura de venta o documento equivalente», «Rebaja o descuento parcial o total», «Ajuste de precio» u «Otros».
+5. Revise las **Líneas**: el panel copia las del documento soporte. Ajuste cantidades o precios, o quite líneas; «Copiar las líneas del documento soporte» las vuelve a copiar.
+6. Si quiere, escriba **Notas** y deje marcada la casilla «Enviar la nota por correo al proveedor cuando la DIAN la acepte».
+7. Haga clic en «Emitir nota de ajuste».
+
+![Pantalla «Emitir nota de ajuste» con el documento soporte elegido y el concepto «Ajuste de precio».](img/48-nota-ajuste.png)
+
+En la lista de documentos, la nota aparece con el tipo «Nota de ajuste DS». Las notas de ajuste también cuentan en el paquete de documento soporte.
 
 ## Consultar documentos
 
@@ -641,7 +697,8 @@ Haga clic en el número del documento (o en «Ver») para abrir su detalle. Ahí
 - **Archivos**: el «XML firmado» (desde que el documento quedó en cola) y, cuando la DIAN lo acepta, el «PDF», el «AttachedDocument» y el «ZIP del correo».
 - Las **Líneas**, los **Totales** y los datos del **Cliente**.
 - La **Respuesta de la DIAN**: código, mensaje y CUFE (código único de la factura).
-- En una factura aceptada, los botones «Emitir nota crédito» y «Emitir nota débito».
+- En una factura aceptada, los botones «Emitir nota crédito» y «Emitir nota débito», y la tarjeta **Eventos RADIAN** (vea «Eventos RADIAN de sus facturas emitidas»).
+- En un documento soporte aceptado, el botón «Emitir nota de ajuste» (vea «Emitir una nota de ajuste al documento soporte»).
 
 ![Detalle de una factura aceptada.](img/53-documento-detalle.png)
 
@@ -660,6 +717,81 @@ Haga clic en el número del documento (o en «Ver») para abrir su detalle. Ahí
 En el celular, el detalle muestra lo mismo en una sola columna, con los botones de descarga a mano.
 
 ![Detalle de un documento en un celular.](img/55-celular-documento.png)
+
+## Documentos recibidos y eventos RADIAN
+
+RADIAN es el registro de la DIAN donde se anotan los eventos de una factura electrónica después de emitida: que el comprador la recibió, que recibió la mercancía o el servicio, y que la aceptó o la reclamó. En «Documentos recibidos» usted carga las facturas que le enviaron sus proveedores y registra ante la DIAN sus eventos como comprador.
+
+Esta sección aparece solo si el plan de la empresa incluye el paquete de eventos RADIAN. La ven el dueño, el administrador, el vendedor, el auxiliar de facturación y el contador, pero solo el dueño, el administrador y el vendedor cargan facturas y registran eventos; el auxiliar de facturación y el contador solo las consultan.
+
+### Lista de documentos recibidos
+
+En la barra lateral, en **Consulta**, haga clic en «Documentos recibidos». La lista **Facturas recibidas** muestra, de la más reciente a la más antigua, el número de cada factura, el proveedor y su NIT, la fecha, el total y la etapa de sus **Eventos RADIAN**: «Sin eventos», «Acuse de recibo», «Bien recibido», «Aceptada», «Aceptada tácitamente» o «Reclamada». En **Acciones**, «Ver» abre el detalle y «XML» descarga la factura.
+
+Para filtrar, escriba el **NIT del proveedor** (sin dígito de verificación) o haga clic en «Más filtros» y elija las fechas **Desde** y **Hasta** (fecha de emisión de la factura). Haga clic en «Aplicar filtros»; «Limpiar filtros» los quita. Los filtros quedan en la dirección de la página.
+
+![Página «Documentos recibidos» con la etapa RADIAN de cada factura.](img/57-recibidos-lista.png)
+
+### Cargar una factura por su CUFE
+
+1. En «Documentos recibidos», haga clic en «Cargar por CUFE».
+2. En el diálogo **Cargar factura por CUFE**, pegue en **CUFE** el código único de la factura (hasta 96 caracteres, con números y letras de la a a la f). Aparece en el PDF y en el código QR que le entregó el proveedor.
+3. Haga clic en «Cargar factura».
+
+![Diálogo «Cargar factura por CUFE».](img/58-recibidos-cargar-cufe.png)
+
+ImpiFact descarga la factura de la DIAN y abre su detalle. La factura debe estar dirigida a la empresa activa como adquiriente. Si ya estaba cargada, el panel lo avisa y abre la misma factura.
+
+El detalle, **Factura recibida …**, muestra la etapa de sus **Eventos RADIAN**, el **Total a pagar**, la **Fecha de emisión** y el CUFE («Copiar CUFE» lo copia). Debajo están el historial de eventos, **Registrar un evento**, **Lo que reporta la DIAN** y los datos del **Proveedor**, los **Totales** y la **Factura**. «Descargar XML» descarga la factura.
+
+### Registrar un evento de una factura recibida
+
+Los eventos van en orden y cada uno se registra una sola vez:
+
+| Código | Evento                                    | Botón                        | Cuándo se registra                                                                                          |
+| ------ | ----------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 030    | Acuse de recibo de la factura             | «Acuse de recibo»            | Cuando la empresa recibe la factura. Es el primero.                                                         |
+| 032    | Recibo del bien o prestación del servicio | «Recibo del bien o servicio» | Cuando la empresa recibe la mercancía o el servicio facturado. Requiere el acuse de recibo.                 |
+| 033    | Aceptación expresa                        | «Aceptar»                    | Cuando la empresa acepta la factura. Requiere el acuse y el recibo del bien; después no podrá reclamarla.   |
+| 031    | Reclamo de la factura                     | «Reclamar»                   | Cuando la empresa no acepta la factura. Requiere el acuse y el recibo del bien; después no podrá aceptarla. |
+
+1. Abra el detalle de la factura recibida. En **Registrar un evento**, el botón del paso siguiente aparece resaltado. Debajo de un botón deshabilitado, el panel dice por qué, por ejemplo «Requiere antes: Acuse de recibo de la factura.» o «Ya está registrado.».
+2. Haga clic en el botón del evento. El diálogo explica qué informa ese evento a la DIAN y al proveedor.
+3. Si quiere que el evento lleve el nombre de quien recibe o decide, marque «Indicar la persona que recibe o decide» y escriba su **Número de documento**, **Nombres**, **Apellidos**, **Cargo** y **Área o dependencia**. Si no la indica, el evento va a nombre de la empresa.
+4. Haga clic en «Continuar».
+5. El panel pregunta si quiere registrar el evento ante la DIAN. Haga clic en «Registrar en la DIAN» para enviarlo, o en «Volver» para revisarlo.
+
+![Pregunta antes de registrar el acuse de recibo ante la DIAN.](img/59-recibida-confirmar.png)
+
+> **Importante:** un evento registrado no se puede deshacer ni anular. Por eso el panel siempre pregunta antes de enviarlo.
+
+Cuando la DIAN registra el evento, el panel lo confirma y el evento aparece en **Eventos RADIAN**, con su fecha, su número y la respuesta de la DIAN; el botón del paso siguiente se habilita. Si la DIAN lo rechaza, el historial muestra las reglas que no se cumplieron: revíselas y vuelva a enviarlo si corresponde. Si la DIAN no lo confirma, vuelva a enviarlo; ImpiFact reenvía el mismo XML firmado.
+
+![Factura recibida con el acuse de recibo registrado y el siguiente paso habilitado.](img/59-recibida-detalle.png)
+
+Para reclamar una factura, elija además el **Motivo del reclamo**: «01 · Documento con inconsistencias», «02 · Mercancía no entregada totalmente», «03 · Mercancía no entregada parcialmente» o «04 · Servicio no prestado».
+
+![Diálogo «Reclamar la factura» con el motivo del reclamo.](img/59-recibida-reclamo.png)
+
+En **Lo que reporta la DIAN**, «Consultar en la DIAN» muestra los eventos que la DIAN tiene registrados para la factura, de todos los participantes: también los del proveedor y los de terceros.
+
+### Facturas de contado
+
+La DIAN solo admite eventos RADIAN sobre facturas a crédito (regla LGC62): rechaza los eventos de una factura de contado. Por eso, si la factura es de contado, el panel avisa en **Registrar un evento** «Los eventos RADIAN solo aplican a facturas a crédito. Esta factura es de contado, así que la DIAN los rechazaría.» y deshabilita todos los botones de eventos.
+
+![Factura recibida de contado: el aviso y los botones de eventos deshabilitados.](img/59-recibida-contado.png)
+
+### Eventos RADIAN de sus facturas emitidas
+
+El detalle de una factura que usted emitió y que la DIAN aceptó tiene la tarjeta **Eventos RADIAN**. En sus facturas, quien registra el acuse, el recibo del bien y la aceptación o el reclamo es su cliente, el adquiriente:
+
+1. Abra el detalle de la factura desde «Documentos».
+2. En **Lo que reporta la DIAN**, haga clic en «Consultar en la DIAN» para ver los eventos que su cliente y otros participantes registraron.
+3. Si pasaron 3 días hábiles desde el recibo del bien o servicio y el cliente no aceptó ni reclamó la factura, haga clic en «Aceptación tácita». El panel pregunta antes de enviarla; haga clic en «Registrar en la DIAN». Con este evento la empresa declara bajo juramento que el adquiriente no aceptó ni reclamó la factura en ese plazo.
+
+![Tarjeta «Eventos RADIAN» de una factura emitida, con los eventos que reporta la DIAN.](img/60-factura-eventos-radian.png)
+
+El botón «Aceptación tácita» lo ven el dueño, el administrador y el vendedor. Como en las facturas recibidas, en una factura de contado el botón queda deshabilitado con el mismo aviso.
 
 ## Tablero, avisos, llaves de API y plan
 
@@ -754,4 +886,4 @@ Si no responde, la sesión se cierra y el panel muestra «Su sesión se cerró p
 
 ### No veo una sección del menú
 
-La barra lateral solo muestra las secciones que su rol permite (vea «Quién hace qué»). Si necesita otra, pida al dueño de la empresa que revise su usuario.
+La barra lateral solo muestra las secciones que su rol permite (vea «Quién hace qué»). Si necesita otra, pida al dueño de la empresa que revise su usuario. «Documento soporte» y «Documentos recibidos» aparecen además solo si el plan de la empresa incluye el paquete de documento soporte o el de eventos RADIAN; si falta, pida a su proveedor de ImpiFact que lo agregue al plan.

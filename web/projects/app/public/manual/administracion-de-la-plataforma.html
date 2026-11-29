@@ -96,6 +96,11 @@
           <li><a href="emitir-documentos.html">Emitir documentos</a></li>
           <li><a href="consultar-documentos.html">Consultar documentos</a></li>
           <li>
+            <a href="documentos-recibidos-y-eventos-radian.html"
+              >Documentos recibidos y eventos RADIAN</a
+            >
+          </li>
+          <li>
             <a href="tablero-avisos-llaves-de-api-y-plan.html"
               >Tablero, avisos, llaves de API y plan</a
             >
@@ -112,7 +117,7 @@
       </nav>
       <main id="contenido" tabindex="-1">
         <article class="content">
-          <p class="eyebrow">Capítulo 4 de 12</p>
+          <p class="eyebrow">Capítulo 4 de 13</p>
           <h1 id="administracion-de-la-plataforma">Administración de la plataforma</h1>
           <p>
             Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el
@@ -255,8 +260,9 @@
             </figcaption>
           </figure>
           <p>
-            Cada fila tiene un botón «Acciones» con «Asignar plan», «Crear usuario» y «Usuarios», y
-            además «Desactivar» si la empresa está activa o «Reactivar» si está inactiva.
+            Cada fila tiene un botón «Acciones» con «Asignar plan», «Crear usuario», «Usuarios»,
+            «Generar respaldo» y «Respaldos», y además «Desactivar» si la empresa está activa o
+            «Reactivar» si está inactiva.
           </p>
           <figure class="figure">
             <a href="img/10-plataforma-empresas-acciones.png"
@@ -372,6 +378,20 @@
             tarjeta; pase el puntero sobre el ícono para leer su nombre. Las empresas sin alertas
             dicen «Sin alertas».
           </p>
+          <figure class="figure">
+            <a href="img/18-plataforma-alertas.png"
+              ><img
+                src="img/18-plataforma-alertas.png"
+                alt="Empresas filtradas por la tarjeta «Configuración incompleta», con los íconos de sus alertas."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 13.</span> Empresas filtradas por la tarjeta «Configuración incompleta»,
+              con los íconos de sus alertas.
+            </figcaption>
+          </figure>
           <p>
             La búsqueda y la tarjeta elegida quedan en la dirección de la página. Puede guardarla o
             compartirla con otro administrador, y se abrirá con el mismo filtro; el botón «Atrás»
@@ -407,6 +427,20 @@
             </li>
             <li>Cuando el respaldo quede «Listo», haga clic en «Descargar».</li>
           </ol>
+          <figure class="figure">
+            <a href="img/18-plataforma-respaldos.png"
+              ><img
+                src="img/18-plataforma-respaldos.png"
+                alt="Diálogo «Respaldos de Café La Montaña SAS» con un respaldo nuevo «Pendiente»."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 14.</span> Diálogo «Respaldos de Café La Montaña SAS» con un respaldo
+              nuevo «Pendiente».
+            </figcaption>
+          </figure>
           <p>
             Para ver los respaldos sin pedir uno nuevo, elija «Respaldos» en el mismo menú. El
             contenido y los plazos son los mismos que ve la empresa (vea «Respaldos»). Si la empresa
@@ -500,7 +534,7 @@
                 height="768"
                 loading="lazy"
             /></a>
-            <figcaption><span>Figura 13.</span> Lista de planes.</figcaption>
+            <figcaption><span>Figura 15.</span> Lista de planes.</figcaption>
           </figure>
           <figure class="figure">
             <a href="img/15-plataforma-nuevo-plan.png"
@@ -511,7 +545,7 @@
                 height="768"
                 loading="lazy"
             /></a>
-            <figcaption><span>Figura 14.</span> Diálogo «Nuevo plan».</figcaption>
+            <figcaption><span>Figura 16.</span> Diálogo «Nuevo plan».</figcaption>
           </figure>
           <div class="callout callout--info" role="note">
             <p>
@@ -545,7 +579,7 @@
                 height="768"
                 loading="lazy"
             /></a>
-            <figcaption><span>Figura 15.</span> Diálogo «Asignar plan».</figcaption>
+            <figcaption><span>Figura 17.</span> Diálogo «Asignar plan».</figcaption>
           </figure>
           <p>
             El plan empieza en ese momento y queda activo; los que la empresa tenía activos se
@@ -569,6 +603,19 @@
             actualización falla, sigue mostrando los datos anteriores con un aviso y lo intenta de
             nuevo en el minuto siguiente.
           </p>
+          <figure class="figure">
+            <a href="img/19-plataforma-monitoreo.png"
+              ><img
+                src="img/19-plataforma-monitoreo.png"
+                alt="Página «Monitoreo»: estado de la DIAN y cola de envíos."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 18.</span> Página «Monitoreo»: estado de la DIAN y cola de envíos.
+            </figcaption>
+          </figure>
           <h2 id="registros-de-auditoria">Registros de auditoría</h2>
           <p>
             En la barra lateral, «Auditoría» abre los <strong>Registros de auditoría</strong>: los
@@ -583,6 +630,19 @@
             «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su
             correlación, la dirección IP, el navegador o cliente y los cambios guardados.
           </p>
+          <figure class="figure">
+            <a href="img/19-plataforma-auditoria.png"
+              ><img
+                src="img/19-plataforma-auditoria.png"
+                alt="Página «Registros de auditoría» con sus filtros."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 19.</span> Página «Registros de auditoría» con sus filtros.
+            </figcaption>
+          </figure>
           <p>
             Quedan registradas estas acciones, cada una con su nombre en español y, debajo, el
             nombre que se escribe en el filtro <strong>Acción</strong>:
@@ -737,6 +797,20 @@
               Solo el administrador de la plataforma ve esta pantalla.
             </p>
           </div>
+          <figure class="figure">
+            <a href="img/19-plataforma-auditoria-detalle.png"
+              ><img
+                src="img/19-plataforma-auditoria-detalle.png"
+                alt="Detalle de un registro: el cambio del software guarda solo `pin_changed`, nunca el PIN."
+                width="1366"
+                height="768"
+                loading="lazy"
+            /></a>
+            <figcaption>
+              <span>Figura 20.</span> Detalle de un registro: el cambio del software guarda solo
+              <code>pin_changed</code>, nunca el PIN.
+            </figcaption>
+          </figure>
         </article>
         <nav class="pager" aria-label="Anterior y siguiente">
           <a class="pager__link pager__link--prev" href="la-pantalla-del-panel.html" rel="prev"
