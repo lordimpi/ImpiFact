@@ -1,0 +1,104 @@
+/* Audit viewer: a compact grid of filters, the table and the detail dialog with the stored changes. */
+.audit-filters__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.audit-filters__legend {
+  padding: 0;
+  margin-block-end: var(--if-space-3);
+  font-weight: var(--if-font-weight-bold);
+}
+
+.audit-filters__grid {
+  display: grid;
+  gap: 0 var(--if-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+}
+
+.audit-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.audit-muted {
+  color: var(--if-color-text-muted);
+  font-size: var(--if-font-size-sm);
+}
+
+.audit-nowrap {
+  white-space: nowrap;
+}
+
+/* Ids, user agents and correlation ids are long words: they break anywhere instead of widening the page. */
+.audit-break {
+  overflow-wrap: anywhere;
+}
+
+.audit-code {
+  font-family: var(--if-font-family-mono);
+  font-size: var(--if-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.audit-detail {
+  display: grid;
+  gap: var(--if-space-2);
+  margin: 0;
+}
+
+.audit-detail > div {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: var(--if-space-2);
+}
+
+.audit-detail dt {
+  color: var(--if-color-text-muted);
+  font-weight: var(--if-font-weight-medium);
+}
+
+.audit-detail dd {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.audit-detail__heading {
+  margin: var(--if-space-4) 0 var(--if-space-2);
+  font-size: var(--if-font-size-md);
+}
+
+/*
+ * The changes wrap their long lines, so they never scroll sideways; a long list scrolls down inside the box, which is
+ * focusable and named so a keyboard can reach it.
+ */
+.audit-changes {
+  max-block-size: 18rem;
+  margin: var(--if-space-2) 0 0;
+  padding: var(--if-space-3);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--if-font-family-mono);
+  font-size: var(--if-font-size-sm);
+  color: var(--if-color-text);
+  background: var(--if-color-page);
+  border: 1px solid var(--if-color-border);
+  border-radius: var(--if-radius-sm);
+}
+
+.audit-changes:focus-visible {
+  outline: var(--if-focus-ring-width) solid var(--if-color-focus);
+  outline-offset: var(--if-focus-ring-offset);
+}
+
+/* The dialog may render under <body>, outside any container: a media query decides. */
+@media (max-width: 40rem) {
+  .audit-detail > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

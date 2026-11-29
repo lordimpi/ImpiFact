@@ -13,6 +13,8 @@ export type { DeactivatePlatformCompany$Params as DeactivatePlatformCompany$Para
 export { deactivatePlatformCompany as deactivatePlatformCompany } from './fn/empresas/deactivate-platform-company';
 export type { ReactivatePlatformCompany$Params as ReactivatePlatformCompany$Params } from './fn/empresas/reactivate-platform-company';
 export { reactivatePlatformCompany as reactivatePlatformCompany } from './fn/empresas/reactivate-platform-company';
+export type { ListPlatformAuditLogs$Params as ListPlatformAuditLogs$Params } from './fn/empresas/list-platform-audit-logs';
+export { listPlatformAuditLogs as listPlatformAuditLogs } from './fn/empresas/list-platform-audit-logs';
 export type { ListCompanyUsers$Params as ListCompanyUsers$Params } from './fn/empresas/list-company-users';
 export { listCompanyUsers as listCompanyUsers } from './fn/empresas/list-company-users';
 export type { UpdateCompanyUser$Params as UpdateCompanyUser$Params } from './fn/empresas/update-company-user';

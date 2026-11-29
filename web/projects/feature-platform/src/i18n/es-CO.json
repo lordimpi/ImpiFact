@@ -266,5 +266,61 @@
       "name": "Ana Gómez",
       "phone": "3001234567"
     }
+  },
+  "auditLogs": {
+    "title": "Registros de auditoría",
+    "description": "Cambios sensibles de todas las empresas y de la plataforma, del más reciente al más antiguo. Los secretos nunca se muestran.",
+    "caption": "Registros de auditoría",
+    "loading": "Cargando registros",
+    "emptyTitle": "Todavía no hay registros",
+    "emptyDescription": "Aquí aparecerán los cambios sensibles a medida que ocurran.",
+    "noMatch": "Ningún registro coincide con los filtros",
+    "noMatchDescription": "Cambie o limpie los filtros para ver más registros.",
+    "errorTitle": "No se pudieron cargar los registros",
+    "errorDescription": "Revise su conexión e intente de nuevo.",
+    "noCompany": "Sin empresa",
+    "unknownCompany": "Empresa eliminada",
+    "view": "Ver",
+    "viewRow": "Ver el detalle de {{ action }} del {{ date }}",
+    "columns": {
+      "date": "Fecha",
+      "company": "Empresa",
+      "actor": "Actor",
+      "action": "Acción",
+      "entity": "Entidad",
+      "detail": "Detalle"
+    },
+    "actors": {
+      "user": "Usuario del panel",
+      "api_key": "Llave de API",
+      "platform": "Plataforma",
+      "system": "Sistema",
+      "anonymous": "Sin sesión"
+    },
+    "filters": {
+      "title": "Filtros",
+      "company": "NIT de la empresa",
+      "companyHint": "Sin dígito de verificación.",
+      "action": "Acción",
+      "actionHint": "Exacta, por ejemplo company.updated.",
+      "entity": "Tipo de entidad",
+      "entityHint": "Exacto, por ejemplo Company.",
+      "actor": "Actor",
+      "anyActor": "Todos los actores",
+      "from": "Desde",
+      "to": "Hasta",
+      "datePlaceholder": "dd/mm/aaaa",
+      "apply": "Aplicar filtros",
+      "clear": "Limpiar"
+    },
+    "detail": {
+      "title": "Registro {{ id }}",
+      "correlation": "Correlación",
+      "ip": "Dirección IP",
+      "userAgent": "Navegador o cliente",
+      "changes": "Cambios guardados",
+      "masked": "Los datos sensibles (PIN, contraseñas, certificados, llaves y tokens) se muestran como ***.",
+      "noChanges": "Este registro no guardó cambios."
+    }
   }
 }

@@ -43,6 +43,7 @@ const ICONS = {
   apiKeys: 'M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7',
   plan: 'M4 6h16v12H4zM4 10h16',
   notifications: 'M18 16V11a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4',
+  auditLogs: 'M9 3h6v3H9zM7 4H5v17h14V4h-2M9 11h6M9 15h6M9 19h3',
 } as const;
 
 /** Sidebar menu, grouped by section and filtered by role. Each feature adds its entries here. */
@@ -140,6 +141,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         path: '/plataforma/empresas',
         label: 'nav.platformCompanies',
         icon: ICONS.company,
+        roles: PLATFORM_ROLES,
+        scope: PLATFORM_SCOPE,
+      },
+      {
+        path: '/plataforma/logs',
+        label: 'nav.platformAuditLogs',
+        icon: ICONS.auditLogs,
         roles: PLATFORM_ROLES,
         scope: PLATFORM_SCOPE,
       },

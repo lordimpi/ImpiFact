@@ -107,6 +107,8 @@ export type { PlanCompanyResponse } from './models/plan-company-response';
 export type { PlanResponse } from './models/plan-response';
 export type { PlanSavedResponse } from './models/plan-saved-response';
 export type { PlansResponse } from './models/plans-response';
+export type { PlatformAuditLogItem } from './models/platform-audit-log-item';
+export type { PlatformAuditLogListResponse } from './models/platform-audit-log-list-response';
 export type { PlatformCompanyAlertCountsResponse } from './models/platform-company-alert-counts-response';
 export type { PlatformCompanyItem } from './models/platform-company-item';
 export type { PlatformCompanyListResponse } from './models/platform-company-list-response';

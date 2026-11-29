@@ -105,7 +105,7 @@ El panel abre en modo claro. Para trabajar con colores oscuros, haga clic en la 
 
 ## Administración de la plataforma
 
-Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes» y «Empresas», y la barra superior dice «Administración de la plataforma».
+Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes», «Empresas» y «Auditoría», y la barra superior dice «Administración de la plataforma».
 
 ### Crear una empresa
 
@@ -202,6 +202,12 @@ Un plan define cuántos documentos de cada familia puede emitir una empresa en c
 ![Diálogo «Asignar plan».](img/16-plataforma-asignar-plan.png)
 
 El plan empieza en ese momento y queda activo; los que la empresa tenía activos se desactivan. Asignar el mismo plan otra vez lo renueva: el periodo empieza de nuevo y el consumo vuelve a cero.
+
+### Registros de auditoría
+
+En la barra lateral, «Auditoría» abre los **Registros de auditoría**: los cambios sensibles de todas las empresas y de la propia plataforma, del más reciente al más antiguo, con la fecha y hora de Colombia, la empresa (o «Sin empresa»), quién hizo el cambio (un usuario del panel, una llave de API, la plataforma o el sistema), la acción y la entidad afectada. Puede filtrar por **NIT de la empresa** (sin dígito de verificación), **Acción**, **Tipo de entidad**, **Actor** y un rango de días con **Desde** y **Hasta**; haga clic en «Aplicar filtros» y la dirección de la página guarda los filtros, así puede compartirla o recargarla y ver lo mismo. Use «Siguiente» y «Anterior» para moverse entre páginas. «Ver» abre el detalle del registro, con su correlación, la dirección IP, el navegador o cliente y los cambios guardados.
+
+> **Nota:** los datos sensibles nunca se muestran: el PIN del software, las contraseñas, los certificados, las llaves y los tokens aparecen como `***`. Solo el administrador de la plataforma ve esta pantalla.
 
 ## Configurar la empresa
 

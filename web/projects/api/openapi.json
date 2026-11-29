@@ -308,6 +308,98 @@
         ]
       }
     },
+    "/api/v1/platform/audit-logs": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Listar los registros de auditor\u00EDa de la plataforma",
+        "description": "Devuelve en \u0060items\u0060 los registros de auditor\u00EDa de todas las empresas, del m\u00E1s reciente al m\u00E1s antiguo: \u0060id\u0060, \u0060created_at\u0060, la empresa (\u0060company_id\u0060, \u0060company_name\u0060, \u0060company_nit\u0060 y \u0060company_dv\u0060, nulos si el registro no es de una empresa), qui\u00E9n hizo el cambio (\u0060actor_type\u0060: \u0060anonymous\u0060, \u0060user\u0060, \u0060api_key\u0060, \u0060platform\u0060 o \u0060system\u0060; \u0060actor_id\u0060), \u0060action\u0060, \u0060entity_type\u0060, \u0060entity_id\u0060, \u0060correlation_id\u0060, \u0060ip\u0060, \u0060user_agent\u0060 y \u0060changes\u0060. En \u0060changes\u0060 el valor de todo campo sensible (PIN, contrase\u00F1as, certificados, llaves, tokens, cifrados y hashes) llega como \u0060***\u0060. Filtros opcionales: \u0060company_nit\u0060 (NIT sin d\u00EDgito de verificaci\u00F3n, solo d\u00EDgitos), \u0060action\u0060 y \u0060entity_type\u0060 (exactos, sin distinguir may\u00FAsculas, hasta 100 caracteres), \u0060actor_type\u0060 (uno de los cinco nombres) y el rango \u0060from\u0060/\u0060to\u0060 (\u0060yyyy-MM-dd\u0060, d\u00EDas del calendario de Colombia, ambos incluidos). Pagina por cursor: \u0060limit\u0060 (20 por defecto, m\u00E1ximo 100) y \u0060cursor\u0060 con el \u0060next_cursor\u0060 de la p\u00E1gina anterior (nulo en la \u00FAltima). Un filtro inv\u00E1lido, \u0060from\u0060 posterior a \u0060to\u0060 o un cursor ajeno responden 422. Pide \u0060platform:*\u0060 sin empresa; otra credencial: 403.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "listPlatformAuditLogs",
+        "parameters": [
+          {
+            "name": "company_nit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor_type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-11-30"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformAuditLogListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -69604,6 +69696,115 @@
             "type": "string"
           },
           "data": {}
+        }
+      },
+      "PlatformAuditLogItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "company_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "company_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company_nit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company_dv": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actor_type": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "correlation_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "user_agent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          }
+        }
+      },
+      "PlatformAuditLogListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformAuditLogItem"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
         }
       },
       "PlatformCompanyAlertCountsResponse": {
