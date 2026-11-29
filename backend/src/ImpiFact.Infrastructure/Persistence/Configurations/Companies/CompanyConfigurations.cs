@@ -139,3 +139,31 @@ internal sealed class CompanyLogoConfiguration : IEntityTypeConfiguration<Compan
         builder.BelongsToCompany();
     }
 }
+
+/// <summary>Respaldos de la empresa (fase 7b, T7): la fila guarda solo la clave del ZIP en el almacenamiento.</summary>
+internal sealed class CompanyBackupConfiguration : IEntityTypeConfiguration<CompanyBackup>
+{
+    public void Configure(EntityTypeBuilder<CompanyBackup> builder)
+    {
+        builder.ToTable("company_backups");
+        builder.Ignore(backup => backup.IsActive);
+        builder.Property(backup => backup.StorageKey).HasMaxLength(500);
+        builder.Property(backup => backup.ErrorMessage).HasMaxLength(500);
+        builder.BelongsToCompany();
+        // La lista del panel (los más recientes de la empresa) y la limpieza diaria (los listos de todas las empresas).
+        builder.HasIndex(backup => new { backup.CompanyId, backup.CreatedAt }).IsDescending(false, true);
+        builder.HasIndex(backup => backup.Status);
+    }
+}
+
+/// <summary>Programación de los respaldos (fase 7b, T7), una fila por empresa.</summary>
+internal sealed class CompanyBackupScheduleConfiguration : IEntityTypeConfiguration<CompanyBackupSchedule>
+{
+    public void Configure(EntityTypeBuilder<CompanyBackupSchedule> builder)
+    {
+        builder.ToTable("company_backup_schedules");
+        builder.HasKey(schedule => schedule.CompanyId);
+        builder.BelongsToCompany();
+        builder.HasIndex(schedule => schedule.NextRunAt);
+    }
+}

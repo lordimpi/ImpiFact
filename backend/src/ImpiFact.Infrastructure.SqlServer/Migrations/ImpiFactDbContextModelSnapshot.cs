@@ -1732,6 +1732,130 @@ namespace ImpiFact.Infrastructure.SqlServer.Migrations
                     b.ToTable("companies", (string)null);
                 });
 
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("error_message")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("expires_at");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("requested_by_id");
+
+                    b.Property<short>("RequestedByType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("requested_by_type");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("started_at");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("storage_key")
+                        .UseCollation("Latin1_General_100_CS_AS_SC");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_backups");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_company_backups_status");
+
+                    b.HasIndex("CompanyId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_company_backups_company_id_created_at");
+
+                    b.ToTable("company_backups", (string)null);
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackupSchedule", b =>
+                {
+                    b.Property<Guid>("CompanyId")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<short>("Frequency")
+                        .HasColumnType("smallint")
+                        .HasColumnName("frequency");
+
+                    b.Property<DateTimeOffset?>("LastRequestedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_requested_at");
+
+                    b.Property<DateTimeOffset?>("NextRunAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CompanyId")
+                        .HasName("pk_company_backup_schedules");
+
+                    b.HasIndex("NextRunAt")
+                        .HasDatabaseName("ix_company_backup_schedules_next_run_at");
+
+                    b.ToTable("company_backup_schedules", (string)null);
+                });
+
             modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyEnvironment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4748,6 +4872,26 @@ namespace ImpiFact.Infrastructure.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_companies_type_regimes");
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackup", b =>
+                {
+                    b.HasOne("ImpiFact.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_backups_companies");
+                });
+
+            modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyBackupSchedule", b =>
+                {
+                    b.HasOne("ImpiFact.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_backup_schedules_companies");
                 });
 
             modelBuilder.Entity("ImpiFact.Domain.Companies.CompanyEnvironment", b =>

@@ -132,6 +132,7 @@ internal static class ApiComposition
         services.AddSingleton<IEndpointModule, DashboardEndpoints>();
         services.AddSingleton<IEndpointModule, CatalogEndpoints>();
         services.AddSingleton<IEndpointModule, Platform.AuditLogEndpoints>();
+        services.AddSingleton<IEndpointModule, BackupEndpoints>();
         return builder;
     }
 

@@ -11,7 +11,7 @@ namespace ImpiFact.Integration.Tests.Scheduling;
 [Category("Integration")]
 public sealed class ScheduledJobsTests
 {
-    private static readonly string[] Jobs = ["CertificateExpiryWatcher", "Housekeeping", "ResolutionRangeWatcher"];
+    private static readonly string[] Jobs = ["CertificateExpiryWatcher", "Housekeeping", "ResolutionRangeWatcher", "CompanyBackupScheduler", "CompanyBackupCleanup"];
 
     [Test]
     public async Task A_daily_run_completes_the_three_jobs()

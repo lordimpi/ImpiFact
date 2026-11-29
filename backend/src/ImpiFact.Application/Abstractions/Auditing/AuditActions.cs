@@ -88,13 +88,23 @@ public static class AuditActions
     /// <summary>Se asignó (o renovó) el plan de una empresa.</summary>
     public const string PlanAssigned = "plan.assigned";
 
+    /// <summary>
+    /// Se pidió un respaldo de la empresa: a mano (la empresa o la plataforma) o por su programación (el sistema). Queda el
+    /// tipo (<c>manual</c> o <c>scheduled</c>).
+    /// </summary>
+    public const string CompanyBackupRequested = "company.backup_requested";
+
+    /// <summary>Se descargó el ZIP de un respaldo de la empresa.</summary>
+    public const string CompanyBackupDownloaded = "company.backup_downloaded";
+
     /// <summary>Todas las acciones, para las pruebas y la documentación.</summary>
     public static readonly IReadOnlyList<string> All =
     [
         LoginSucceeded, LoginFailed, Logout, PasswordReset, CompanyCreated, CompanyUpdated, CompanySoftwareUpdated,
         CompanyCertificateUploaded, CompanyMailSettingsUpdated, CompanyLogoUpdated, CompanyResolutionCreated, CompanyResolutionUpdated, CompanyProductionSwitched,
         CompanyEnvironmentChanged, CompanyDeactivated, CompanyReactivated, UserCreated, UserRoleChanged, UserDeactivated,
-        UserReactivated, ApiKeyCreated, ApiKeyRevoked, PlanCreated, PlanUpdated, PlanAssigned,
+        UserReactivated, ApiKeyCreated, ApiKeyRevoked, PlanCreated, PlanUpdated, PlanAssigned, CompanyBackupRequested,
+        CompanyBackupDownloaded,
     ];
 }
 
@@ -124,4 +134,7 @@ public static class AuditEntityTypes
     public const string ApiKey = "api_key";
 
     public const string Plan = "plan";
+
+    /// <summary>Un respaldo de la empresa (fase 7b, T7).</summary>
+    public const string Backup = "backup";
 }

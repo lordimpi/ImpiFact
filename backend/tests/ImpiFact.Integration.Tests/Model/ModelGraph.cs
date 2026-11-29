@@ -207,6 +207,8 @@ internal sealed class ModelGraph
             },
             new CompanyMailSettings { CompanyId = companyId, UsePlatformDefault = true },
             new CompanyLogo { CompanyId = companyId, StorageKey = $"{nit}/logo.png", ContentType = "image/png" },
+            new CompanyBackup { CompanyId = companyId, Status = BackupStatus.Pending, Kind = BackupKind.Manual, RequestedByType = ActorKind.System },
+            new CompanyBackupSchedule { CompanyId = companyId, Frequency = BackupFrequency.Weekly, NextRunAt = now.AddDays(7) },
             new Item
             {
                 CompanyId = companyId, Code = "ITEM-1", Name = "Item", UnitMeasureId = 1, TypeItemIdentificationId = 1,

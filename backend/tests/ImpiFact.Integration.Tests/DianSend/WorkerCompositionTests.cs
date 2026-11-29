@@ -42,6 +42,7 @@ public sealed class WorkerCompositionTests
                     OutboxMessageTypes.RegeneratePdf, OutboxMessageTypes.RegenerateAttachedDocument,
                     OutboxMessageTypes.SendPasswordResetEmail,
                     OutboxMessageTypes.SendDocumentBatchToDian, OutboxMessageTypes.PollDocumentBatchStatus,
+                    OutboxMessageTypes.GenerateCompanyBackup,
                 }));
             Assert.That(handlers.Select(handler => handler.MessageType), Is.Unique);
         });
@@ -60,7 +61,7 @@ public sealed class WorkerCompositionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(jobs, Is.EquivalentTo(new[] { "Housekeeping", "CertificateExpiryWatcher", "ResolutionRangeWatcher" }));
+            Assert.That(jobs, Is.EquivalentTo(new[] { "Housekeeping", "CertificateExpiryWatcher", "ResolutionRangeWatcher", "CompanyBackupScheduler", "CompanyBackupCleanup" }));
             Assert.That(hosted.OfType<ScheduledJobsService>().Count(), Is.EqualTo(1));
             Assert.That(hosted.OfType<OutboxProcessor>().Count(), Is.EqualTo(1));
             Assert.That(scope.ServiceProvider.GetRequiredService<IScheduledNotices>(), Is.Not.Null);

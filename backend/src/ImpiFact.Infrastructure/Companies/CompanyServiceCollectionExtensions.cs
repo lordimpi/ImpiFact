@@ -16,6 +16,10 @@ public static class CompanyServiceCollectionExtensions
         services.TryAddScoped<ICatalogLookup, EfCatalogLookup>();
         services.TryAddSingleton<IDianServiceUrls, DianServiceUrls>();
         services.TryAddScoped<ICompanyLogos, EfCompanyLogos>();
+
+        // Respaldos por empresa (fase 7b, T7): la API los pide y los descarga; el Worker arma el ZIP con la fuente de datos.
+        services.TryAddScoped<ICompanyBackups, EfCompanyBackups>();
+        services.TryAddScoped<ICompanyBackupSource, EfCompanyBackupSource>();
         return services;
     }
 }
