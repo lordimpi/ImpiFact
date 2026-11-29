@@ -109,7 +109,7 @@ test('shows only the platform entries to a platform administrator', async ({ pag
   });
 
   const nav = mainNav(page);
-  await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Planes', 'Empresas']);
+  await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Planes', 'Empresas', 'Monitoreo']);
   await expect(nav.getByRole('link', { name: 'Planes' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('banner')).toContainText('Administración de la plataforma');
 });

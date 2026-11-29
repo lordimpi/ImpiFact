@@ -292,5 +292,76 @@
       "xlsx": "Se descargó el archivo de Excel de las empresas."
     },
     "failed": "No se pudo exportar la lista de empresas. Intente de nuevo."
+  },
+  "monitoring": {
+    "title": "Monitoreo",
+    "description": "Estado de la comunicación con la DIAN, trabajo en cola y errores recientes de todas las empresas.",
+    "autoRefresh": "La información se actualiza sola cada minuto.",
+    "updated": "La información se actualiza sola cada minuto. Última actualización: {{ time }}",
+    "stale": "No se pudo actualizar el monitoreo. Los datos que ve son de la última actualización; se intentará de nuevo en un minuto.",
+    "loadError": "No se pudo cargar el monitoreo.",
+    "retryLater": "Se intentará de nuevo en un minuto, sin que tenga que hacer nada.",
+    "dian": {
+      "title": "Estado de la DIAN",
+      "description": "Llamadas al servicio web de la DIAN de la última hora, con envíos y consultas de estado.",
+      "status": {
+        "ok": "En línea",
+        "degraded": "Con fallas",
+        "unknown": "Sin datos"
+      },
+      "calls": "Llamadas en la última hora",
+      "failures": "{{ count }} sin respuesta de la DIAN",
+      "lastAnswer": "Última respuesta",
+      "lastFailure": "Última falla",
+      "noAnswer": "Ninguna en la última hora",
+      "noFailure": "Ninguna en la última hora"
+    },
+    "queue": {
+      "title": "Cola de envíos",
+      "pending": "Tareas pendientes",
+      "oldest": "La más antigua espera hace {{ age }}",
+      "noPending": "No hay tareas esperando",
+      "processing": "Tareas en proceso",
+      "failed": "Tareas fallidas",
+      "done": "{{ count }} terminadas",
+      "documents": "Documentos esperando a la DIAN",
+      "documentsHint": "{{ sent }} enviados, {{ unconfirmed }} sin confirmar",
+      "batches": "Lotes en cola",
+      "batchesHint": "{{ queued }} por enviar, {{ sent }} esperando respuesta"
+    },
+    "age": {
+      "lessThanMinute": "menos de un minuto",
+      "minutes": "{{ minutes }} min",
+      "hours": "{{ hours }} h",
+      "hoursMinutes": "{{ hours }} h {{ minutes }} min"
+    },
+    "errors": {
+      "caption": "Errores recientes",
+      "date": "Fecha",
+      "company": "Empresa",
+      "type": "Qué falló",
+      "message": "Detalle",
+      "nit": "NIT {{ nit }}",
+      "system": "Sistema",
+      "noMessage": "Sin detalle",
+      "empty": "No hay errores recientes.",
+      "document": {
+        "rejected": "Documento {{ number }} rechazado por la DIAN",
+        "failed": "Documento {{ number }} fallido"
+      },
+      "outbox": {
+        "BuildDocumentXml": "Armado del XML",
+        "SendDocumentToDian": "Envío a la DIAN",
+        "PollDianStatus": "Consulta de estado en la DIAN",
+        "SendDocumentBatchToDian": "Envío de lote a la DIAN",
+        "PollDocumentBatchStatus": "Consulta de estado de un lote",
+        "SendEmail": "Correo del documento",
+        "RenderPdf": "PDF del documento",
+        "SendNoticeEmail": "Correo de aviso",
+        "SendPasswordResetEmail": "Correo para cambiar la contraseña",
+        "RegeneratePdf": "Nuevo PDF del documento",
+        "RegenerateAttachedDocument": "Nuevo AttachedDocument"
+      }
+    }
   }
 }

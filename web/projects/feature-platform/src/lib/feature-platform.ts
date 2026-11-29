@@ -4,5 +4,6 @@
  */
 export { NewCompanyPage } from './pages/new-company.page';
 export { PlatformCompaniesPage } from './pages/platform-companies.page';
+export { PlatformMonitoringPage } from './pages/platform-monitoring.page';
 export { PlanCompaniesPage } from './pages/plan-companies.page';
 export { PlatformPlansPage } from './pages/platform-plans.page';

@@ -105,7 +105,7 @@ El panel abre en modo claro. Para trabajar con colores oscuros, haga clic en la 
 
 ## Administración de la plataforma
 
-Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes» y «Empresas», y la barra superior dice «Administración de la plataforma».
+Esta sección es solo para el administrador de la plataforma. Su barra lateral muestra el grupo **Plataforma**, con «Planes», «Empresas» y «Monitoreo», y la barra superior dice «Administración de la plataforma».
 
 ### Crear una empresa
 
@@ -224,6 +224,10 @@ Un plan define cuántos documentos de cada familia puede emitir una empresa en c
 ![Diálogo «Asignar plan».](img/16-plataforma-asignar-plan.png)
 
 El plan empieza en ese momento y queda activo; los que la empresa tenía activos se desactivan. Asignar el mismo plan otra vez lo renueva: el periodo empieza de nuevo y el consumo vuelve a cero.
+
+### Monitoreo
+
+En la barra lateral, haga clic en «Monitoreo» para revisar en una sola página cómo va el trabajo de todas las empresas. La tarjeta **Estado de la DIAN** resume las llamadas al servicio de la DIAN de la última hora: «En línea» si la mayoría tuvo respuesta, «Con fallas» si la mayoría quedó sin respuesta y «Sin datos» si no hubo llamadas; también muestra la hora de la última respuesta y de la última falla. La tarjeta **Cola de envíos** cuenta las tareas pendientes (y cuánto lleva esperando la más antigua), en proceso y fallidas, los documentos que esperan la respuesta de la DIAN y los lotes en cola. La tabla **Errores recientes** lista los 20 más recientes, con la fecha, la empresa y su NIT (o «Sistema» si la tarea no es de una empresa), qué falló y el detalle, por ejemplo la regla de la DIAN que rechazó un documento. La página se actualiza sola cada minuto y dice la hora de la última actualización; no hace falta recargarla. Si una actualización falla, sigue mostrando los datos anteriores con un aviso y lo intenta de nuevo en el minuto siguiente.
 
 ## Configurar la empresa
 

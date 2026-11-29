@@ -24,7 +24,8 @@
     "apiKeys": "Llaves de API",
     "plan": "Mi plan",
     "platformPlans": "Planes",
-    "platformCompanies": "Empresas"
+    "platformCompanies": "Empresas",
+    "platformMonitoring": "Monitoreo"
   },
   "navGroups": {
     "issue": "Emisión",

@@ -1,0 +1,32 @@
+/* Monitoring page: the cards of each block in a grid that drops to one column on a phone. */
+.monitoring-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-space-2);
+}
+
+.monitoring-note {
+  margin-block-end: var(--if-space-3);
+}
+
+.monitoring-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--if-space-3);
+}
+
+.monitoring-company,
+.monitoring-nit {
+  display: block;
+}
+
+.monitoring-nit {
+  color: var(--if-color-text-muted);
+  font-size: var(--if-font-size-sm);
+  white-space: nowrap;
+}
+
+/* Exception names and DIAN rules are long words: they wrap inside the cell instead of widening the table. */
+.monitoring-message {
+  overflow-wrap: anywhere;
+}
