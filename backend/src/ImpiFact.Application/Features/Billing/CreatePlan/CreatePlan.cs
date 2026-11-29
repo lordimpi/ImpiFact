@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Billing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
@@ -80,7 +81,8 @@ public sealed class CreatePlanValidator : AbstractValidator<CreatePlanCommand>
 /// simultáneas pueden calcular el mismo id: la segunda choca con la llave primaria al guardar, la transacción se
 /// revierte y el endpoint repite la solicitud, que ya ve el plan de la primera y toma el id siguiente.
 /// </summary>
-internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock) : IHandler<CreatePlanCommand, PlanSavedResponse>
+internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock, IAuditTrail? audit = null)
+    : IHandler<CreatePlanCommand, PlanSavedResponse>
 {
     public async Task<Result<PlanSavedResponse>> HandleAsync(CreatePlanCommand request, CancellationToken ct)
     {
@@ -105,6 +107,6 @@ internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant,
         var values = new PlanValues(
             (PlanPeriod)request.Period!.Value, request.State ?? true, request.Observations, request.QtyDocsInvoice!.Value,
             request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value);
-        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, null, id, name, values, clock.UtcNow, ct) };
+        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, null, id, name, values, clock.UtcNow, ct, audit) };
     }
 }

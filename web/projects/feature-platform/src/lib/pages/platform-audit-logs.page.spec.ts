@@ -79,10 +79,16 @@ describe('PlatformAuditLogsPage', () => {
     expect(rows[0]!.slice(1, 5)).toEqual([
       'Acme SAS900123456-7',
       'Usuario del panel',
-      'company.updated',
+      // The Spanish label of a known action, with its name below it (two lines of one cell).
+      'Datos de la empresa actualizadoscompany.updated',
       'Companyc-1',
     ]);
-    expect(rows[1]!.slice(1, 5)).toEqual(['Sin empresa', 'Plataforma', 'plan.created', 'Plan7']);
+    expect(rows[1]!.slice(1, 5)).toEqual([
+      'Sin empresa',
+      'Plataforma',
+      'Plan creadoplan.created',
+      'Plan7',
+    ]);
     // 20:30 UTC is 15:30 in Colombia.
     expect(rows[0]![0]).toMatch(/14\/01\/2026.*3:30:00/);
     http.verify();
@@ -164,9 +170,13 @@ describe('PlatformAuditLogsPage', () => {
     await respond(http, [UPDATED, PLAN_CREATED]);
     await table();
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver el detalle de company\.updated/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Ver el detalle de Datos de la empresa actualizados/ }),
+    );
 
     const dialog = await screen.findByRole('dialog', { name: 'Registro 42' });
+    expect(within(dialog).getByText('Datos de la empresa actualizados')).toBeTruthy();
+    expect(within(dialog).getByText('company.updated')).toBeTruthy();
     expect(within(dialog).getByText('corr-1')).toBeTruthy();
     expect(within(dialog).getByText('203.0.113.7')).toBeTruthy();
     expect(within(dialog).getByText('Mozilla/5.0')).toBeTruthy();
@@ -176,12 +186,25 @@ describe('PlatformAuditLogsPage', () => {
     expect(within(dialog).getByText(/se muestran como \*\*\*/)).toBeTruthy();
   });
 
+  it('shows an action without a Spanish label by its name', async () => {
+    const { http } = await renderPlatformRoute('/plataforma/logs');
+    await respond(http, [{ ...PLAN_CREATED, id: 40, action: 'billing.something_new' }]);
+
+    const rows = await rowsOf();
+    expect(rows[0]![3]).toBe('billing.something_new');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Ver el detalle de billing\.something_new/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Registro 40' });
+    expect(within(dialog).getByText('billing.something_new')).toBeTruthy();
+  });
+
   it('says so when a log has no changes', async () => {
     const { http } = await renderPlatformRoute('/plataforma/logs');
     await respond(http, [PLAN_CREATED]);
     await table();
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver el detalle de plan\.created/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver el detalle de Plan creado/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Registro 41' });
     expect(within(dialog).getByText('Este registro no guardó cambios.')).toBeTruthy();

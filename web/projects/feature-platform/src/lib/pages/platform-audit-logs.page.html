@@ -122,7 +122,14 @@
       </ng-template>
       <ng-template uiTableCell="actor" let-row>{{ actorLabel(row.actor_type) }}</ng-template>
       <ng-template uiTableCell="action" let-row>
-        <code class="audit-code">{{ row.action }}</code>
+        @if (isKnownAction(row.action)) {
+          <span class="audit-stack">
+            <span>{{ actionLabel(row.action) }}</span>
+            <code class="audit-code audit-muted">{{ row.action }}</code>
+          </span>
+        } @else {
+          <code class="audit-code">{{ row.action }}</code>
+        }
       </ng-template>
       <ng-template uiTableCell="entity" let-row>
         <span class="audit-stack">
@@ -181,7 +188,14 @@
         <div>
           <dt>{{ 'platform.auditLogs.columns.action' | transloco }}</dt>
           <dd>
-            <code class="audit-code">{{ log.action }}</code>
+            @if (isKnownAction(log.action)) {
+              <span class="audit-stack">
+                <span>{{ actionLabel(log.action) }}</span>
+                <code class="audit-code audit-muted">{{ log.action }}</code>
+              </span>
+            } @else {
+              <code class="audit-code">{{ log.action }}</code>
+            }
           </dd>
         </div>
         <div>

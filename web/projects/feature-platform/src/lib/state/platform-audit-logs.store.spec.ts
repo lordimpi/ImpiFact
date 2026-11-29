@@ -1,10 +1,13 @@
 import { convertToParamMap } from '@angular/router';
 import { ServerListQuery } from '@impifact/core';
+import esCO from '../../i18n/es-CO.json';
 import {
+  AUDIT_ACTIONS,
   AuditLogFilters,
   auditLogFiltersFromParams,
   auditLogFiltersToQueryParams,
   auditLogParams,
+  isKnownAuditAction,
 } from './platform-audit-logs.store';
 
 const query = (
@@ -95,5 +98,23 @@ describe('platform audit log filters', () => {
       to: '2026-01-12',
     });
     expect(auditLogParams(query({}))).toEqual({ limit: 20 });
+  });
+});
+
+describe('platform audit log actions', () => {
+  it('has a Spanish label for every action the API writes', () => {
+    const labels = esCO.auditLogs.actions as Record<string, Record<string, string>>;
+    const missing = AUDIT_ACTIONS.filter((action) => {
+      const [module, name] = action.split('.') as [string, string];
+      return !labels[module]?.[name]?.trim();
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it('knows only the listed actions', () => {
+    expect(isKnownAuditAction('company.updated')).toBe(true);
+    expect(isKnownAuditAction('company.something_else')).toBe(false);
+    expect(isKnownAuditAction('')).toBe(false);
+    expect(isKnownAuditAction(undefined)).toBe(false);
   });
 });

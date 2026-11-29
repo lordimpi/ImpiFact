@@ -21,12 +21,47 @@ import { map } from 'rxjs';
 /** Tipos de actor que acepta el Api, en el orden en que se ofrecen. */
 export const AUDIT_ACTOR_TYPES = ['user', 'api_key', 'platform', 'system', 'anonymous'] as const;
 
+/**
+ * Acciones que escribe el rastro de auditoría del Api (`AuditActions`), con su etiqueta en español en
+ * `auditLogs.actions`. Una acción que no está aquí se muestra con su nombre tal cual.
+ */
+export const AUDIT_ACTIONS = [
+  'auth.login_succeeded',
+  'auth.login_failed',
+  'auth.logout',
+  'auth.password_reset',
+  'company.created',
+  'company.updated',
+  'company.software_updated',
+  'company.certificate_uploaded',
+  'company.resolution_created',
+  'company.resolution_updated',
+  'company.production_switched',
+  'company.environment_changed',
+  'company.deactivated',
+  'company.reactivated',
+  'user.created',
+  'user.role_changed',
+  'user.deactivated',
+  'user.reactivated',
+  'api_key.created',
+  'api_key.revoked',
+  'plan.created',
+  'plan.updated',
+  'plan.assigned',
+] as const;
+
+/** Si la acción tiene etiqueta en español. */
+export function isKnownAuditAction(action: string | null | undefined): boolean {
+  return !!action && (AUDIT_ACTIONS as readonly string[]).includes(action);
+}
+
 export interface AuditLogFilters {
   /** NIT de la empresa, sin dígito de verificación. */
   companyNit?: string;
   /** Acción exacta, por ejemplo `company.updated`. */
   action?: string;
-  /** Tipo de entidad exacto, por ejemplo `Company`. */
+  /** Tipo de entidad exacto, por ejemplo `company`. */
   entityType?: string;
   /** Uno de `AUDIT_ACTOR_TYPES`. */
   actorType?: string;

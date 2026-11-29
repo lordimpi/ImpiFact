@@ -394,6 +394,41 @@
       "system": "Sistema",
       "anonymous": "Sin sesión"
     },
+    "actions": {
+      "auth": {
+        "login_succeeded": "Inicio de sesión",
+        "login_failed": "Inicio de sesión fallido",
+        "logout": "Cierre de sesión",
+        "password_reset": "Contraseña restablecida"
+      },
+      "company": {
+        "created": "Empresa creada",
+        "updated": "Datos de la empresa actualizados",
+        "software_updated": "Software DIAN actualizado",
+        "certificate_uploaded": "Certificado cargado",
+        "resolution_created": "Resolución creada",
+        "resolution_updated": "Resolución actualizada",
+        "production_switched": "Paso a producción",
+        "environment_changed": "Cambio de ambiente",
+        "deactivated": "Empresa desactivada",
+        "reactivated": "Empresa reactivada"
+      },
+      "user": {
+        "created": "Usuario creado",
+        "role_changed": "Rol de usuario cambiado",
+        "deactivated": "Usuario desactivado",
+        "reactivated": "Usuario reactivado"
+      },
+      "api_key": {
+        "created": "Llave de API creada",
+        "revoked": "Llave de API revocada"
+      },
+      "plan": {
+        "created": "Plan creado",
+        "updated": "Plan actualizado",
+        "assigned": "Plan asignado"
+      }
+    },
     "filters": {
       "title": "Filtros",
       "company": "NIT de la empresa",
@@ -401,7 +436,7 @@
       "action": "Acción",
       "actionHint": "Exacta, por ejemplo company.updated.",
       "entity": "Tipo de entidad",
-      "entityHint": "Exacto, por ejemplo Company.",
+      "entityHint": "Exacto, por ejemplo company.",
       "actor": "Actor",
       "anyActor": "Todos los actores",
       "from": "Desde",

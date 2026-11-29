@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Protection;
@@ -13,8 +15,14 @@ namespace ImpiFact.Application.Features.Companies.SetSoftware;
 /// <c>pin_cipher</c>. Sin URL en la solicitud, un software nuevo toma la del servicio de la DIAN de su ambiente y uno
 /// existente conserva la suya (el PHP la volvía a habilitación aunque la empresa estuviera en producción).
 /// </summary>
+/// <remarks>
+/// Auditoría (fase 7b, S3.4): un solo <c>company.software_updated</c> con, por cada familia que cambió, su ambiente y los
+/// campos nuevos; del PIN solo queda <c>pin_changed: true</c> cuando llegó uno, nunca el valor ni el cifrado. Si nada
+/// cambió, no queda registro. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de
+/// uso a mano.
+/// </remarks>
 internal sealed class SetSoftwareHandler(
-    ICompanyRepository companies, ITenantContext tenant, ISecretProtector secrets, IDianServiceUrls dianUrls)
+    ICompanyRepository companies, ITenantContext tenant, ISecretProtector secrets, IDianServiceUrls dianUrls, IAuditTrail? audit = null)
     : IHandler<SetSoftwareCommand, SoftwareSavedResponse>
 {
     public async Task<Result<SoftwareSavedResponse>> HandleAsync(SetSoftwareCommand request, CancellationToken ct)
@@ -41,10 +49,12 @@ internal sealed class SetSoftwareHandler(
         }
 
         var saved = new List<CompanySoftware>();
+        var audited = new JsonArray();
         foreach (var entry in entries)
         {
             var typeEnvironmentId = Environments.CurrentFor(environments, entry.Kind);
             var row = Find(software, entry, environments);
+            var before = row is null ? new Dictionary<string, object?>() : CompanyAudit.SoftwareData(row);
             if (row is null)
             {
                 row = new CompanySoftware
@@ -68,9 +78,46 @@ internal sealed class SetSoftwareHandler(
             }
 
             saved.Add(row);
+            if (AuditedChange(row, before, pinChanged: entry.Pin is not null) is { } change)
+            {
+                audited.Add(change);
+            }
+        }
+
+        if (audited.Count > 0)
+        {
+            audit?.Record(new AuditEntry(
+                AuditActions.CompanySoftwareUpdated, AuditEntityTypes.Software, companyId.ToString(), companyId, new JsonObject { ["software"] = audited }));
         }
 
         return new SoftwareSavedResponse { Software = saved.Select(CompanyMapper.Map<SoftwareResponse>).ToList() };
+    }
+
+    /// <summary>Lo que cambió en el software de una familia, con su familia y ambiente; nulo si no cambió nada.</summary>
+    private static JsonObject? AuditedChange(CompanySoftware row, Dictionary<string, object?> before, bool pinChanged)
+    {
+        var fields = AuditChanges.Diff(before, CompanyAudit.SoftwareData(row));
+        if (fields is null && !pinChanged)
+        {
+            return null;
+        }
+
+        var change = new JsonObject
+        {
+            ["document_kind"] = CompanyAudit.Kind(row.DocumentKind),
+            ["type_environment_id"] = row.TypeEnvironmentId,
+        };
+        if (pinChanged)
+        {
+            change["pin_changed"] = true;
+        }
+
+        foreach (var (field, value) in fields ?? new JsonObject())
+        {
+            change[field] = value?.DeepClone();
+        }
+
+        return change;
     }
 
     private static CompanySoftware? Find(List<CompanySoftware> software, SoftwareEntry entry, IReadOnlyList<CompanyEnvironment> environments)

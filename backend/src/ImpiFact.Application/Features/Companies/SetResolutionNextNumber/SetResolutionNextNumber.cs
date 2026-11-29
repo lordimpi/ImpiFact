@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Handlers;
@@ -79,9 +81,13 @@ public static class NextNumberMessages
 /// La revisión de «no bajar» se hace con el valor que devuelve el UPDATE y no con una lectura previa: el UPDATE bloquea
 /// la fila, así una emisión simultánea o termina antes (y el UPDATE ve el número que ella tomó) o espera a que esta
 /// transacción termine (y toma el número nuevo). En ningún caso el consecutivo baja ni se entrega un número repetido.
+/// <para>
+/// Auditoría (fase 7b, S3.4): <c>company.resolution_updated</c> con <c>next_number</c>. El parámetro
+/// <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </para>
 /// </remarks>
 internal sealed class SetResolutionNextNumberHandler(
-    ICompanyRepository companies, INumberingAdvance advance, INumberingSequences numbering, ITenantContext tenant)
+    ICompanyRepository companies, INumberingAdvance advance, INumberingSequences numbering, ITenantContext tenant, IAuditTrail? audit = null)
     : IHandler<SetResolutionNextNumberCommand, ResolutionNextNumberResponse>
 {
     public static readonly Error NotFound = new(
@@ -122,6 +128,9 @@ internal sealed class SetResolutionNextNumberHandler(
             return Invalid(NextNumberMessages.Backwards(next.Value));
         }
 
+        audit?.Record(new AuditEntry(
+            AuditActions.CompanyResolutionUpdated, AuditEntityTypes.Resolution, resolution.Id.ToString(), companyId,
+            new JsonObject { ["next_number"] = next.Value }));
         return new ResolutionNextNumberResponse { ResolutionId = resolution.Id, NextNumber = next.Value };
     }
 

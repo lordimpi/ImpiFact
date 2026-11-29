@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -60,7 +61,11 @@ internal sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>
 /// Confirma en la base que quien crea el usuario sea <c>owner</c> de la empresa activa o actúe por la plataforma; las
 /// API keys de empresa no crean usuarios. El correo se guarda normalizado y no puede repetirse.
 /// </summary>
-internal sealed class CreateUserHandler(ITenantContext tenant, IUserStore users, IPasswordHasher hasher)
+/// <remarks>
+/// Auditoría (fase 7b, S3.4): queda el correo, el nombre, el teléfono y el rol, nunca la contraseña ni su resumen. El
+/// parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </remarks>
+internal sealed class CreateUserHandler(ITenantContext tenant, IUserStore users, IPasswordHasher hasher, IAuditTrail? audit = null)
     : IHandler<CreateUserCommand, CreatedUser>
 {
     private static readonly string[] CompanyRoles = [RoleNames.Owner, RoleNames.Seller];
@@ -133,6 +138,14 @@ internal sealed class CreateUserHandler(ITenantContext tenant, IUserStore users,
         var id = Guid.CreateVersion7();
         var name = request.Name.Trim();
         await users.AddAsync(new NewUser(id, email, hasher.Hash(request.Password), name, request.Phone, platformRoles, membership), ct);
+        audit?.Record(new AuditEntry(
+            AuditActions.UserCreated, AuditEntityTypes.User, id.ToString(), membership?.CompanyId, AuditChanges.Of(new Dictionary<string, object?>
+            {
+                ["email"] = email,
+                ["name"] = name,
+                ["phone"] = request.Phone,
+                ["role"] = request.Role,
+            })));
         return new CreatedUser(id, email, name, request.Role, membership?.CompanyId);
     }
 }

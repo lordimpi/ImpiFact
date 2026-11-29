@@ -1,5 +1,6 @@
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -51,7 +52,8 @@ internal sealed class ConfirmPasswordResetHandler(
     IPasswordHasher hasher,
     IRefreshTokenStore refreshStore,
     IClock clock,
-    ILogger<ConfirmPasswordResetHandler> logger) : IHandler<ConfirmPasswordResetCommand, PasswordResetConfirmed>
+    ILogger<ConfirmPasswordResetHandler> logger,
+    IAuditTrail? audit = null) : IHandler<ConfirmPasswordResetCommand, PasswordResetConfirmed>
 {
     public async Task<Result<PasswordResetConfirmed>> HandleAsync(ConfirmPasswordResetCommand request, CancellationToken ct)
     {
@@ -70,6 +72,12 @@ internal sealed class ConfirmPasswordResetHandler(
 
         await users.ChangePasswordAsync(user.Id, hasher.Hash(request.NewPassword), ct);
         await refreshStore.RevokeAllActiveForUserAsync(user.Id, now, ct);
+        // Auditoría (fase 7b, S3.4): queda el usuario, sin el token ni la contraseña. Quien tiene el enlace probó que es el
+        // dueño del correo, así que el actor es el usuario.
+        audit?.Record(new AuditEntry(AuditActions.PasswordReset, AuditEntityTypes.User, user.Id.ToString(), CompanyId: null)
+        {
+            Actor = new AuditActor(ActorType.User, user.Id),
+        });
         logger.LogInformation(
             "Password of user {UserId} was reset with reset token {ResetTokenId}; every refresh token of the user was revoked.", user.Id, token.Id);
         return new PasswordResetConfirmed();
