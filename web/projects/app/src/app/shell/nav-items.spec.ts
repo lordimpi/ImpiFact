@@ -52,6 +52,7 @@ describe('navItemAllowed (phase 7b staff roles)', () => {
     '/empresa',
     '/empresa/produccion',
     '/empresa/usuarios',
+    '/empresa/respaldos',
     '/llaves-api',
     '/plan',
     '/notificaciones',

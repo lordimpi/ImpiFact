@@ -93,6 +93,7 @@ test('the administrator sees the same menu as the owner', async ({ page }) => {
     'Empresa',
     'Paso a producción',
     'Usuarios',
+    'Respaldos',
     'Llaves de API',
     'Mi plan',
     'Avisos',
