@@ -308,6 +308,33 @@
         ]
       }
     },
+    "/api/v1/platform/monitoring": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "summary": "Ver el monitoreo de la plataforma",
+        "description": "Responde en \u0060generated_at\u0060 la hora de la consulta y tres bloques, con lo que est\u00E1 guardado en la base (los env\u00EDos a la DIAN los hace el Worker). \u0060dian\u0060: las llamadas a la DIAN de todas las empresas terminadas en la \u00FAltima hora (\u0060window_minutes\u0060: 60), env\u00EDos y consultas de estado: \u0060calls\u0060, \u0060communication_failures\u0060 (sin respuesta, o una respuesta 5xx sin respuesta legible de la DIAN; un rechazo o un SOAP Fault cuentan como respuesta), \u0060last_answer_at\u0060 y \u0060last_failure_at\u0060 (nulos si no hubo), y \u0060status\u0060: \u0060unknown\u0060 sin llamadas, \u0060degraded\u0060 si m\u00E1s de la mitad fueron fallas de comunicaci\u00F3n y \u0060ok\u0060 en otro caso. \u0060queue\u0060: los mensajes de la bandeja de salida por estado (\u0060outbox\u0060: \u0060pending\u0060, \u0060processing\u0060, \u0060done\u0060, \u0060failed\u0060 y, del pendiente m\u00E1s viejo, \u0060oldest_pending_at\u0060 y \u0060oldest_pending_age_seconds\u0060, nulos si no hay pendientes), los documentos que esperan a la DIAN (\u0060documents\u0060: \u0060sent\u0060, enviados sin respuesta, y \u0060unconfirmed\u0060, sin confirmar) y los lotes (\u0060batches\u0060: \u0060queued\u0060, esperando su env\u00EDo, y \u0060sent\u0060, esperando los veredictos). \u0060recent_errors\u0060: los 20 errores m\u00E1s recientes, del m\u00E1s reciente al m\u00E1s viejo, de dos fuentes (\u0060source\u0060): \u0060outbox\u0060, los mensajes con error que no terminaron bien (pendientes de reintento, en proceso o fallidos; \u0060type\u0060 es el tipo del mensaje y \u0060occurred_at\u0060 la hora en que qued\u00F3 fallido o, si sigue reintentando, la de su creaci\u00F3n), y \u0060document\u0060, los documentos rechazados (\u0060type\u0060: \u0060rejected\u0060) o fallidos (\u0060failed\u0060), con \u0060document_number\u0060 y la hora de su \u00FAltimo cambio. Cada error trae \u0060id\u0060, la empresa (\u0060company_id\u0060, \u0060company_name\u0060 y \u0060company_nit\u0060, nulos en un mensaje del sistema) y \u0060message\u0060. Pide \u0060platform:*\u0060 sin empresa; otra credencial: 403.\n\n**Permiso:** alcance \u0060platform:*\u0060 con una llave de plataforma (sin empresa).",
+        "operationId": "getPlatformMonitoring",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformMonitoringResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -69606,6 +69633,27 @@
           "data": {}
         }
       },
+      "PlatformBatchQueue": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlatformCompanyAlertCountsResponse": {
         "type": "object",
         "properties": {
@@ -69714,6 +69762,208 @@
             }
           },
           "next_cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PlatformDianStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "window_minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "calls": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "communication_failures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "last_answer_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "last_failure_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PlatformDocumentQueue": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unconfirmed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PlatformMonitoringResponse": {
+        "type": "object",
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dian": {
+            "$ref": "#/components/schemas/PlatformDianStatus"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/PlatformQueue"
+          },
+          "recent_errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformRecentError"
+            }
+          }
+        }
+      },
+      "PlatformOutboxQueue": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "processing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "oldest_pending_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "oldest_pending_age_seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PlatformQueue": {
+        "type": "object",
+        "properties": {
+          "outbox": {
+            "$ref": "#/components/schemas/PlatformOutboxQueue"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/PlatformDocumentQueue"
+          },
+          "batches": {
+            "$ref": "#/components/schemas/PlatformBatchQueue"
+          }
+        }
+      },
+      "PlatformRecentError": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "company_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "company_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company_nit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "document_number": {
             "type": [
               "null",
               "string"

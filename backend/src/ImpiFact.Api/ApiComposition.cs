@@ -10,6 +10,7 @@ using ImpiFact.Api.Masters;
 using ImpiFact.Api.Notifications;
 using ImpiFact.Api.OpenApi;
 using ImpiFact.Api.Plans;
+using ImpiFact.Api.Platform;
 using ImpiFact.Application;
 using ImpiFact.Infrastructure;
 using ImpiFact.Infrastructure.Identity;
@@ -121,6 +122,7 @@ internal static class ApiComposition
         services.AddSingleton<IEndpointModule, PlanEndpoints>();
         services.AddSingleton<IEndpointModule, NotificationEndpoints>();
         services.AddSingleton<IEndpointModule, MasterEndpoints>();
+        services.AddSingleton<IEndpointModule, PlatformEndpoints>();
         services.AddSingleton<IEndpointModule, DashboardEndpoints>();
         services.AddSingleton<IEndpointModule, CatalogEndpoints>();
         return builder;

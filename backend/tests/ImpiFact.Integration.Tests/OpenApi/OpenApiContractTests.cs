@@ -86,6 +86,7 @@ public sealed class OpenApiContractTests
     [TestCase("GET /api/v1/platform/companies/export.csv", "exportPlatformCompaniesCsv")]
     [TestCase("GET /api/v1/platform/companies/export.xlsx", "exportPlatformCompaniesXlsx")]
     [TestCase("POST /api/v1/platform/companies/{nit}/deactivate", "deactivatePlatformCompany")]
+    [TestCase("GET /api/v1/platform/monitoring", "getPlatformMonitoring")]
     [TestCase("POST /api/v1/platform/companies/{nit}/reactivate", "reactivatePlatformCompany")]
     [TestCase("PUT /api/v1/companies/{nit}/plan", "assignCompanyPlan")]
     [TestCase("PUT /api/v1/companies/{nit}/logo", "saveCompanyLogo")]
@@ -226,6 +227,26 @@ public sealed class OpenApiContractTests
     }
 
     // Phase 7a, T7: health_fields is an optional, additive member of the invoice body (php-rules 17).
+    // Phase 7b, T2: the monitoring is a new operation with its own schema; the panel reads these three blocks.
+    [Test]
+    public void The_platform_monitoring_describes_the_dian_status_the_queue_and_the_recent_errors()
+    {
+        var operation = _document.GetProperty("paths").GetProperty("/api/v1/platform/monitoring").GetProperty("get");
+        var schemas = _document.GetProperty("components").GetProperty("schemas");
+        var response = operation.GetProperty("responses").GetProperty("200").GetProperty("content")
+            .GetProperty("application/json").GetProperty("schema");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Text(response, "$ref"), Is.EqualTo("#/components/schemas/PlatformMonitoringResponse"));
+            Assert.That(Text(operation, "summary"), Is.EqualTo("Ver el monitoreo de la plataforma"));
+            Assert.That(schemas.GetProperty("PlatformMonitoringResponse").GetProperty("properties").EnumerateObject().Select(property => property.Name),
+                Is.EquivalentTo(new[] { "generated_at", "dian", "queue", "recent_errors" }));
+            Assert.That(schemas.GetProperty("PlatformRecentError").GetProperty("properties").EnumerateObject().Select(property => property.Name),
+                Is.SupersetOf(new[] { "source", "occurred_at", "company_name", "company_nit", "type", "message" }));
+        });
+    }
+
     [TestCase("/api/v1/documents/invoices")]
     [TestCase("/api/v1/documents/invoices/test-set/{testSetId}")]
     public void The_invoice_body_accepts_optional_health_fields(string path)
