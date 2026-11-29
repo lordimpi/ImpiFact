@@ -48,6 +48,8 @@
     "payroll": "Nómina",
     "radian": "Eventos RADIAN",
     "ds": "Documento soporte",
+    "health": "Sector salud",
+    "notIncluded": "No incluido",
     "state": "Estado",
     "active": "Activo",
     "inactive": "Inactivo",
@@ -73,6 +75,7 @@
     "payroll": "Nómina electrónica",
     "radian": "Eventos RADIAN",
     "ds": "Documento soporte",
+    "health": "Factura del sector salud",
     "observations": "Observaciones",
     "state": "Plan activo",
     "duplicate": "Ya existe un plan con ese nombre.",
@@ -80,15 +83,24 @@
     "namePlaceholder": "Por ejemplo, Mensual 100",
     "quantityPlaceholder": "Por ejemplo, 100",
     "observationsPlaceholder": "Por ejemplo, precio o condiciones acordadas",
+    "includes": {
+      "invoice": "Incluye facturas y notas",
+      "payroll": "Incluye nómina electrónica",
+      "radian": "Incluye eventos RADIAN",
+      "ds": "Incluye documento soporte",
+      "health": "Incluye factura del sector salud"
+    },
+    "noFamily": "Marque al menos una familia de documentos: un plan sin familias no deja emitir nada.",
     "help": {
       "id": "Número que identifica el plan. Lo asigna la plataforma al crearlo y no se puede cambiar.",
       "name": "Nombre con el que verá el plan al asignarlo a una empresa, por ejemplo «Mensual 100». No se puede repetir.",
       "period": "Mensual: el plan vence un mes después de asignado. Anual: vence al año. Paquete: no vence; se acaba cuando la empresa usa todos sus documentos. Al volver a asignar el plan empieza un periodo nuevo y el consumo vuelve a cero.",
-      "quantities": "Cuántos documentos de cada familia puede emitir la empresa en cada periodo del plan. Cuenta un documento cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza. 0 = la empresa no puede emitir documentos de esa familia.",
+      "quantities": "Marque las familias que incluye el plan; una familia sin marcar no se puede emitir. Cuántos documentos de cada familia puede emitir la empresa en cada periodo del plan. Cuenta un documento cuando la DIAN lo acepta; al llegar al límite, la emisión se rechaza. 0 = la empresa no puede emitir documentos de esa familia.",
       "invoice": "Facturas electrónicas y notas crédito y débito que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir facturas ni notas.",
       "payroll": "Documentos de nómina electrónica que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir nómina.",
       "radian": "Eventos RADIAN (acuse de recibo, recibo del bien, aceptación, reclamo…) que puede registrar la empresa en cada periodo del plan. 0 = no puede registrar eventos.",
       "ds": "Documentos soporte en adquisiciones a no obligados a facturar que puede emitir la empresa en cada periodo del plan. 0 = no puede emitir documentos soporte.",
+      "health": "Facturas del sector salud (IPS, clínicas y otros prestadores) que puede emitir la empresa en cada periodo del plan. Es un paquete aparte de las facturas: las notas de estas facturas cuentan en facturas y notas. 0 = no puede emitir facturas del sector salud.",
       "observations": "Notas sobre el plan para la plataforma, por ejemplo el precio o las condiciones acordadas. Opcional.",
       "state": "Un plan inactivo no deja emitir a las empresas que lo tienen asignado. Desmárquelo para suspender el plan sin borrarlo."
     }
@@ -125,7 +137,7 @@
   },
   "companies": {
     "title": "Empresas de la plataforma",
-    "description": "Busque una empresa por razón social o NIT; desde su fila asígnele un plan, cree un usuario, administre sus usuarios o desactívela.",
+    "description": "Busque una empresa por razón social o NIT o fíltrelas por alerta; desde su fila asígnele un plan, cree un usuario, administre sus usuarios o desactívela.",
     "search": "Buscar empresa",
     "searchHint": "Escriba parte de la razón social o del NIT; la búsqueda se hace en el servidor.",
     "caption": "Empresas de la plataforma",
@@ -144,7 +156,21 @@
     "new": "Nueva empresa",
     "users": "Usuarios",
     "actionsOf": "Acciones de {{ name }}",
-    "searchPlaceholder": "Buscar por razón social o NIT"
+    "searchPlaceholder": "Buscar por razón social o NIT",
+    "alertsColumn": "Alertas",
+    "alerts": {
+      "filters": "Filtrar por alerta",
+      "all": "Todas",
+      "certificate_expired": "Certificado vencido",
+      "certificate_expiring": "Certificado por vencer",
+      "no_certificate": "Sin certificado",
+      "incomplete_setup": "Configuración incompleta",
+      "resolution_alert": "Resolución por agotar o vencer",
+      "card": "{{ label }}: {{ count }} empresas",
+      "cardOne": "{{ label }}: 1 empresa",
+      "of": "Alertas de {{ name }}",
+      "none": "Sin alertas"
+    }
   },
   "activation": {
     "deactivate": "Desactivar",
@@ -251,11 +277,17 @@
     "role": "Rol",
     "roles": {
       "owner": "Dueño",
-      "seller": "Vendedor"
+      "admin": "Administrador",
+      "seller": "Vendedor",
+      "billing_assistant": "Auxiliar de facturación",
+      "accountant": "Contador"
     },
     "roleNames": {
       "owner": "dueño",
-      "seller": "vendedor"
+      "admin": "administrador",
+      "seller": "vendedor",
+      "billing_assistant": "auxiliar de facturación",
+      "accountant": "contador"
     },
     "submit": "Crear usuario",
     "done": "Se creó el usuario {{ email }} como {{ role }} de {{ name }}; ya puede iniciar sesión.",
@@ -265,6 +297,212 @@
       "email": "nombre@empresa.com",
       "name": "Ana Gómez",
       "phone": "3001234567"
+    }
+  },
+  "export": {
+    "label": "Exportar",
+    "formats": {
+      "csv": "CSV",
+      "xlsx": "Excel (.xlsx)"
+    },
+    "done": {
+      "csv": "Se descargó el archivo CSV de las empresas.",
+      "xlsx": "Se descargó el archivo de Excel de las empresas."
+    },
+    "failed": "No se pudo exportar la lista de empresas. Intente de nuevo."
+  },
+  "monitoring": {
+    "title": "Monitoreo",
+    "description": "Estado de la comunicación con la DIAN, trabajo en cola y errores recientes de todas las empresas.",
+    "autoRefresh": "La información se actualiza sola cada minuto.",
+    "updated": "La información se actualiza sola cada minuto. Última actualización: {{ time }}",
+    "stale": "No se pudo actualizar el monitoreo. Los datos que ve son de la última actualización; se intentará de nuevo en un minuto.",
+    "loadError": "No se pudo cargar el monitoreo.",
+    "retryLater": "Se intentará de nuevo en un minuto, sin que tenga que hacer nada.",
+    "dian": {
+      "title": "Estado de la DIAN",
+      "description": "Llamadas al servicio web de la DIAN de la última hora, con envíos y consultas de estado.",
+      "status": {
+        "ok": "En línea",
+        "degraded": "Con fallas",
+        "unknown": "Sin datos"
+      },
+      "calls": "Llamadas en la última hora",
+      "failures": "{{ count }} sin respuesta de la DIAN",
+      "lastAnswer": "Última respuesta",
+      "lastFailure": "Última falla",
+      "noAnswer": "Ninguna en la última hora",
+      "noFailure": "Ninguna en la última hora"
+    },
+    "queue": {
+      "title": "Cola de envíos",
+      "pending": "Tareas pendientes",
+      "oldest": "La más antigua espera hace {{ age }}",
+      "noPending": "No hay tareas esperando",
+      "processing": "Tareas en proceso",
+      "failed": "Tareas fallidas",
+      "done": "{{ count }} terminadas",
+      "documents": "Documentos esperando a la DIAN",
+      "documentsHint": "{{ sent }} enviados, {{ unconfirmed }} sin confirmar",
+      "batches": "Lotes en cola",
+      "batchesHint": "{{ queued }} por enviar, {{ sent }} esperando respuesta"
+    },
+    "age": {
+      "lessThanMinute": "menos de un minuto",
+      "minutes": "{{ minutes }} min",
+      "hours": "{{ hours }} h",
+      "hoursMinutes": "{{ hours }} h {{ minutes }} min"
+    },
+    "errors": {
+      "caption": "Errores recientes",
+      "date": "Fecha",
+      "company": "Empresa",
+      "type": "Qué falló",
+      "message": "Detalle",
+      "nit": "NIT {{ nit }}",
+      "system": "Sistema",
+      "noMessage": "Sin detalle",
+      "empty": "No hay errores recientes.",
+      "document": {
+        "rejected": "Documento {{ number }} rechazado por la DIAN",
+        "failed": "Documento {{ number }} fallido"
+      },
+      "outbox": {
+        "BuildDocumentXml": "Armado del XML",
+        "SendDocumentToDian": "Envío a la DIAN",
+        "PollDianStatus": "Consulta de estado en la DIAN",
+        "SendDocumentBatchToDian": "Envío de lote a la DIAN",
+        "PollDocumentBatchStatus": "Consulta de estado de un lote",
+        "SendEmail": "Correo del documento",
+        "RenderPdf": "PDF del documento",
+        "SendNoticeEmail": "Correo de aviso",
+        "SendPasswordResetEmail": "Correo para cambiar la contraseña",
+        "RegeneratePdf": "Nuevo PDF del documento",
+        "RegenerateAttachedDocument": "Nuevo AttachedDocument"
+      }
+    }
+  },
+  "auditLogs": {
+    "title": "Registros de auditoría",
+    "description": "Cambios sensibles de todas las empresas y de la plataforma, del más reciente al más antiguo. Los secretos nunca se muestran.",
+    "caption": "Registros de auditoría",
+    "loading": "Cargando registros",
+    "emptyTitle": "Todavía no hay registros",
+    "emptyDescription": "Aquí aparecerán los cambios sensibles a medida que ocurran.",
+    "noMatch": "Ningún registro coincide con los filtros",
+    "noMatchDescription": "Cambie o limpie los filtros para ver más registros.",
+    "errorTitle": "No se pudieron cargar los registros",
+    "errorDescription": "Revise su conexión e intente de nuevo.",
+    "noCompany": "Sin empresa",
+    "unknownCompany": "Empresa eliminada",
+    "view": "Ver",
+    "viewRow": "Ver el detalle de {{ action }} del {{ date }}",
+    "columns": {
+      "date": "Fecha",
+      "company": "Empresa",
+      "actor": "Actor",
+      "action": "Acción",
+      "entity": "Entidad",
+      "detail": "Detalle"
+    },
+    "actors": {
+      "user": "Usuario del panel",
+      "api_key": "Llave de API",
+      "platform": "Plataforma",
+      "system": "Sistema",
+      "anonymous": "Sin sesión"
+    },
+    "actions": {
+      "auth": {
+        "login_succeeded": "Inicio de sesión",
+        "login_failed": "Inicio de sesión fallido",
+        "logout": "Cierre de sesión",
+        "password_reset": "Contraseña restablecida"
+      },
+      "company": {
+        "created": "Empresa creada",
+        "updated": "Datos de la empresa actualizados",
+        "software_updated": "Software DIAN actualizado",
+        "certificate_uploaded": "Certificado cargado",
+        "mail_settings_updated": "Servidor de correo actualizado",
+        "logo_updated": "Logo actualizado",
+        "resolution_created": "Resolución creada",
+        "resolution_updated": "Resolución actualizada",
+        "production_switched": "Paso a producción",
+        "environment_changed": "Cambio de ambiente",
+        "deactivated": "Empresa desactivada",
+        "reactivated": "Empresa reactivada",
+        "backup_requested": "Respaldo solicitado",
+        "backup_downloaded": "Respaldo descargado"
+      },
+      "user": {
+        "created": "Usuario creado",
+        "role_changed": "Rol de usuario cambiado",
+        "deactivated": "Usuario desactivado",
+        "reactivated": "Usuario reactivado"
+      },
+      "api_key": {
+        "created": "Llave de API creada",
+        "revoked": "Llave de API revocada"
+      },
+      "plan": {
+        "created": "Plan creado",
+        "updated": "Plan actualizado",
+        "assigned": "Plan asignado"
+      }
+    },
+    "filters": {
+      "title": "Filtros",
+      "company": "NIT de la empresa",
+      "companyHint": "Sin dígito de verificación.",
+      "action": "Acción",
+      "actionHint": "Exacta, por ejemplo company.updated.",
+      "entity": "Tipo de entidad",
+      "entityHint": "Exacto, por ejemplo company.",
+      "actor": "Actor",
+      "anyActor": "Todos los actores",
+      "from": "Desde",
+      "to": "Hasta",
+      "datePlaceholder": "dd/mm/aaaa",
+      "apply": "Aplicar filtros",
+      "clear": "Limpiar"
+    },
+    "detail": {
+      "title": "Registro {{ id }}",
+      "correlation": "Correlación",
+      "ip": "Dirección IP",
+      "userAgent": "Navegador o cliente",
+      "changes": "Cambios guardados",
+      "masked": "Los datos sensibles (PIN, contraseñas, certificados, llaves y tokens) se muestran como ***.",
+      "noChanges": "Este registro no guardó cambios."
+    }
+  },
+  "backups": {
+    "generate": "Generar respaldo",
+    "view": "Respaldos",
+    "title": "Respaldos de {{ name }}",
+    "description": "El ZIP trae los documentos y los datos de la empresa, sin secretos. Un respaldo manual se puede descargar durante 7 días.",
+    "caption": "Respaldos de la empresa",
+    "empty": "La empresa todavía no tiene respaldos.",
+    "loadError": "No se pudieron consultar los respaldos.",
+    "download": "Descargar",
+    "downloadRow": "Descargar el respaldo solicitado el {{ date }}",
+    "requested": "Se pidió un respaldo de {{ name }}. La lista se actualiza sola mientras se prepara.",
+    "pending": "Esta empresa ya tiene un respaldo en preparación.",
+    "status": {
+      "pending": "Pendiente",
+      "processing": "En preparación",
+      "ready": "Listo",
+      "failed": "Falló",
+      "expired": "Vencido"
+    },
+    "kinds": {
+      "manual": "Manual",
+      "scheduled": "Programado"
+    },
+    "announce": {
+      "ready": "El respaldo está listo para descargar.",
+      "failed": "No se pudo generar el respaldo."
     }
   }
 }

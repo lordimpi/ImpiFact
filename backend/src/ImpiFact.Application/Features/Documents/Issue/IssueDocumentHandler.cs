@@ -128,8 +128,10 @@ internal abstract class IssueDocumentHandler<TCommand>(IssuePorts ports, IssueSp
 
         // Como el PHP: el plan se revisa justo después del certificado, y el set de pruebas (testSetStore) no lo revisa.
         // Facturas y notas (tipos 1 a 5) son la familia «factura» de las cuotas del plan; el documento soporte y su nota de
-        // ajuste, la familia «documento soporte» (qty_docs_ds, php-rules 13.1, item 7).
-        if (request.TestSetId is null && await ports.Plans.CheckIssueAsync(companyId, spec.Family, ct) is { } refused)
+        // ajuste, la familia «documento soporte» (qty_docs_ds, php-rules 13.1, item 7). La factura del sector salud tiene
+        // su propio paquete (fase 7b, S2.1); sus notas siguen en la familia factura.
+        var planFamily = PlanFamilies.Of(spec.Family, spec.HealthOf(body) is not null);
+        if (request.TestSetId is null && await ports.Plans.CheckIssueAsync(companyId, planFamily, ct) is { } refused)
         {
             return refused;
         }

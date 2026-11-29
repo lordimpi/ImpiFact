@@ -12,12 +12,13 @@ namespace ImpiFact.Application.Features.Companies.ListPlatformCompanies;
 
 /// <summary>
 /// <c>GET /api/v1/platform/companies</c>: todas las empresas de la plataforma, por razón social y página por página,
-/// con el plan vigente de cada una. Operación de plataforma.
+/// con el plan vigente y las alertas de cada una. Operación de plataforma.
 /// </summary>
 /// <param name="Search">Texto que contiene el NIT o la razón social, sin distinguir mayúsculas.</param>
 /// <param name="Cursor">El <c>next_cursor</c> de la página anterior.</param>
 /// <param name="Limit">Empresas por página; 20 si no se indica, máximo 100.</param>
-public sealed record ListPlatformCompaniesQuery(string? Search, string? Cursor, int? Limit) : ICompanyOptional;
+/// <param name="Alert">Solo las empresas con esta alerta (uno de los nombres de <see cref="PlatformCompanyAlerts.Names"/>).</param>
+public sealed record ListPlatformCompaniesQuery(string? Search, string? Cursor, int? Limit, string? Alert = null) : ICompanyOptional;
 
 /// <summary>Una página del listado de empresas.</summary>
 public sealed record PlatformCompanyListResponse
@@ -58,6 +59,13 @@ public sealed record PlatformCompanyItem
 
     [JsonPropertyName("plan_name")]
     public string? PlanName { get; init; }
+
+    /// <summary>
+    /// Alertas de la empresa, en este orden fijo: <c>certificate_expired</c>, <c>certificate_expiring</c>,
+    /// <c>no_certificate</c>, <c>incomplete_setup</c> y <c>resolution_alert</c>. Vacía si no tiene ninguna.
+    /// </summary>
+    [JsonPropertyName("alerts")]
+    public IReadOnlyList<string> Alerts { get; init; } = [];
 }
 
 internal sealed class ListPlatformCompaniesValidator : AbstractValidator<ListPlatformCompaniesQuery>
@@ -74,11 +82,8 @@ internal sealed class ListPlatformCompaniesValidator : AbstractValidator<ListPla
             .GreaterThanOrEqualTo(1).WithMessage(PhpMessages.MinNumber("limit", 1))
             .LessThanOrEqualTo(MaxLimit).WithMessage($"El campo limit debe ser como máximo {MaxLimit}.")
             .OverridePropertyName("limit");
-        // Un carácter de control (por ejemplo U+0000) haría fallar el parámetro en PostgreSQL.
-        RuleFor(query => query.Search)
-            .MaximumLength(MaxSearchLength).WithMessage(PhpMessages.MaxLength("search", MaxSearchLength))
-            .Must(search => search is null || !search.Any(char.IsControl)).WithMessage(PhpMessages.Exists("search"))
-            .OverridePropertyName("search");
+        RuleFor(query => query.Search).ValidSearch();
+        RuleFor(query => query.Alert).ValidAlert();
         RuleFor(query => query.Cursor)
             .Must(cursor => cursor is null || PlatformCompanyCursor.TryDecode(cursor, out _)).WithMessage(PhpMessages.Exists("cursor"))
             .OverridePropertyName("cursor");
@@ -88,28 +93,24 @@ internal sealed class ListPlatformCompaniesValidator : AbstractValidator<ListPla
 /// <summary>
 /// Pide una fila más de las que muestra para saber si hay página siguiente. Las políticas de la API ya exigen
 /// <c>platform:*</c> sin empresa; aquí se confirma otra vez, por si una credencial de empresa llegara hasta el caso de uso.
+/// El filtro por alerta va en la misma consulta, así el cursor sigue siendo el de la razón social.
 /// </summary>
-internal sealed class ListPlatformCompaniesHandler(IPlatformCompanyReads companies, ITenantContext tenant)
+internal sealed class ListPlatformCompaniesHandler(IPlatformCompanyReads companies, ITenantContext tenant, IClock clock)
     : IHandler<ListPlatformCompaniesQuery, PlatformCompanyListResponse>
 {
-    /// <summary>El mismo código que el alta reservada a la plataforma, con el texto de esta consulta.</summary>
-    internal static readonly Error PlatformOnly =
-        new(CompanyErrors.PlatformOnly.Code, "Solo la plataforma puede ver todas las empresas.", ErrorType.Forbidden);
-
     public async Task<Result<PlatformCompanyListResponse>> HandleAsync(ListPlatformCompaniesQuery request, CancellationToken ct)
     {
-        var isPlatform = tenant.CompanyId is null
-            && (tenant.Actor is ActorType.Platform or ActorType.System
-                || (tenant.Actor == ActorType.User && tenant.Scopes.Contains(ApiScopes.Platform)));
-        if (!isPlatform)
+        if (!PlatformCompanyAlerts.IsPlatform(tenant))
         {
-            return PlatformOnly;
+            return PlatformCompanyAlerts.PlatformOnly;
         }
 
         var limit = request.Limit ?? ListPlatformCompaniesValidator.DefaultLimit;
         PlatformCompanyPosition? after = PlatformCompanyCursor.TryDecode(request.Cursor, out var position) ? position : null;
-        var search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
-        var rows = await companies.ListAsync(new PlatformCompanyFilter(search, after, limit + 1), ct);
+        var filter = new PlatformCompanyFilter(
+            PlatformCompanyAlerts.Search(request.Search), after, limit + 1, PlatformCompanyAlerts.Dates(clock.UtcNow),
+            PlatformCompanyAlerts.Parse(request.Alert));
+        var rows = await companies.ListAsync(filter, ct);
         var page = rows.Take(limit).ToList();
         var last = page.LastOrDefault();
         return new PlatformCompanyListResponse
@@ -124,6 +125,7 @@ internal sealed class ListPlatformCompaniesHandler(IPlatformCompanyReads compani
                 IsActive = row.IsActive,
                 PlanId = row.PlanId,
                 PlanName = row.PlanName,
+                Alerts = row.Alerts.Order().Select(alert => PlatformCompanyAlerts.Names[alert]).ToList(),
             }).ToList(),
             NextCursor = rows.Count > limit && last is not null
                 ? PlatformCompanyCursor.Encode(new PlatformCompanyPosition(last.SortName, last.Id))

@@ -22,7 +22,7 @@
           >
         </div>
       }
-      @if (accepted() && canWrite() && doc.kind === 'invoice') {
+      @if (accepted() && canIssueInvoices() && doc.kind === 'invoice') {
         <div uiPageTitleActions class="doc-actions">
           <a
             uiButtonLink
@@ -205,7 +205,7 @@
           <feat-totals-panel [totals]="doc.totals" [taxes]="doc.taxes ?? []" />
         </ui-card>
 
-        @if (accepted() && canWrite()) {
+        @if (accepted() && (canWrite() || (canIssueInvoices() && !supportFamily()))) {
           <ui-card [title]="'documents.detail.actions' | transloco">
             <div class="doc-stack">
               <ui-button

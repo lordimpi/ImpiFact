@@ -27,6 +27,9 @@ public interface IPlanStore
 
     void Add(PlanQuota quota);
 
+    /// <summary>Quita la familia del plan (la fila de cupo); el consumo ya contado se conserva.</summary>
+    void Remove(PlanQuota quota);
+
     /// <summary>
     /// Planes con sus cantidades, sin rastreo y ordenados por id: solo <paramref name="planId"/> si viene, o todos los de
     /// id mayor que 0 (como el PHP, que deja fuera su plan por defecto 0).
@@ -73,6 +76,9 @@ public sealed record CurrentPlan(
     DateTimeOffset? EndsAt,
     IReadOnlyDictionary<DocumentKind, long> Used)
 {
+    /// <summary>Verdadero si el plan tiene la fila de cupo de la familia, aunque su cantidad sea 0 (fase 7b, S2.1).</summary>
+    public bool Includes(DocumentKind kind) => Plan.Quotas.ContainsKey(kind);
+
     public long QuantityOf(DocumentKind kind) => Plan.Quotas.GetValueOrDefault(kind);
 
     public long UsedOf(DocumentKind kind) => Used.GetValueOrDefault(kind);

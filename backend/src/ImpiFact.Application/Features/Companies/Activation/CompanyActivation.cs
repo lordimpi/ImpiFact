@@ -1,5 +1,7 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -88,6 +90,9 @@ public static class CompanyActivationErrors
 /// expire (15 minutes at most), but issuing checks the company in the database and is refused at once
 /// (<c>company.inactive</c>), and so are the owner operations. Documents, files and memberships are untouched.
 /// Deactivating a company that is already inactive answers 200 with <c>changed</c> false and does nothing.
+/// Audit (phase 7b, S3.4): a real change records <c>company.deactivated</c> with how many API keys it revoked in
+/// <c>revoked_keys</c> (a field name with «api_key» would be masked as a secret); the <paramref name="audit"/> parameter
+/// is optional only for the tests that build the use case by hand.
 /// </summary>
 internal sealed class DeactivateCompanyHandler(
     ITenantContext tenant,
@@ -96,7 +101,8 @@ internal sealed class DeactivateCompanyHandler(
     IApiKeyCacheInvalidator apiKeyCache,
     ICompanyMemberStore members,
     IClock clock,
-    ILogger<DeactivateCompanyHandler> logger) : IHandler<DeactivateCompanyCommand, CompanyActivationResponse>
+    ILogger<DeactivateCompanyHandler> logger,
+    IAuditTrail? audit = null) : IHandler<DeactivateCompanyCommand, CompanyActivationResponse>
 {
     public async Task<Result<CompanyActivationResponse>> HandleAsync(DeactivateCompanyCommand request, CancellationToken ct)
     {
@@ -131,6 +137,9 @@ internal sealed class DeactivateCompanyHandler(
         logger.LogInformation(
             "Company {CompanyId} deactivated by {Actor} {ActorUserId}: {RevokedApiKeys} API keys revoked, {SignedOutUsers} users lose access to it.",
             company.Id, tenant.Actor, tenant.UserId, revokedKeys.Count, users);
+        audit?.Record(new AuditEntry(
+            AuditActions.CompanyDeactivated, AuditEntityTypes.Company, company.Id.ToString(), company.Id,
+            new JsonObject { ["is_active"] = false, ["revoked_keys"] = revokedKeys.Count }));
         return CompanyActivationResponse.From(company, changed: true, revokedKeys.Count, users);
     }
 }
@@ -138,8 +147,11 @@ internal sealed class DeactivateCompanyHandler(
 /// <summary>
 /// Reactivates the company: <c>companies.is_active</c> becomes true and its users can select it again. Nothing else is
 /// restored: the API keys revoked when it was deactivated stay revoked (an owner creates new ones). Reactivating a company that is already active answers 200 with <c>changed</c> false and does nothing.
+/// Audit (phase 7b, S3.4): a real change records <c>company.reactivated</c>; the <paramref name="audit"/> parameter is
+/// optional only for the tests that build the use case by hand.
 /// </summary>
-internal sealed class ReactivateCompanyHandler(ITenantContext tenant, ICompanyRepository companies, ILogger<ReactivateCompanyHandler> logger)
+internal sealed class ReactivateCompanyHandler(
+    ITenantContext tenant, ICompanyRepository companies, ILogger<ReactivateCompanyHandler> logger, IAuditTrail? audit = null)
     : IHandler<ReactivateCompanyCommand, CompanyActivationResponse>
 {
     public async Task<Result<CompanyActivationResponse>> HandleAsync(ReactivateCompanyCommand request, CancellationToken ct)
@@ -161,6 +173,8 @@ internal sealed class ReactivateCompanyHandler(ITenantContext tenant, ICompanyRe
 
         company.IsActive = true;
         logger.LogInformation("Company {CompanyId} reactivated by {Actor} {ActorUserId}.", company.Id, tenant.Actor, tenant.UserId);
+        audit?.Record(new AuditEntry(
+            AuditActions.CompanyReactivated, AuditEntityTypes.Company, company.Id.ToString(), company.Id, new JsonObject { ["is_active"] = true }));
         return CompanyActivationResponse.From(company, changed: true);
     }
 }

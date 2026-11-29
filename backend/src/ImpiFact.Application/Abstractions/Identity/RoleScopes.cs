@@ -10,6 +10,9 @@ namespace ImpiFact.Application.Abstractions.Identity;
 /// <item><c>owner</c>: <c>documents:read</c>, <c>documents:write</c> y <c>config:write</c> en la empresa activa.</item>
 /// <item><c>seller</c>: <c>documents:read</c> y <c>documents:write</c> en la empresa activa.</item>
 /// <item><c>customer</c>: <c>documents:read</c> en la empresa activa.</item>
+/// <item><c>admin</c> (fase 7b): los mismos del dueño; lo que no puede con los dueños lo deciden los casos de uso.</item>
+/// <item><c>accountant</c> (fase 7b): <c>documents:read</c>, solo consulta.</item>
+/// <item><c>billing_assistant</c> (fase 7b): <c>documents:read</c> e <c>invoices:write</c> (facturas y sus notas).</item>
 /// <item><c>platform_admin</c>: <c>platform:*</c>, solo si el token no tiene empresa activa.</item>
 /// <item><c>reseller</c> y cualquier otro rol: ninguno por ahora.</item>
 /// </list>
@@ -17,15 +20,18 @@ namespace ImpiFact.Application.Abstractions.Identity;
 /// </summary>
 public static class RoleScopes
 {
-    private static readonly string[] Order = [ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite, ApiScopes.ConfigWrite, ApiScopes.Platform];
+    private static readonly string[] Order =
+        [ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite, ApiScopes.InvoicesWrite, ApiScopes.ConfigWrite, ApiScopes.Platform];
 
     private static readonly IReadOnlyDictionary<string, string[]> CompanyScopes = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         [RoleNames.Owner] = [ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite, ApiScopes.ConfigWrite],
         [RoleNames.Seller] = [ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite],
         [RoleNames.Customer] = [ApiScopes.DocumentsRead],
+        [RoleNames.Admin] = [ApiScopes.DocumentsRead, ApiScopes.DocumentsWrite, ApiScopes.ConfigWrite],
+        [RoleNames.Accountant] = [ApiScopes.DocumentsRead],
+        [RoleNames.BillingAssistant] = [ApiScopes.DocumentsRead, ApiScopes.InvoicesWrite],
     };
-
 
     /// <param name="roles">Roles que van en el token.</param>
     /// <param name="companyId">Empresa activa del token; nula si no tiene.</param>

@@ -61,27 +61,19 @@
             <span class="users-muted users-hint">{{
               'companies.users.list.selfHint' | transloco
             }}</span>
+          } @else if (isOwnerOnly(row)) {
+            <span class="users-muted users-hint">{{
+              'companies.users.list.ownerOnlyHint' | transloco
+            }}</span>
           } @else {
             <div class="users-row-actions">
-              <ui-button
-                variant="ghost"
+              <ui-menu-button
                 size="small"
-                [label]="
-                  (row.role === 'owner'
-                    ? 'companies.users.actions.makeSeller'
-                    : 'companies.users.actions.makeOwner'
-                  ) | transloco
-                "
-                [ariaLabel]="
-                  rowText(
-                    row.role === 'owner'
-                      ? 'users.actions.makeSellerRow'
-                      : 'users.actions.makeOwnerRow',
-                    row
-                  )
-                "
+                [label]="'companies.users.actions.changeRole' | transloco"
+                [ariaLabel]="rowText('users.actions.changeRoleRow', row)"
+                [items]="roleItems(row)"
                 [disabled]="store.busyId() !== null"
-                (pressed)="toggleRole(row)"
+                (selected)="changeRole(row, $event)"
               />
               @if (row.is_active) {
                 <ui-button
@@ -108,8 +100,20 @@
       </ui-table>
     </ui-card>
 
+    <ui-card [title]="'companies.users.guide.title' | transloco">
+      <dl class="users-guide">
+        @for (entry of roleGuide(); track entry.role) {
+          <div class="users-guide__item">
+            <dt>{{ entry.name }}</dt>
+            <dd>{{ entry.description }}</dd>
+          </div>
+        }
+      </dl>
+    </ui-card>
+
     <feat-company-user-dialog
       [companyId]="company.id"
+      [managesOwners]="managesOwners()"
       [(visible)]="createOpen"
       (created)="onCreated($event)"
     />

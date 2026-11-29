@@ -70,6 +70,17 @@ public static class IdentityErrors
     public static readonly Error CannotRemoveOwnOwnerRole =
         new("user.cannot_remove_own_owner_role", "No puede quitarse a sí mismo el rol de dueño.", ErrorType.Validation);
 
+    /// <summary>
+    /// An administrator (<c>admin</c>) tried to create, change or deactivate an owner, or to give the owner role: only an
+    /// owner or the platform manage owners (phase 7b, S5.1).
+    /// </summary>
+    public static readonly Error OwnerOnly = new(
+        "user.owner_only", "Solo un dueño de la empresa puede crear, cambiar o desactivar dueños, o dar el rol de dueño.", ErrorType.Forbidden);
+
+    /// <summary>An administrator tried to change their own role in the company (phase 7b, S5.1).</summary>
+    public static readonly Error CannotChangeOwnRole =
+        new("user.cannot_change_own_role", "No puede cambiar su propio rol en la empresa.", ErrorType.Validation);
+
     public static readonly Error LastOwner =
         new("user.last_owner", "La empresa debe conservar al menos un dueño activo.", ErrorType.Validation);
 }

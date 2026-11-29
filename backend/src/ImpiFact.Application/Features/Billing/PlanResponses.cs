@@ -47,14 +47,44 @@ public sealed record PlanResponse
     [JsonPropertyName("updated_at")]
     public string UpdatedAt { get; init; } = "";
 
-    /// <summary>Familias de documentos de cada columna <c>qty_docs_*</c> del PHP.</summary>
+    /// <summary>
+    /// Documentos del paquete de la factura del sector salud (fase 7b, S2.1), sin equivalente en el PHP; nulo si el plan
+    /// no incluye ese paquete.
+    /// </summary>
+    [JsonPropertyName("qty_docs_health")]
+    public long? QtyDocsHealth { get; init; }
+
+    /// <summary>
+    /// Familias que incluye el plan (fase 7b, S2.1): <c>invoice</c>, <c>payroll</c>, <c>support_document</c>, <c>events</c>
+    /// (RADIAN) y <c>health_invoice</c>. Emitir una familia que no está responde 403 (<c>plan.family_not_included</c>);
+    /// las cantidades <c>qty_docs_*</c> de las que no están valen 0.
+    /// </summary>
+    [JsonPropertyName("families")]
+    public IReadOnlyList<string> Families { get; init; } = [];
+
+    /// <summary>
+    /// Familias que se venden en el plan con su campo de cantidad: las cuatro columnas <c>qty_docs_*</c> del PHP y la
+    /// factura del sector salud. En el orden de <see cref="PlanFamilies.All"/>.
+    /// </summary>
     public static readonly IReadOnlyList<(DocumentKind Kind, string Field)> QuotaFields =
     [
         (DocumentKind.Invoice, "qty_docs_invoice"),
         (DocumentKind.Payroll, "qty_docs_payroll"),
-        (DocumentKind.Events, "qty_docs_radian"),
         (DocumentKind.SupportDocument, "qty_docs_ds"),
+        (DocumentKind.Events, "qty_docs_radian"),
+        (DocumentKind.HealthInvoice, "qty_docs_health"),
     ];
+
+    /// <summary>Las cuatro familias del contrato del PHP, las que tiene un plan si nadie eligió sus familias.</summary>
+    public static readonly IReadOnlyList<DocumentKind> PhpFamilies =
+        [DocumentKind.Invoice, DocumentKind.Payroll, DocumentKind.SupportDocument, DocumentKind.Events];
+
+    /// <summary>Las claves de las familias de un plan, en el orden de <see cref="PlanFamilies.All"/>.</summary>
+    public static IReadOnlyList<string> FamilyKeys(IEnumerable<DocumentKind> included)
+    {
+        var set = included.ToHashSet();
+        return PlanFamilies.All.Where(set.Contains).Select(PlanFamilies.KeyOf).ToList();
+    }
 
     public static PlanResponse From(PlanWithQuotas plan) =>
         From(plan.Plan, plan.Quotas, plan.Plan.CreatedAt, plan.Plan.UpdatedAt);
@@ -73,6 +103,8 @@ public sealed record PlanResponse
         Observations = plan.Observations,
         CreatedAt = LaravelTimestamp(createdAt),
         UpdatedAt = LaravelTimestamp(updatedAt),
+        QtyDocsHealth = quotas.TryGetValue(DocumentKind.HealthInvoice, out var health) ? health : null,
+        Families = FamilyKeys(quotas.Keys),
     };
 
     /// <summary>Fecha como la serializa Laravel 10: UTC con microsegundos, por ejemplo <c>2026-01-15T10:00:00.000000Z</c>.</summary>

@@ -1,3 +1,4 @@
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Domain.Companies;
 
@@ -68,6 +69,22 @@ internal static class CompanyWriter
         company.CountryId = data.CountryId ?? DefaultCountryId;
         company.TypeCurrencyId = data.TypeCurrencyId ?? DefaultCurrencyId;
         company.TypeOperationId = data.TypeOperationId ?? DefaultOperationId;
+    }
+
+    /// <summary>Los datos auditables de la empresa como están ahora, antes de aplicar un cambio.</summary>
+    public static async Task<Dictionary<string, object?>> AuditDataAsync(ICompanyRepository companies, Company company, CancellationToken ct)
+    {
+        var liabilities = await companies.GetLiabilitiesAsync(company.Id, ct);
+        return CompanyAudit.Data(company, liabilities.Select(liability => liability.TypeLiabilityId));
+    }
+
+    /// <summary>Registra <c>company.updated</c> con lo que cambió respecto de <paramref name="before"/>; nada si no cambió nada.</summary>
+    public static void RecordUpdate(IAuditTrail? audit, Company company, Dictionary<string, object?> before, IReadOnlyList<int> liabilityIds)
+    {
+        if (AuditChanges.Diff(before, CompanyAudit.Data(company, liabilityIds)) is { } changes)
+        {
+            audit?.Record(new AuditEntry(AuditActions.CompanyUpdated, AuditEntityTypes.Company, company.Id.ToString(), company.Id, changes));
+        }
     }
 
     /// <summary>Deja en <c>company_liabilities</c> exactamente las responsabilidades pedidas.</summary>

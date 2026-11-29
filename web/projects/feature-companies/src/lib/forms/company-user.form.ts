@@ -1,17 +1,23 @@
 import { WritableSignal } from '@angular/core';
 import { FieldTree, email, form, maxLength, minLength, required } from '@angular/forms/signals';
 import { CreateUserBody } from '@impifact/api';
+import { STAFF_ROLES, StaffRole } from '@impifact/core';
 
 /*
- * Form of a new user of the active company (`createUser` with `company_id`): the owner creates another owner or a
- * seller. The client only checks the shape; the API applies the password policy again and its field errors land on
+ * Form of a new user of the active company (`createUser` with `company_id`): the owner creates a user with any staff
+ * role; the administrator, with any but owner (phase 7b). The client only checks the shape; the API applies the password policy again and its field errors land on
  * their field. The password never leaves this model and is cleared as soon as it is sent.
  */
 
-/** Company roles the owner can give. */
-export const COMPANY_USER_ROLES = ['owner', 'seller'] as const;
+/** Staff roles of a company, strongest first: the owner gives any of them, the administrator any but owner. */
+export const COMPANY_USER_ROLES = STAFF_ROLES;
 
-export type CompanyUserRole = (typeof COMPANY_USER_ROLES)[number];
+export type CompanyUserRole = StaffRole;
+
+/** The roles a session can give: without managing owners (the administrator), every role but owner. */
+export function assignableRoles(managesOwners: boolean): readonly CompanyUserRole[] {
+  return COMPANY_USER_ROLES.filter((role) => managesOwners || role !== 'owner');
+}
 
 /** Shortest password the API accepts. */
 export const PASSWORD_MIN_LENGTH = 10;

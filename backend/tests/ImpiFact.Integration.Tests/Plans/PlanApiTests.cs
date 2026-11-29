@@ -48,7 +48,7 @@ public sealed class PlanApiTests
             Assert.That(PropertyNames(root.GetProperty("plan")), Is.EqualTo(new[]
             {
                 "id", "name", "qty_docs_invoice", "qty_docs_payroll", "qty_docs_radian", "qty_docs_ds", "period", "state", "observations",
-                "created_at", "updated_at",
+                "created_at", "updated_at", "qty_docs_health", "families",
             }));
             Assert.That(root.GetProperty("plan").ToString(), Is.EqualTo(PlanJson(id, $"Mensual {id}", 100, 5, 7, 0, 1, true, "Plan de prueba")));
         });
@@ -476,6 +476,8 @@ public sealed class PlanApiTests
             ["id"] = id, ["name"] = name, ["qty_docs_invoice"] = invoice, ["qty_docs_payroll"] = payroll, ["qty_docs_radian"] = radian,
             ["qty_docs_ds"] = ds, ["period"] = period, ["state"] = state, ["observations"] = observations, ["created_at"] = NowLaravel,
             ["updated_at"] = NowLaravel,
+            // Fase 7b, S2.1: dos campos nuevos al final; un plan del contrato del PHP no tiene paquete de salud y tiene sus cuatro familias.
+            ["qty_docs_health"] = null, ["families"] = new[] { "invoice", "payroll", "support_document", "events" },
         });
 
     private static IEnumerable<string> PropertyNames(JsonElement element) => element.EnumerateObject().Select(property => property.Name);

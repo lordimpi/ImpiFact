@@ -38,6 +38,18 @@
             <dt>{{ 'plans.summary.periodEnd' | transloco }}</dt>
             <dd [class.plan-expired]="plan.expired">{{ date(plan.period_end) }}</dd>
           </div>
+          @if (families().length > 0) {
+            <div class="plan-facts__main">
+              <dt>{{ 'plans.summary.families' | transloco }}</dt>
+              <dd>
+                <ul class="plan-families">
+                  @for (family of families(); track family) {
+                    <li>{{ family }}</li>
+                  }
+                </ul>
+              </dd>
+            </div>
+          }
         </dl>
       </ui-card>
 

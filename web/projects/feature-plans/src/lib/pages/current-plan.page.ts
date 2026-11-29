@@ -21,7 +21,14 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { plansText, providePlansI18n } from '../plans-i18n';
 
-const KNOWN_KINDS = ['invoice', 'payroll', 'equivalent_document', 'support_document', 'events'];
+const KNOWN_KINDS = [
+  'invoice',
+  'payroll',
+  'equivalent_document',
+  'support_document',
+  'events',
+  'health_invoice',
+];
 const KNOWN_PERIODS = ['monthly', 'yearly', 'package', 'unlimited'];
 const NUMBER = new Intl.NumberFormat('es-CO');
 const DATE = new Intl.DateTimeFormat('es-CO', {
@@ -76,6 +83,11 @@ export class CurrentPlanPage {
     this.summary.hasValue() ? (this.summary.value().plan ?? null) : null,
   );
 
+  /** Paquetes que incluye el plan (fase 7b, S2.1), con su nombre; lo que no está no se puede emitir. */
+  protected readonly families = computed(() =>
+    (this.plan()?.families ?? []).map((family) => this.kindLabel(family)),
+  );
+
   protected readonly quotas = computed<QuotaView[]>(() =>
     (this.plan()?.quotas ?? []).map((quota) => this.quotaView(quota)),
   );
@@ -124,10 +136,13 @@ export class CurrentPlanPage {
             limit: NUMBER.format(limit),
             remaining: NUMBER.format(Number(quota.remaining ?? 0)),
           });
-    const label = KNOWN_KINDS.includes(kind)
+    return { kind, label: this.kindLabel(kind), used, limit, text };
+  }
+
+  private kindLabel(kind: string): string {
+    return KNOWN_KINDS.includes(kind)
       ? this.text(`kinds.${kind}`)
       : this.text('kinds.other', { kind });
-    return { kind, label, used, limit, text };
   }
 
   protected text(key: string, params?: Record<string, unknown>): string {

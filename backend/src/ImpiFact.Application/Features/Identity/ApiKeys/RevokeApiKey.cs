@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -31,9 +32,13 @@ internal sealed class RevokeApiKeyValidator : AbstractValidator<RevokeApiKeyComm
 /// La caché se limpia antes de que el decorador de transacción confirme: una solicitud que llegue en ese instante
 /// puede volver a guardar la llave sin revocar, y entonces esta instancia la acepta hasta 60 segundos más, igual que
 /// las demás instancias.
+/// <para>
+/// Auditoría (fase 7b, S3.4): solo la revocación que cambió algo deja registro, con la empresa de la llave y sus
+/// alcances. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </para>
 /// </remarks>
 internal sealed class RevokeApiKeyHandler(
-    ITenantContext tenant, IUserStore users, IApiKeyStore keys, IApiKeyCacheInvalidator cache, IClock clock)
+    ITenantContext tenant, IUserStore users, IApiKeyStore keys, IApiKeyCacheInvalidator cache, IClock clock, IAuditTrail? audit = null)
     : IHandler<RevokeApiKeyCommand, RevokedApiKey>
 {
     public async Task<Result<RevokedApiKey>> HandleAsync(RevokeApiKeyCommand request, CancellationToken ct)
@@ -44,7 +49,7 @@ internal sealed class RevokeApiKeyHandler(
             return IdentityErrors.Forbidden;
         }
 
-        if (tenant is { CompanyId: not null, Actor: ActorType.User } && !await IdentityAccess.IsCompanyOwnerAsync(tenant, users, ct))
+        if (tenant is { CompanyId: not null, Actor: ActorType.User } && !await IdentityAccess.IsCompanyManagerAsync(tenant, users, ct))
         {
             return IdentityErrors.Forbidden;
         }
@@ -63,6 +68,7 @@ internal sealed class RevokeApiKeyHandler(
         var now = clock.UtcNow;
         await keys.RevokeAsync(key.Id, now, ct);
         await cache.InvalidateAsync(key.KeyHash, ct);
+        audit?.Record(ApiKeyAudit.Revoked(key.Id, key.CompanyId, key.Scopes));
         return new RevokedApiKey(key.Id, now);
     }
 }

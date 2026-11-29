@@ -16,14 +16,18 @@ public enum PlanAllowance
 
     /// <summary>Paquete sin documentos disponibles (o vencido, si se le fijó un fin).</summary>
     PackageLimitReached,
+
+    /// <summary>El plan no incluye la familia: no tiene fila de cupo para ella (fase 7b, S2.1).</summary>
+    FamilyNotIncluded,
 }
 
 /// <summary>
 /// Reglas del plan al emitir, las mismas de ApiDian (la implementación de referencia en PHP;
 /// <c>InvoiceController::store</c> y las notas): un plan inactivo no deja emitir; el plan por defecto (periodo 0) no
 /// tiene límites; el mensual vence al mes de empezar y el anual al año; los tres periodos con límite se agotan cuando
-/// los documentos usados llegan a la cantidad del plan. Una familia sin cantidad en el plan tiene cantidad 0, como las
-/// columnas <c>qty_docs_*</c> del PHP, que valen 0 por defecto.
+/// los documentos usados llegan a la cantidad del plan. Paquetes por familia (fase 7b, S2.1): una familia está en el
+/// plan si este tiene su fila de cupo, aunque la cantidad sea 0; si no la tiene, la familia no está en el paquete. El
+/// plan por defecto incluye todas las familias.
 /// </summary>
 /// <remarks>
 /// El PHP no tenía fin explícito del plan; aquí <c>company_plans.ends_at</c>, si existe, reemplaza el fin calculado y
@@ -50,10 +54,17 @@ public static class PlanRules
         };
     }
 
-    /// <param name="quantity">Documentos de la familia que incluye el plan (0 si el plan no la incluye).</param>
+    /// <param name="included">Verdadero si el plan tiene la fila de cupo de la familia.</param>
+    /// <param name="quantity">Documentos de la familia que incluye el plan.</param>
     /// <param name="used">Documentos de la familia ya aceptados en este plan contratado.</param>
+    /// <remarks>
+    /// El orden de las revisiones conserva los mensajes del PHP: primero el plan inactivo, luego el plan por defecto sin
+    /// límites y solo después la familia fuera del paquete; con la familia incluida, el vencimiento y el agotamiento son
+    /// los de siempre.
+    /// </remarks>
     public static PlanAllowance Check(
-        bool planIsActive, PlanPeriod period, DateTimeOffset startsAt, DateTimeOffset? endsAt, long quantity, long used, DateTimeOffset now)
+        bool planIsActive, PlanPeriod period, DateTimeOffset startsAt, DateTimeOffset? endsAt, bool included, long quantity, long used,
+        DateTimeOffset now)
     {
         if (!planIsActive)
         {
@@ -63,6 +74,11 @@ public static class PlanRules
         if (period == PlanPeriod.Default)
         {
             return PlanAllowance.Allowed;
+        }
+
+        if (!included)
+        {
+            return PlanAllowance.FamilyNotIncluded;
         }
 
         var expired = PeriodEnd(period, startsAt, endsAt) is { } end && now >= end;

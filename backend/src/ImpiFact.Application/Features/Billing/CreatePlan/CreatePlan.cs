@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Billing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
@@ -36,6 +37,14 @@ public sealed record CreatePlanCommand : ICommand, ICompanyOptional
     [JsonPropertyName("qty_docs_ds")]
     public long? QtyDocsDs { get; init; }
 
+    /// <summary>Facturas del sector salud que incluye el plan en cada periodo (fase 7b, S2.1); opcional.</summary>
+    [JsonPropertyName("qty_docs_health")]
+    public long? QtyDocsHealth { get; init; }
+
+    /// <summary>Familias que incluye el plan; sin ella, las cuatro del PHP (más la de salud si llega <c>qty_docs_health</c>).</summary>
+    [JsonPropertyName("families")]
+    public IReadOnlyList<string>? Families { get; init; }
+
     /// <summary>1 mensual, 2 anual, 3 paquete.</summary>
     [JsonPropertyName("period")]
     public int? Period { get; init; }
@@ -64,6 +73,8 @@ public sealed class CreatePlanValidator : AbstractValidator<CreatePlanCommand>
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsPayroll), "qty_docs_payroll");
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsRadian), "qty_docs_radian");
         StorePlanValidator.Quantity(RuleFor(command => command.QtyDocsDs), "qty_docs_ds");
+        StorePlanValidator.HealthQuantity(RuleFor(command => command.QtyDocsHealth), command => command.Families);
+        StorePlanValidator.Families(RuleFor(command => command.Families));
         StorePlanValidator.Period(RuleFor(command => command.Period));
 
         RuleFor(command => command.Observations)
@@ -80,7 +91,8 @@ public sealed class CreatePlanValidator : AbstractValidator<CreatePlanCommand>
 /// simultáneas pueden calcular el mismo id: la segunda choca con la llave primaria al guardar, la transacción se
 /// revierte y el endpoint repite la solicitud, que ya ve el plan de la primera y toma el id siguiente.
 /// </summary>
-internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock) : IHandler<CreatePlanCommand, PlanSavedResponse>
+internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock, IAuditTrail? audit = null)
+    : IHandler<CreatePlanCommand, PlanSavedResponse>
 {
     public async Task<Result<PlanSavedResponse>> HandleAsync(CreatePlanCommand request, CancellationToken ct)
     {
@@ -104,7 +116,8 @@ internal sealed class CreatePlanHandler(IPlanStore plans, ITenantContext tenant,
 
         var values = new PlanValues(
             (PlanPeriod)request.Period!.Value, request.State ?? true, request.Observations, request.QtyDocsInvoice!.Value,
-            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value);
-        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, null, id, name, values, clock.UtcNow, ct) };
+            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value, request.QtyDocsHealth,
+            StorePlanValidator.KindsOf(request.Families));
+        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, null, id, name, values, clock.UtcNow, ct, audit) };
     }
 }

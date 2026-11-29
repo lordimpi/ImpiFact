@@ -28,7 +28,7 @@ public sealed class MigratorTests
         Assert.That(output, Does.Match(@"Catalogs synchronized: \d+ inserted, 0 updated"));
         await using var connection = TestDatabase.Connect(connectionString);
         Assert.That(await connection.ExecuteScalarAsync<int>("select count(*) from municipalities"), Is.EqualTo(1122));
-        Assert.That(await connection.ExecuteScalarAsync<int>("select count(*) from roles"), Is.EqualTo(5));
+        Assert.That(await connection.ExecuteScalarAsync<int>("select count(*) from roles"), Is.EqualTo(8), "The five initial roles and the three staff roles of AddStaffRoles.");
     }
 
     [Test]

@@ -1,0 +1,244 @@
+<section class="platform-page">
+  <ui-page-title [subtitle]="'platform.auditLogs.description' | transloco">
+    {{ 'platform.auditLogs.title' | transloco }}
+  </ui-page-title>
+
+  <ui-card padding="compact">
+    <form class="audit-filters" novalidate (submit)="apply($event)">
+      <fieldset class="audit-filters__group">
+        <legend class="audit-filters__legend">
+          {{ 'platform.auditLogs.filters.title' | transloco }}
+        </legend>
+        <div class="audit-filters__grid">
+          <ui-field
+            [label]="'platform.auditLogs.filters.company' | transloco"
+            [hint]="'platform.auditLogs.filters.companyHint' | transloco"
+          >
+            <input
+              uiInput
+              uiDigitsOnly
+              type="search"
+              name="company"
+              autocomplete="off"
+              maxlength="20"
+              [value]="companyNit()"
+              (input)="companyNit.set(read($event))"
+            />
+          </ui-field>
+          <ui-field
+            [label]="'platform.auditLogs.filters.action' | transloco"
+            [hint]="'platform.auditLogs.filters.actionHint' | transloco"
+          >
+            <input
+              uiInput
+              type="search"
+              name="action"
+              autocomplete="off"
+              maxlength="100"
+              [value]="action()"
+              (input)="action.set(read($event))"
+            />
+          </ui-field>
+          <ui-field
+            [label]="'platform.auditLogs.filters.entity' | transloco"
+            [hint]="'platform.auditLogs.filters.entityHint' | transloco"
+          >
+            <input
+              uiInput
+              type="search"
+              name="entity"
+              autocomplete="off"
+              maxlength="100"
+              [value]="entityType()"
+              (input)="entityType.set(read($event))"
+            />
+          </ui-field>
+          <ui-field [label]="'platform.auditLogs.filters.actor' | transloco">
+            <ui-select
+              [options]="actorOptions()"
+              [placeholder]="'platform.auditLogs.filters.anyActor' | transloco"
+              [value]="actorType()"
+              (valueChange)="actorType.set($event)"
+            />
+          </ui-field>
+          <ui-field [label]="'platform.auditLogs.filters.from' | transloco">
+            <ui-date-picker
+              [placeholder]="'platform.auditLogs.filters.datePlaceholder' | transloco"
+              [value]="from()"
+              (valueChange)="from.set($event)"
+            />
+          </ui-field>
+          <ui-field [label]="'platform.auditLogs.filters.to' | transloco">
+            <ui-date-picker
+              [placeholder]="'platform.auditLogs.filters.datePlaceholder' | transloco"
+              [minDate]="from() || undefined"
+              [value]="to()"
+              (valueChange)="to.set($event)"
+            />
+          </ui-field>
+        </div>
+        <div class="platform-actions">
+          <ui-button
+            variant="ghost"
+            [label]="'platform.auditLogs.filters.clear' | transloco"
+            (pressed)="clear()"
+          />
+          <ui-button type="submit" [label]="'platform.auditLogs.filters.apply' | transloco" />
+        </div>
+      </fieldset>
+    </form>
+  </ui-card>
+
+  <ui-card padding="none">
+    <ui-table
+      flush
+      [caption]="'platform.auditLogs.caption' | transloco"
+      [columns]="columns()"
+      [rows]="store.items()"
+      [labels]="labels()"
+      [loading]="store.loading()"
+      [error]="store.error() !== null"
+      [pagination]="store.pagination()"
+      [trackBy]="trackById"
+      (pageChange)="store.changePage($event)"
+      (retry)="store.refresh()"
+    >
+      <ng-template uiTableCell="created_at" let-row>
+        <span class="audit-nowrap">{{ date(row.created_at) }}</span>
+      </ng-template>
+      <ng-template uiTableCell="company" let-row>
+        @if (row.company_id) {
+          <span class="audit-stack">
+            <span>{{ row.company_name ?? ('platform.auditLogs.unknownCompany' | transloco) }}</span>
+            @if (row.company_nit) {
+              <span class="audit-muted audit-nowrap"
+                >{{ row.company_nit }}-{{ row.company_dv }}</span
+              >
+            }
+          </span>
+        } @else {
+          <span class="audit-muted">{{ 'platform.auditLogs.noCompany' | transloco }}</span>
+        }
+      </ng-template>
+      <ng-template uiTableCell="actor" let-row>{{ actorLabel(row.actor_type) }}</ng-template>
+      <ng-template uiTableCell="action" let-row>
+        @if (isKnownAction(row.action)) {
+          <span class="audit-stack">
+            <span>{{ actionLabel(row.action) }}</span>
+            <code class="audit-code audit-muted">{{ row.action }}</code>
+          </span>
+        } @else {
+          <code class="audit-code">{{ row.action }}</code>
+        }
+      </ng-template>
+      <ng-template uiTableCell="entity" let-row>
+        <span class="audit-stack">
+          <span>{{ row.entity_type }}</span>
+          @if (row.entity_id) {
+            <span class="audit-muted audit-break">{{ row.entity_id }}</span>
+          }
+        </span>
+      </ng-template>
+      <ng-template uiTableCell="detail" let-row>
+        <ui-button
+          size="small"
+          variant="secondary"
+          [label]="'platform.auditLogs.view' | transloco"
+          [ariaLabel]="rowText('auditLogs.viewRow', row)"
+          (pressed)="openDetail(row)"
+        />
+      </ng-template>
+    </ui-table>
+  </ui-card>
+
+  <ui-dialog
+    width="40rem"
+    [header]="detailTitle()"
+    [closeLabel]="'platform.common.close' | transloco"
+    [(visible)]="detailOpen"
+  >
+    @if (selected(); as log) {
+      <dl class="audit-detail">
+        <div>
+          <dt>{{ 'platform.auditLogs.columns.date' | transloco }}</dt>
+          <dd>{{ date(log.created_at) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.columns.company' | transloco }}</dt>
+          <dd>
+            @if (log.company_id) {
+              {{ log.company_name ?? ('platform.auditLogs.unknownCompany' | transloco) }}
+              @if (log.company_nit) {
+                ({{ log.company_nit }}-{{ log.company_dv }})
+              }
+            } @else {
+              {{ 'platform.auditLogs.noCompany' | transloco }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.columns.actor' | transloco }}</dt>
+          <dd>
+            {{ actorLabel(log.actor_type) }}
+            @if (log.actor_id) {
+              <span class="audit-muted audit-break">{{ log.actor_id }}</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.columns.action' | transloco }}</dt>
+          <dd>
+            @if (isKnownAction(log.action)) {
+              <span class="audit-stack">
+                <span>{{ actionLabel(log.action) }}</span>
+                <code class="audit-code audit-muted">{{ log.action }}</code>
+              </span>
+            } @else {
+              <code class="audit-code">{{ log.action }}</code>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.columns.entity' | transloco }}</dt>
+          <dd class="audit-break">
+            {{ log.entity_type }}
+            @if (log.entity_id) {
+              · {{ log.entity_id }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.detail.correlation' | transloco }}</dt>
+          <dd class="audit-break">{{ log.correlation_id ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.detail.ip' | transloco }}</dt>
+          <dd>{{ log.ip ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'platform.auditLogs.detail.userAgent' | transloco }}</dt>
+          <dd class="audit-break">{{ log.user_agent ?? '—' }}</dd>
+        </div>
+      </dl>
+      <h3 class="audit-detail__heading">{{ 'platform.auditLogs.detail.changes' | transloco }}</h3>
+      @if (detailChanges(); as changes) {
+        <p class="platform-lead">{{ 'platform.auditLogs.detail.masked' | transloco }}</p>
+        <pre
+          class="audit-changes"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'platform.auditLogs.detail.changes' | transloco"
+          >{{ changes }}</pre>
+      } @else {
+        <p class="platform-lead">{{ 'platform.auditLogs.detail.noChanges' | transloco }}</p>
+      }
+    }
+    <div uiDialogFooter class="platform-actions">
+      <ui-button
+        variant="secondary"
+        [label]="'platform.common.close' | transloco"
+        (pressed)="detailOpen.set(false)"
+      />
+    </div>
+  </ui-dialog>
+</section>

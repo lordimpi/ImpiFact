@@ -328,6 +328,17 @@ describe('DocumentDetailPage RADIAN events', { timeout: 15_000 }, () => {
     expect(screen.queryByRole('button', { name: 'Aceptación tácita' })).toBeNull();
   });
 
+  it('offers the billing assistant the notes and the actions of an invoice but no RADIAN event', async () => {
+    await openAccepted([], {
+      roles: ['billing_assistant'],
+      scopes: ['documents:read', 'invoices:write'],
+    });
+
+    expect(screen.getByRole('link', { name: 'Emitir nota crédito' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Regenerar PDF' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aceptación tácita' })).toBeNull();
+  });
+
   it('does not offer the tacit acceptance twice', async () => {
     await openAccepted([TACIT]);
 

@@ -67,6 +67,23 @@ function row(table: HTMLElement, text: string): HTMLElement {
   return found as HTMLElement;
 }
 
+/** Opens the «Cambiar rol» menu of the row of `email` and picks `role`. */
+async function pickRole(table: HTMLElement, email: string, role: string): Promise<void> {
+  fireEvent.click(within(row(table, email)).getByRole('button', { name: /^Cambiar rol/ }));
+  const item = await screen.findByRole('menuitem', { name: role });
+  fireEvent.click(within(item).getByText(role));
+}
+
+/** Names of the options of the «Cambiar rol» menu of the row of `email`; closes it again. */
+async function roleMenu(table: HTMLElement, email: string): Promise<string[]> {
+  const trigger = within(row(table, email)).getByRole('button', { name: /^Cambiar rol/ });
+  fireEvent.click(trigger);
+  const items = await screen.findAllByRole('menuitem');
+  const names = items.map((item) => item.textContent?.trim() ?? '');
+  fireEvent.keyDown(items[0] as HTMLElement, { key: 'Escape' });
+  return names;
+}
+
 async function expectPatch(http: HttpTestingController, userId: string) {
   const request = await expectRequest(http, `${USERS_URL}/${userId}`);
   expect(request.request.method).toBe('PATCH');
@@ -137,9 +154,7 @@ describe('CompanyUsersPage', () => {
     ).toBeTruthy();
 
     const carlos = row(table, CARLOS.email);
-    expect(
-      within(carlos).getByRole('button', { name: 'Cambiar a dueño: Carlos Ruiz' }),
-    ).toBeTruthy();
+    expect(within(carlos).getByRole('button', { name: 'Cambiar rol: Carlos Ruiz' })).toBeTruthy();
     expect(within(carlos).getByRole('button', { name: 'Desactivar a Carlos Ruiz' })).toBeTruthy();
     expect(
       within(row(table, DIANA.email)).getByRole('button', { name: 'Reactivar a Diana Peña' }),
@@ -149,20 +164,60 @@ describe('CompanyUsersPage', () => {
   it('changes the role of a user and updates the row', async () => {
     const { http, table } = await open();
 
-    fireEvent.click(
-      within(row(table, CARLOS.email)).getByRole('button', { name: /^Cambiar a dueño/ }),
-    );
+    await pickRole(table, CARLOS.email, 'Dueño');
     const request = await expectPatch(http, CARLOS.id);
     expect(request.request.body).toEqual({ role: 'owner' });
     request.flush({ ...CARLOS, role: 'owner' });
 
     await waitFor(() => expect(within(row(table, CARLOS.email)).getByText('Dueño')).toBeTruthy());
-    expect(
-      within(row(table, CARLOS.email)).getByRole('button', {
-        name: 'Cambiar a vendedor: Carlos Ruiz',
-      }),
-    ).toBeTruthy();
     await waitFor(() => expect(toastTexts()).toContain('Carlos Ruiz ahora es dueño.'));
+  });
+
+  it('offers the owner every other staff role in the «Cambiar rol» menu', async () => {
+    const { table } = await open();
+
+    expect(await roleMenu(table, CARLOS.email)).toEqual([
+      'Dueño',
+      'Administrador',
+      'Auxiliar de facturación',
+      'Contador',
+    ]);
+  });
+
+  it('gives a seller the accountant role and says so', async () => {
+    const { http, table } = await open();
+
+    await pickRole(table, CARLOS.email, 'Contador');
+    const request = await expectPatch(http, CARLOS.id);
+    expect(request.request.body).toEqual({ role: 'accountant' });
+    request.flush({ ...CARLOS, role: 'accountant' });
+
+    await waitFor(() =>
+      expect(within(row(table, CARLOS.email)).getByText('Contador')).toBeTruthy(),
+    );
+    await waitFor(() => expect(toastTexts()).toContain('Carlos Ruiz ahora es contador.'));
+  });
+
+  it('explains what each role may do, in Spanish', async () => {
+    await open();
+
+    const guide = screen
+      .getByRole('heading', { name: 'Qué puede hacer cada rol' })
+      .closest('ui-card');
+    expect(guide).toBeTruthy();
+    const text = (guide as HTMLElement).textContent ?? '';
+    for (const name of [
+      'Dueño',
+      'Administrador',
+      'Vendedor',
+      'Auxiliar de facturación',
+      'Contador',
+    ]) {
+      expect(text).toContain(name);
+    }
+    expect(text).toContain('No emite documento soporte, no registra eventos RADIAN');
+    expect(text).toContain('Consulta documentos, reportes y exportaciones');
+    expect(text).toContain('salvo administrar dueños');
   });
 
   it('deactivates a user only after the confirmation and marks the row inactive', async () => {
@@ -225,12 +280,16 @@ describe('CompanyUsersPage', () => {
     ],
     [422, 'user.cannot_deactivate_self', 'No puede desactivar su propia cuenta.'],
     [422, 'user.cannot_remove_own_owner_role', 'No puede quitarse a usted mismo el rol de dueño.'],
+    [422, 'user.cannot_change_own_role', 'No puede cambiar su propio rol en la empresa.'],
+    [
+      403,
+      'user.owner_only',
+      'Solo un dueño puede crear, cambiar o desactivar a un dueño, o dar ese rol.',
+    ],
   ])('explains a %s %s from the API in a toast and keeps the row', async (status, code, text) => {
     const { http, table } = await open();
 
-    fireEvent.click(
-      within(row(table, CARLOS.email)).getByRole('button', { name: /^Cambiar a dueño/ }),
-    );
+    await pickRole(table, CARLOS.email, 'Dueño');
     const error = problem(status, code, 'Mensaje del Api.');
     (await expectPatch(http, CARLOS.id)).flush(error.body, error.options);
 
@@ -251,9 +310,7 @@ describe('CompanyUsersPage', () => {
     // No manual reload: the page keeps the list current by itself.
     expect(screen.queryByRole('button', { name: 'Recargar' })).toBeNull();
 
-    fireEvent.click(
-      within(row(table, CARLOS.email)).getByRole('button', { name: /^Cambiar a dueño/ }),
-    );
+    await pickRole(table, CARLOS.email, 'Dueño');
     const error = problem(status, code, 'Mensaje del Api.');
     (await expectPatch(http, CARLOS.id)).flush(error.body, error.options);
 
@@ -279,7 +336,7 @@ describe('CompanyUsersPage', () => {
       type(dialog, /^Contraseña/, password);
     }
 
-    it('shows the fields with the panel placeholders and the two roles', async () => {
+    it('shows the fields with the panel placeholders and the five staff roles', async () => {
       const { dialog } = await openDialog();
 
       expect(
@@ -305,8 +362,27 @@ describe('CompanyUsersPage', () => {
       expect(within(dialog).getByRole('button', { name: /Mostrar la contraseña/ })).toBeTruthy();
       expect(await optionNames(within(dialog).getByRole('combobox', { name: /^Rol/ }))).toEqual([
         'Dueño',
+        'Administrador',
         'Vendedor',
+        'Auxiliar de facturación',
+        'Contador',
       ]);
+    });
+
+    it('describes the chosen role under the role field', async () => {
+      const { dialog } = await openDialog();
+
+      expect(
+        within(dialog).getByText(/Emite y consulta todos los documentos, incluidos/),
+      ).toBeTruthy();
+      await pickOption(
+        within(dialog).getByRole('combobox', { name: /^Rol/ }),
+        'Auxiliar de facturación',
+      );
+
+      expect(
+        await within(dialog).findByText(/Emite facturas y sus notas crédito y débito/),
+      ).toBeTruthy();
     });
 
     it('asks for a password of at least 10 characters before calling the API', async () => {
@@ -452,16 +528,14 @@ describe('CompanyUsersPage for the platform admin', () => {
       within(table).queryByText('Es su cuenta: no puede cambiar su rol ni desactivarla.'),
     ).toBeNull();
     const ana = row(table, ME.email);
-    expect(within(ana).getByRole('button', { name: 'Cambiar a vendedor: Ana Gómez' })).toBeTruthy();
+    expect(within(ana).getByRole('button', { name: 'Cambiar rol: Ana Gómez' })).toBeTruthy();
     expect(within(ana).getByRole('button', { name: 'Desactivar a Ana Gómez' })).toBeTruthy();
   });
 
   it('changes the role and deactivates through the NIT of the URL', async () => {
     const { http, table } = await openAsAdmin();
 
-    fireEvent.click(
-      within(row(table, CARLOS.email)).getByRole('button', { name: /^Cambiar a dueño/ }),
-    );
+    await pickRole(table, CARLOS.email, 'Dueño');
     const role = await expectRequest(http, `${BETA_USERS_URL}/${CARLOS.id}`);
     expect(role.request.method).toBe('PATCH');
     expect(role.request.body).toEqual({ role: 'owner' });
@@ -568,4 +642,75 @@ describe('CompanyUsersPage for the platform admin', () => {
     await waitFor(() => expect(router.url).toBe('/'));
     http.expectNone((candidate) => candidate.url === LOOKUP_URL);
   });
+});
+
+describe('CompanyUsersPage for the administrator of the company (phase 7b)', () => {
+  const ADMIN = { ...ME, role: 'admin' };
+  const OWNER = {
+    ...CARLOS,
+    id: 'user-4',
+    email: 'olga@acme.test',
+    name: 'Olga Dueña',
+    role: 'owner',
+  };
+
+  async function openAsAdmin() {
+    const rendered = await renderCompaniesRoute('/empresa/usuarios', { roles: ['admin'] });
+    await screen.findByRole('heading', { level: 1, name: 'Usuarios' });
+    await respond(rendered.http, USERS_URL, { items: [ADMIN, CARLOS, OWNER] });
+    const table = await screen.findByRole('table', { name: 'Usuarios de la empresa' });
+    await within(table).findByText(CARLOS.email);
+    return { ...rendered, table };
+  }
+
+  it('offers no action on an owner and says only an owner changes it', async () => {
+    const { table } = await openAsAdmin();
+    const owner = row(table, OWNER.email);
+
+    expect(within(owner).queryByRole('button')).toBeNull();
+    expect(
+      within(owner).getByText('Solo un dueño puede cambiar el rol de un dueño o desactivarlo.'),
+    ).toBeTruthy();
+  });
+
+  it('never offers the owner role, in the menu nor in the new user dialog', async () => {
+    const { table } = await openAsAdmin();
+
+    expect(await roleMenu(table, CARLOS.email)).toEqual([
+      'Administrador',
+      'Auxiliar de facturación',
+      'Contador',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo usuario' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo usuario' });
+    expect(await optionNames(within(dialog).getByRole('combobox', { name: /^Rol/ }))).toEqual([
+      'Administrador',
+      'Vendedor',
+      'Auxiliar de facturación',
+      'Contador',
+    ]);
+  });
+
+  it('gives a seller the accountant role', async () => {
+    const { http, table } = await openAsAdmin();
+
+    await pickRole(table, CARLOS.email, 'Contador');
+    const request = await expectPatch(http, CARLOS.id);
+    expect(request.request.body).toEqual({ role: 'accountant' });
+    request.flush({ ...CARLOS, role: 'accountant' });
+
+    await waitFor(() =>
+      expect(within(row(table, CARLOS.email)).getByText('Contador')).toBeTruthy(),
+    );
+  });
+
+  it.each([['accountant'], ['billing_assistant']])(
+    'keeps the page from a %s and sends them home',
+    async (role) => {
+      const { router, http } = await renderCompaniesRoute('/empresa/usuarios', { roles: [role] });
+
+      await waitFor(() => expect(router.url).toBe('/'));
+      http.expectNone(USERS_URL);
+    },
+  );
 });

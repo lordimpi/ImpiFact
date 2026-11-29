@@ -25,6 +25,13 @@ public static class IdentityPolicies
 {
     /// <summary>Crear y revocar API keys y crear usuarios: <c>config:write</c> con empresa, o <c>platform:*</c> sin empresa.</summary>
     public const string ManageCredentials = "identity:manage-credentials";
+
+    /// <summary>
+    /// Emitir facturas (todas sus variantes) y sus notas, con sus lotes, el cálculo, la vista previa y los maestros:
+    /// <c>documents:write</c> o <c>invoices:write</c> (fase 7b, auxiliar de facturación). El documento soporte, su nota de
+    /// ajuste y los eventos RADIAN siguen pidiendo solo <c>documents:write</c>.
+    /// </summary>
+    public const string IssueInvoices = "documents:issue-invoices";
 }
 
 internal static class BearerAuthenticationExtensions
@@ -113,6 +120,11 @@ internal static class BearerAuthenticationExtensions
             .RequireAuthenticatedUser()
             .RequireClaim(IdentityClaimTypes.Scope, ApiScopes.Platform)
             .RequireAssertion(context => !context.User.HasClaim(claim => claim.Type == IdentityClaimTypes.CompanyId)));
+
+        builder.AddPolicy(IdentityPolicies.IssueInvoices, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context => context.User.HasClaim(IdentityClaimTypes.Scope, ApiScopes.DocumentsWrite)
+                || context.User.HasClaim(IdentityClaimTypes.Scope, ApiScopes.InvoicesWrite)));
 
         // Administrar credenciales (API keys y usuarios): config:write sobre la empresa de la credencial, o platform:*
         // sin empresa. El caso de uso confirma después en la base el rol del usuario.

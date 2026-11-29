@@ -20,7 +20,7 @@ No se escribe código hasta que este PRD, la arquitectura y el modelo de datos e
 | AttachedDocument | XML contenedor que se envía al comprador con la factura y la respuesta de validación de la DIAN. |
 | Clave técnica | Valor que la DIAN entrega con la resolución de numeración; entra en el cálculo del CUFE. |
 | Código 98 «En proceso» | Respuesta de la DIAN cuando aún no decide; el documento queda `Unconfirmed` y se reconsulta. |
-| Community / Enterprise | Las dos ediciones de ApiDian. Las dos se completan en la fase 7, la última: primero el resto de Community (7a), después Enterprise (7b) y al final el piloto (7c). |
+| Community / Enterprise | Las dos ediciones de ApiDian. Las dos se completan en la fase 7, la última: primero el resto de Community (7a), después Enterprise en cuatro subfases (7b a 7e) y al final el piloto (7f). |
 | Contingencia | Emisión cuando la DIAN o los sistemas propios no están disponibles; se transmite después. Fase 7. |
 | Contract test | Prueba que ejecuta la colección Postman oficial contra .NET y compara las respuestas con el contrato. |
 | CUDE | Código Único de Documento Electrónico: el equivalente del CUFE para notas, documento soporte y eventos. |
@@ -58,7 +58,7 @@ No se escribe código hasta que este PRD, la arquitectura y el modelo de datos e
 | Bases de datos | PostgreSQL (principal), SQL Server, MySQL |
 | Nubes objetivo | Azure, AWS, GCP |
 | Fases 0 a 6 | Primera entrega de Community, panel y endurecimiento (sección 12) |
-| Fase 7 (última) | Resto de Community (7a); Enterprise (7b): nómina, POS, RIPS, roles avanzados, extractor de compras, app móvil y WhatsApp; y, para cerrar, el piloto con una empresa real (7c) |
+| Fase 7 (última) | Resto de Community (7a); plataforma y venta (7b): paquetes, panel de plataforma, roles avanzados, pantallas de las variantes, respaldos y manual web; nómina y POS (7c); salud y compras (7d): RIPS y extractor de compras; app móvil y WhatsApp (7e); y, para cerrar, el piloto con una empresa real (7f) |
 
 La firma XAdES y el SOAP con la DIAN dependen de la librería externa `ubl21dian/torresoftware`, que no está en el repo y debe portarse. Es el mayor riesgo técnico (sección 13).
 
@@ -80,7 +80,7 @@ La migración se considera exitosa cuando .NET emite los mismos documentos que e
 
 **No-objetivos (fases 1 a 6)**
 
-- Nuevas funciones Enterprise (nómina, POS, RIPS, extractor, app móvil): llegan en la fase 7b.
+- Nuevas funciones Enterprise (nómina, POS, RIPS, extractor, app móvil): llegan en las fases 7c a 7e.
 - Cambiar el contrato del API: se mantiene compatible con las rutas actuales.
 - Microservicios.
 - Migrar datos de producción de instalaciones existentes (resuelto: sin migración de datos, ADR-07).
@@ -140,7 +140,7 @@ Cada fila corresponde a un grupo de rutas del API original. P0 = obligatorio par
 | RF-15 | Paso a producción | Asistente de habilitación: software, resoluciones, documentos de prueba, ambiente | `ProductionController` (1.098 líneas) | P0 |
 | RF-16 | Panel web | Portales de propietario, vendedor y cliente; listados, impuestos, configuraciones, acepta o rechaza documento | Rutas `web.php` (164 líneas) | P1 |
 | RF-17 | Almacenamiento | Guardar XML, PDF y adjuntos en disco o S3, con descarga pública por token | `StorageService`, `DownloadController` | P1 |
-| RF-18 | WhatsApp | Configuración y envío de mensajes con PDF | `WhatsappConfigController` | Enterprise (fase 7b) |
+| RF-18 | WhatsApp | Configuración y envío de mensajes con PDF | `WhatsappConfigController` | Enterprise (fase 7e) |
 | RF-19 | Respaldos | Respaldo diario programado | `spatie/laravel-backup` | P2 |
 
 **Primera entrega (decidido el 14-nov).** Las fases 3 y 4 cubren factura nacional, notas crédito y débito, resoluciones, certificado, ambiente y consultas, más lo necesario para operarlas (firma y envío, PDF y correo, catálogos, planes, almacenamiento y paso a producción). RF-03, RF-04, RF-05, RF-07, RF-09 y RF-10 pasan a la fase 7. RF-18 (WhatsApp) es Enterprise.
@@ -156,7 +156,7 @@ Hay rutas del API original que cubren un mismo flujo con variantes, por ejemplo 
 - Comandos de consola `setup:token`, `setup:reset`, `setup:admin` y `expirations:notify`. En .NET pasan a un asistente de instalación inicial y a una tarea del Worker que avisa del vencimiento de certificados.
 - Monitoreo de peticiones lentas (`monitoring_slow_requests`): en .NET lo cubre OpenTelemetry.
 - Almacenamiento `local` y `s3` ([manual S3](https://manual.facturalatam.com/apidian/almacenamiento-s3/)), más un modo `dual` que menciona la guía de rendimiento.
-- El manual lista también nómina, API RIPS, Extractor V2, WhatsApp, servicios para la app y asistente de IA: son la base del alcance Enterprise (fase 7b).
+- El manual lista también nómina, API RIPS, Extractor V2, WhatsApp, servicios para la app y asistente de IA: son la base del alcance Enterprise (fases 7b a 7e).
 
 ## 5. Requisitos no funcionales
 
@@ -485,7 +485,7 @@ Cada fase termina en una puerta de salida medible. No se pasa a la siguiente sin
 | 4. Operación | Estados, Worker con reintentos, PDF, correo, almacenamiento, planes y consumo | Peticiones Postman de la primera entrega en verde (sección 13, revisión #9) |
 | 5. Panel Angular | Propietario, vendedor y cliente; configuración; paso a producción | Un flujo completo de alta de empresa y emisión sin usar el panel PHP |
 | 6. Endurecimiento | SQL Server, MySQL, Key Vault, Secrets Manager y Secret Manager, observabilidad, pruebas de carga, plantillas de despliegue | Plantillas de despliegue listas para Azure, AWS y GCP, validadas sin conexión, y almacenes de secretos probados con emuladores locales en Docker; el despliegue real, al elegir la nube (decisión del 19-nov, ver abajo) |
-| 7. Paridad completa (última) | 7a. Resto de Community: exportación, contingencia, AIU, mandato, transporte, documento soporte, lotes y eventos RADIAN; cierre de la referencia PHP y borrado de las rutas heredadas (`/api/ubl2.1/...` y demás). 7b. Enterprise: nómina, POS, RIPS, extractor de compras, roles avanzados, app móvil y WhatsApp; se especifica en detalle al empezar la 7b, porque de Enterprise no hay código fuente de referencia, solo el manual y la colección Postman. 7c. Piloto con una empresa real, lo último de la fase y del plan: empieza solo con la 7a y la 7b terminadas y probadas en habilitación, en la fecha que decida el dueño del producto | 7a y 7b: golden de cada variante, colección Postman completa (Community y Enterprise) en verde y pruebas de punta a punta en habilitación con la DIAN real. 7c (cierre): una empresa real emite en producción con ImpiFact |
+| 7. Paridad completa (última) | 7a. Resto de Community: exportación, contingencia, AIU, mandato, transporte, documento soporte, lotes y eventos RADIAN; cierre de la referencia PHP y borrado de las rutas heredadas (`/api/ubl2.1/...` y demás). Enterprise en cuatro subfases (división del 23-nov), cada una con su versión y su verificador independiente; cada una se especifica al empezar, porque de Enterprise no hay código fuente de referencia, solo el manual y la colección Postman. 7b. Plataforma y venta: paquetes por familia de documentos, panel de plataforma (alertas, monitoreo y logs), roles avanzados, pantallas del panel para AIU, mandato, transporte y exportación, respaldos y manual web. 7c. Nómina y su nota de ajuste, POS y documentos equivalentes. 7d. RIPS y extractor de facturas de compra. 7e. App móvil y WhatsApp. 7f. Piloto con una empresa real, lo último de la fase y del plan: empieza solo con la 7a a la 7e terminadas y probadas en habilitación, en la fecha que decida el dueño del producto | 7a a 7e: golden de cada variante nueva, ejemplos de la colección Postman como pruebas de `/api/v1` y pruebas de punta a punta en habilitación con la DIAN real para cada documento nuevo. 7f (cierre): una empresa real emite en producción con ImpiFact |
 
 ```mermaid
 flowchart LR
@@ -493,7 +493,7 @@ flowchart LR
   F1a --> F2["2. Base"] --> F3["3. Documentos"] --> F4["4. Operación"]
   F1a -.->|"con certificado<br/>y testSetId"| F1b["1b. Prototipo<br/>con DIAN"]
   F1b --> F4
-  F4 --> F5["5. Panel Angular"] --> F6["6. Endurecimiento"] --> F7a["7a. Resto de<br/>Community"] --> F7b["7b. Enterprise"] --> F7c["7c. Piloto con una<br/>empresa real (cierre)"]
+  F4 --> F5["5. Panel Angular"] --> F6["6. Endurecimiento"] --> F7a["7a. Resto de<br/>Community"] --> F7b["7b. Plataforma<br/>y venta"] --> F7c["7c. Nómina<br/>y POS"] --> F7d["7d. Salud<br/>y compras"] --> F7e["7e. App móvil<br/>y WhatsApp"] --> F7f["7f. Piloto con una<br/>empresa real (cierre)"]
 ```
 
 **Estado al 15-nov-2026.** Fase 0 cerrada (los pendientes de licencia, consulta regulatoria y reglas de totales no bloquean el desarrollo). Fase 1a cerrada: `ImpiFact.Dian` genera el XML de factura idéntico byte a byte a los 11 golden, calcula los 14 CUFE/CUDE y firma con XAdES-EPES; la firma la validan .NET y `xmlsec1`. Siguen la fase 1b (espera certificado y `testSetId`) y la fase 2.
@@ -621,14 +621,14 @@ El diseño visual del panel y el manual de uso con capturas (Playwright) siguen 
 
 ## Decisiones confirmadas (13-nov-2026)
 
-- **Origen de paridad:** repo público github.com/facturalatam/apidian (Community; licencia por confirmar, ver riesgos) + colección Postman como referencia de contrato. Lo Enterprise de la colección (nómina, RIPS, extractor, WhatsApp) va en la fase 7b, después del resto de Community.
+- **Origen de paridad:** repo público github.com/facturalatam/apidian (Community; licencia por confirmar, ver riesgos) + colección Postman como referencia de contrato. Lo Enterprise de la colección (nómina, RIPS, extractor, WhatsApp) va en las fases 7c a 7e, después del resto de Community.
 - **Datos:** sin migración de datos existentes; arranque desde cero (esquema nuevo, seeders de catálogos DIAN).
 - **Modelo comercial:** reventa con desarrollo propio y estándares de calidad nuevos → multi-empresa desde el día 1, planes/consumo y licencia propia.
 - **Clientes legados:** ninguno; no hay obligación de compatibilidad con las rutas públicas del PHP. Se conservan las rutas `/api/ubl2.1/*` solo como contrato de referencia y para los contract tests, no como promesa a terceros: no se documentan en OpenAPI y se borran en la fase 7; las rutas sin autenticación (sign/send/status) se cierran.
 - **Equipo:** una sola persona → la primera entrega se recorta a factura, notas crédito/débito, resoluciones, certificado, ambiente y consultas, contra habilitación DIAN. Confirmado el 14-nov: son las fases 3 y 4; el resto de Community pasa a la fase 7.
 - **Licencia del repositorio ImpiFact (14-nov):** se creó con Apache 2.0 de forma provisional. Hay que cambiarla por una licencia propia antes de vender o de publicar el código, porque Apache 2.0 permite a cualquiera usarlo y revenderlo.
-- **WhatsApp (14-nov):** Enterprise (fase 7b). Sale de la fase 4, de los contract tests y de la migración inicial.
-- **Alcance final y piloto (21-nov):** la fase 7 es la última y trae todo: el resto de Community (7a), Enterprise (7b) y, para cerrar, el piloto con una empresa real en producción (7c). No hay fase 8. El piloto es lo último del plan: no empieza hasta tener la 7a y la 7b terminadas y probadas en habilitación, y la fecha la decide el dueño del producto.
+- **WhatsApp (14-nov):** Enterprise (fase 7e desde el 23-nov). Sale de la fase 4, de los contract tests y de la migración inicial.
+- **Alcance final y piloto (21-nov):** la fase 7 es la última y trae todo: el resto de Community (7a), Enterprise (7b a 7e desde la división del 23-nov) y, para cerrar, el piloto con una empresa real en producción (7f). No hay fase 8. El piloto es lo último del plan: no empieza hasta tener la 7a a la 7e terminadas y probadas en habilitación, y la fecha la decide el dueño del producto.
 - **Credenciales DIAN:** aún sin certificado ni testSetId. La fase 1a (XML, CUFE, firma con certificado de prueba propio) avanza sin DIAN; el envío real a habilitación (fase 1b) queda bloqueado hasta tenerlos. Riesgo registrado.
 - **Pendiente:** ninguno. Proyecto personal sin fecha límite; las fases se miden por criterios de salida, no por calendario.
 

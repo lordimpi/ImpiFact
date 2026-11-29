@@ -17,7 +17,8 @@
     "noPeriodEnd": "Sin fecha de fin",
     "active": "Vigente",
     "expired": "Vencido",
-    "inactive": "Inactivo"
+    "inactive": "Inactivo",
+    "families": "Paquetes incluidos"
   },
   "periods": {
     "monthly": "Mensual",
@@ -37,6 +38,7 @@
     "equivalent_document": "Documento equivalente",
     "support_document": "Documento soporte",
     "events": "Eventos RADIAN",
+    "health_invoice": "Factura del sector salud",
     "other": "Otros ({{ kind }})"
   }
 }

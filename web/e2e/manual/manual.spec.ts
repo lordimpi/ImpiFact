@@ -1,7 +1,7 @@
 import { Locator, Page, expect, test } from '@playwright/test';
 import path from 'node:path';
 import { USER } from '../support/mock-api';
-import { COMPANY_ID, OTHER_COMPANY_ID, mockManualApi } from './manual-api';
+import { COMPANY_ID, FARMER, LOADED_CUFE, OTHER_COMPANY_ID, mockManualApi } from './manual-api';
 import { pickMenuItem, openMenu } from '../support/menu';
 import { pickOption } from '../support/select';
 
@@ -220,7 +220,7 @@ test.describe('administración de la plataforma', () => {
     await page.getByRole('button', { name: 'Nuevo plan' }).click();
     const planDialog = page.getByRole('dialog', { name: 'Nuevo plan' });
     await planDialog.getByLabel('Nombre').fill('Mensual 100');
-    await planDialog.getByLabel('Facturas y notas').fill('100');
+    await planDialog.getByRole('textbox', { name: 'Facturas y notas' }).fill('100');
     await shot(page, '15-plataforma-nuevo-plan');
     await planDialog.getByRole('button', { name: 'Cancelar' }).click();
 
@@ -239,6 +239,52 @@ test.describe('administración de la plataforma', () => {
       page.getByRole('table', { name: 'Usuarios de la empresa' }).getByText('Diana Peña Ospina'),
     ).toBeVisible();
     await shot(page, '17-plataforma-usuarios-empresa');
+  });
+
+  test('alertas, respaldos, monitoreo y auditoría', async ({ page }) => {
+    test.slow();
+    await signIn(page, '/plataforma/empresas', asPlatformAdmin);
+    const cards = page.getByRole('group', { name: 'Filtrar por alerta' });
+    await cards.getByRole('button', { name: /^Configuración incompleta/ }).click();
+    await expect(page).toHaveURL('/plataforma/empresas?alerta=incomplete_setup');
+    const table = page.getByRole('table', { name: 'Empresas de la plataforma' });
+    await expect(table.getByText('Lavandería Burbujas SAS')).toBeVisible();
+    await expect(table.getByText('Café La Montaña SAS')).toHaveCount(0);
+    await shot(page, '18-plataforma-alertas');
+
+    await cards.getByRole('button', { name: /^Todas/ }).click();
+    await expect(table.getByText('Café La Montaña SAS')).toBeVisible();
+    await pickMenuItem(page, 'Acciones de Café La Montaña SAS', 'Generar respaldo');
+    const backups = page.getByRole('dialog', { name: 'Respaldos de Café La Montaña SAS' });
+    await expect(backups).toContainText('Pendiente');
+    await expect(backups).toContainText('Listo');
+    await dismissToasts(page);
+    await shot(page, '18-plataforma-respaldos');
+    await page.keyboard.press('Escape');
+    await expect(backups).toBeHidden();
+
+    await mainNav(page).getByRole('link', { name: 'Monitoreo' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Monitoreo' })).toBeVisible();
+    await expect(page.getByText('Unable to connect to the remote server')).toBeVisible();
+    await shot(page, '19-plataforma-monitoreo');
+
+    await mainNav(page).getByRole('link', { name: 'Auditoría' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Registros de auditoría' }),
+    ).toBeVisible();
+    const logs = page.getByRole('table', { name: 'Registros de auditoría' });
+    await expect(logs.getByText('company.software_updated')).toBeVisible();
+    await shot(page, '19-plataforma-auditoria');
+
+    await logs
+      .getByRole('button', { name: /^Ver el detalle de/ })
+      .first()
+      .click();
+    const detail = page.getByRole('dialog', { name: 'Registro 318' });
+    await expect(detail.getByRole('region', { name: 'Cambios guardados' })).toContainText(
+      'pin_changed',
+    );
+    await shot(page, '19-plataforma-auditoria-detalle');
   });
 });
 
@@ -337,6 +383,17 @@ test.describe('configuración de la empresa', () => {
     await role.scrollIntoViewIfNeeded();
     await shot(page, '29-usuarios-nuevo');
   });
+
+  test('respaldos de la empresa', async ({ page }) => {
+    await signIn(page, '/');
+    await mainNav(page).getByRole('link', { name: 'Respaldos' }).click();
+    await expect(page).toHaveURL('/empresa/respaldos');
+    await expect(page.getByRole('heading', { level: 1, name: 'Respaldos' })).toBeVisible();
+    const table = page.getByRole('table', { name: 'Respaldos de la empresa' });
+    await expect(table.getByRole('row').nth(1)).toContainText('Listo');
+    await expect(table.getByRole('row').nth(2)).toContainText('Se conserva');
+    await shot(page, '29-respaldos-empresa');
+  });
 });
 
 test.describe('clientes y productos', () => {
@@ -373,6 +430,14 @@ test.describe('emisión', () => {
     test.slow();
     await signIn(page, '/documentos/nuevo');
     await expect(page.getByRole('heading', { level: 1, name: 'Emitir factura' })).toBeVisible();
+    // The list of invoice types, open; it closes without choosing, so the invoice stays standard.
+    const variant = page.getByRole('combobox', { name: 'Tipo de factura' });
+    await variant.click();
+    await expect(page.getByRole('option', { name: /^Factura de exportación/ })).toBeVisible();
+    await shot(page, '42-factura-tipos');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('option', { name: /^Factura de exportación/ })).toBeHidden();
+    await expect(variant).toHaveText('Factura estándar');
     await page.getByLabel('Buscar cliente').fill('mirador');
     await page.getByRole('button', { name: /Elegir Hotel Mirador del Valle SAS/ }).click();
     await expect(page.getByText('Cliente elegido')).toBeVisible();
@@ -433,6 +498,70 @@ test.describe('emisión', () => {
     await expect(page.getByTestId('payable')).toContainText('53.550,00');
     await shot(page, '45-nota-debito');
   });
+
+  test('documento soporte y nota de ajuste', async ({ page }) => {
+    test.slow();
+    await signIn(page, '/');
+    await mainNav(page).getByRole('link', { name: 'Documento soporte' }).click();
+    await expect(page).toHaveURL('/documentos/documento-soporte');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Emitir documento soporte' }),
+    ).toBeVisible();
+    await pickOption(page, page.getByRole('combobox', { name: 'Tipo de identificación' }), 'NIT');
+    await page.getByLabel('Número de identificación').fill(FARMER.identification_number);
+    await expect(page.getByLabel('Dígito de verificación')).toHaveValue(FARMER.dv);
+    await page.getByLabel('Nombre o razón social').fill(FARMER.name);
+    await page.getByLabel('Dirección').fill(FARMER.address);
+    await page.getByLabel('Teléfono').fill(FARMER.phone);
+    await page.getByLabel('Correo', { exact: true }).fill(FARMER.email);
+    await page.getByLabel('Matrícula mercantil').fill(FARMER.merchant_registration);
+    await page.getByLabel('Código postal').fill(FARMER.postal_zone_code);
+    await pickOption(
+      page,
+      page.getByRole('combobox', { name: 'Departamento', exact: true }),
+      'Antioquia',
+      'antio',
+    );
+    await pickOption(
+      page,
+      page.getByRole('combobox', { name: 'Ciudad', exact: true }),
+      'Medellín',
+      'mede',
+    );
+    const line = page.getByRole('group', { name: 'Línea 1' });
+    await line.getByLabel('Código').fill('CAF-PERG');
+    await line.getByLabel('Descripción').fill('Café pergamino seco (kg)');
+    await line.getByLabel('Cantidad').fill('250');
+    await line.getByLabel('Precio unitario').fill('18500');
+    await expect(page.getByTestId('payable')).toContainText('4.625.000,00');
+    await shot(page, '46-documento-soporte');
+    await shot(page, '46-documento-soporte-lineas', {
+      from: page.getByRole('heading', { name: 'Pago', exact: true }),
+    });
+
+    await page.getByRole('button', { name: 'Emitir documento soporte' }).click();
+    await expect(page).toHaveURL('/documentos/ds-0042');
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Documento soporte DSE42/ }),
+    ).toBeVisible();
+    await dismissToasts(page);
+    await shot(page, '47-documento-soporte-detalle');
+
+    await page.getByRole('link', { name: 'Emitir nota de ajuste' }).click();
+    await expect(page).toHaveURL('/documentos/nota-ajuste?soporte=ds-0042');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Emitir nota de ajuste' }),
+    ).toBeVisible();
+    await pickOption(
+      page,
+      page.getByRole('combobox', { name: /^Concepto de la corrección/ }),
+      'Ajuste de precio',
+    );
+    await expect(page.getByTestId('payable')).toContainText('4.625.000,00');
+    // The concept list keeps the focus after choosing: without it, no focus ring in the image.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await shot(page, '48-nota-ajuste');
+  });
 });
 
 test.describe('consulta de documentos', () => {
@@ -477,6 +606,96 @@ test.describe('consulta de documentos', () => {
     await signIn(page, '/documentos/d-1024');
     await expect(page.getByRole('heading', { level: 1, name: 'Factura CLM1024' })).toBeVisible();
     await shot(page, '55-celular-documento');
+  });
+});
+
+test.describe('documentos recibidos y eventos RADIAN', () => {
+  test('lista, carga por CUFE y acuse de recibo', async ({ page }) => {
+    await signIn(page, '/');
+    await mainNav(page).getByRole('link', { name: 'Documentos recibidos' }).click();
+    await expect(page).toHaveURL('/documentos/recibidos');
+    await expect(page.getByRole('row', { name: /EV20871/ })).toContainText('Bien recibido');
+    await expect(page.getByRole('row', { name: /PC7710/ })).toContainText('Sin eventos');
+    await shot(page, '57-recibidos-lista');
+
+    await page.getByRole('button', { name: 'Cargar por CUFE' }).click();
+    const load = page.getByRole('dialog', { name: 'Cargar factura por CUFE' });
+    await load.getByRole('textbox', { name: /CUFE/ }).fill(LOADED_CUFE);
+    await shot(page, '58-recibidos-cargar-cufe');
+    await load.getByRole('button', { name: 'Cargar factura' }).click();
+
+    await expect(page).toHaveURL('/documentos/recibidos/rd-05');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Factura recibida TA5531' }),
+    ).toBeVisible();
+    await dismissToasts(page);
+    await page.getByRole('button', { name: 'Acuse de recibo', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Acuse de recibo' });
+    await dialog.getByRole('button', { name: 'Continuar' }).click();
+    const confirm = page.getByRole('alertdialog', {
+      name: '¿Registrar «Acuse de recibo de la factura» ante la DIAN?',
+    });
+    await expect(confirm).toBeVisible();
+    await shot(page, '59-recibida-confirmar');
+
+    await confirm.getByRole('button', { name: 'Registrar en la DIAN' }).click();
+    await expect(
+      page.getByText('La DIAN registró el evento «Acuse de recibo de la factura».'),
+    ).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Historial de eventos RADIAN' })).toContainText(
+      'Acuse de recibo de la factura (030)',
+    );
+    await expect(page.getByRole('button', { name: 'Recibo del bien o servicio' })).toBeEnabled();
+    await dismissToasts(page);
+    // From the history down: the event registered and the next steps of «Registrar un evento».
+    await shot(page, '59-recibida-detalle', {
+      from: page.getByRole('heading', { name: 'Eventos RADIAN' }),
+      offset: 140,
+    });
+  });
+
+  test('reclamo y factura de contado', async ({ page }) => {
+    await signIn(page, '/documentos/recibidos/rd-04');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Factura recibida EV20871' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Reclamar' }).click();
+    const claim = page.getByRole('dialog', { name: 'Reclamar la factura' });
+    await pickOption(
+      page,
+      claim.getByRole('combobox', { name: /Motivo del reclamo/ }),
+      '02 · Mercancía no entregada totalmente',
+    );
+    await shot(page, '59-recibida-reclamo');
+    await claim.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(claim).toBeHidden();
+
+    await page.goto('/documentos/recibidos/rd-03');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Factura recibida PC7710' }),
+    ).toBeVisible();
+    const notice = page.getByText('Los eventos RADIAN solo aplican a facturas a crédito.', {
+      exact: false,
+    });
+    await expect(notice).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Acuse de recibo', exact: true })).toBeDisabled();
+    await shot(page, '59-recibida-contado', {
+      from: page.getByRole('heading', { name: 'Registrar un evento' }),
+    });
+  });
+
+  test('eventos RADIAN de una factura emitida', async ({ page }) => {
+    await signIn(page, '/documentos/d-1024');
+    await expect(page.getByRole('heading', { level: 1, name: 'Factura CLM1024' })).toBeVisible();
+    const card = page.getByRole('heading', { name: 'Eventos RADIAN' });
+    await expect(
+      page.getByText('La empresa no ha registrado eventos sobre esta factura.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Consultar en la DIAN' }).click();
+    await expect(page.getByRole('table', { name: 'Eventos registrados en la DIAN' })).toContainText(
+      'Recibo del bien',
+    );
+    await shot(page, '60-factura-eventos-radian', { from: card });
   });
 });
 

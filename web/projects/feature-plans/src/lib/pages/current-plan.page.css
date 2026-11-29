@@ -72,3 +72,12 @@
   margin-block-end: var(--if-space-1);
   font-weight: var(--if-font-weight-medium);
 }
+
+/* Packages of the plan: a short list of family names. */
+/* A plain vertical list: wrapped flex items put each bullet on top of the previous package name. */
+.plan-families {
+  display: grid;
+  gap: var(--if-space-1);
+  margin: 0;
+  padding-inline-start: var(--if-space-4);
+}

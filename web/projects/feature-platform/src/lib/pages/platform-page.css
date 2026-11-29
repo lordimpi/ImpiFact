@@ -108,3 +108,23 @@
   color: var(--if-color-primary);
   font-weight: var(--if-font-weight-medium);
 }
+
+/* Packages of the plan form: one family per row, its box and, when ticked, its quantity. */
+.platform-packages {
+  display: grid;
+  gap: var(--if-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform-package {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0 var(--if-space-3);
+  align-items: start;
+}
+
+.platform-package ui-checkbox {
+  padding-block-start: var(--if-space-2);
+}

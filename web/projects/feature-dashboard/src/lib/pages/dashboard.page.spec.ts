@@ -149,6 +149,21 @@ describe('DashboardPage', () => {
     expect(within(resolutions).getByText(/Nota de ajuste DS NDS/)).toBeTruthy();
   });
 
+  it('names the quota of the health-sector invoice package', async () => {
+    const { http } = await renderDashboardRoute('/');
+    (await expectRequest(http, SUMMARY_URL)).flush({
+      ...SUMMARY,
+      plan: {
+        ...SUMMARY.plan,
+        families: ['invoice', 'health_invoice'],
+        quotas: [{ kind: 'health_invoice', used: 1, limit: 50, remaining: 49 }],
+      },
+    });
+
+    const meter = await screen.findByRole('meter', { name: 'Factura del sector salud' });
+    expect(meter.getAttribute('aria-valuetext')).toBe('1 de 50 usados, quedan 49');
+  });
+
   it('shows the empty states of a new company', async () => {
     const { http } = await renderDashboardRoute('/');
     (await expectRequest(http, SUMMARY_URL)).flush({
@@ -176,6 +191,42 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     (await expectRequest(http, SUMMARY_URL)).flush(SUMMARY);
     expect(await screen.findByText('Pyme 300')).toBeTruthy();
+  });
+
+  it.each([['admin'], ['billing_assistant'], ['accountant']])(
+    'shows the dashboard to the %s of the company',
+    async (role) => {
+      const { http } = await renderDashboardRoute('/', { roles: [role] });
+      (await expectRequest(http, SUMMARY_URL)).flush(SUMMARY);
+
+      expect(await screen.findByText('Pyme 300')).toBeTruthy();
+    },
+  );
+
+  it('offers the billing assistant to issue an invoice and the accountant only the plan', async () => {
+    const empty = { ...SUMMARY, current_month: { month: '2026-11', total: 0, by_status: [] } };
+    const assistant = await renderDashboardRoute('/', {
+      roles: ['billing_assistant'],
+      scopes: ['documents:read', 'invoices:write'],
+    });
+    (await expectRequest(assistant.http, SUMMARY_URL)).flush(empty);
+
+    expect(await screen.findByRole('link', { name: 'Emitir una factura' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ver el plan' })).toBeNull();
+  });
+
+  it('links the plan for the accountant, who issues nothing', async () => {
+    const { http } = await renderDashboardRoute('/', {
+      roles: ['accountant'],
+      scopes: ['documents:read'],
+    });
+    (await expectRequest(http, SUMMARY_URL)).flush({
+      ...SUMMARY,
+      current_month: { month: '2026-11', total: 0, by_status: [] },
+    });
+
+    expect(await screen.findByRole('link', { name: 'Ver el plan' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Emitir una factura' })).toBeNull();
   });
 
   it('leaves the root route to the home page for other roles', async () => {

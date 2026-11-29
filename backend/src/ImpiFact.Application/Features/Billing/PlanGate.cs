@@ -21,10 +21,12 @@ internal sealed class PlanGate(IPlanStore plans, IClock clock) : IPlanGate
 
         var plan = current.Plan.Plan;
         return PlanRules.Check(
-                plan.IsActive, plan.Period, current.StartsAt, current.EndsAt, current.QuantityOf(kind), current.UsedOf(kind), clock.UtcNow) switch
+                plan.IsActive, plan.Period, current.StartsAt, current.EndsAt, current.Includes(kind), current.QuantityOf(kind),
+                current.UsedOf(kind), clock.UtcNow) switch
         {
             PlanAllowance.Allowed => null,
             PlanAllowance.PlanInactive => BillingErrors.PlanInactive,
+            PlanAllowance.FamilyNotIncluded => BillingErrors.FamilyNotIncluded(kind),
             PlanAllowance.MonthlyLimitReached => BillingErrors.MonthlyLimitReached,
             PlanAllowance.YearlyLimitReached => BillingErrors.YearlyLimitReached,
             _ => BillingErrors.PackageLimitReached,

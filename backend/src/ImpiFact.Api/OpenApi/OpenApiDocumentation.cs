@@ -135,6 +135,13 @@ internal static class OpenApiDocumentation
         }
 
         var policies = metadata.OfType<IAuthorizeData>().Select(data => data.Policy).OfType<string>().Distinct().ToList();
+        // documents:write already covers the invoices policy: a route that asks for both (the support document family)
+        // only needs documents:write.
+        if (policies.Contains(ApiScopes.DocumentsWrite))
+        {
+            policies.Remove(IdentityPolicies.IssueInvoices);
+        }
+
         var permission = anonymous ? "no pide credencial." : policies.Count == 0
             ? "cualquier credencial válida."
             : string.Join(" y ", policies.Select(PermissionOf)) + ".";
@@ -173,6 +180,7 @@ internal static class OpenApiDocumentation
         ApiScopes.Platform => $"alcance `{ApiScopes.Platform}` con una llave de plataforma (sin empresa)",
         IdentityPolicies.ManageCredentials =>
             $"`{ApiScopes.ConfigWrite}` con una credencial de empresa, o `{ApiScopes.Platform}` con una credencial de plataforma",
+        IdentityPolicies.IssueInvoices => $"alcance `{ApiScopes.DocumentsWrite}` o `{ApiScopes.InvoicesWrite}`",
         _ => $"alcance `{policy}`",
     };
 }

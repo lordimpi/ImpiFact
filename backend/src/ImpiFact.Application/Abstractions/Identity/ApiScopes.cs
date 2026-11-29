@@ -15,8 +15,26 @@ public static class ApiScopes
     /// <summary>Cambiar la configuración de la empresa: datos, ambiente, software, certificado y resoluciones.</summary>
     public const string ConfigWrite = "config:write";
 
+    /// <summary>
+    /// Emitir solo facturas (con todas sus variantes) y sus notas crédito y débito, con sus lotes, el cálculo, la vista
+    /// previa y los maestros que necesitan (fase 7b). No emite documento soporte ni su nota de ajuste, no envía eventos
+    /// RADIAN y no configura. <see cref="DocumentsWrite"/> lo incluye: toda ruta que acepta este alcance también acepta
+    /// <c>documents:write</c>.
+    /// </summary>
+    public const string InvoicesWrite = "invoices:write";
+
     /// <summary>Administrar la plataforma (empresas, planes y revendedores). Solo lo tienen las llaves sin empresa.</summary>
     public const string Platform = "platform:*";
 
-    public static IReadOnlyList<string> All { get; } = [DocumentsWrite, DocumentsRead, ConfigWrite, Platform];
+    public static IReadOnlyList<string> All { get; } = [DocumentsWrite, DocumentsRead, ConfigWrite, Platform, InvoicesWrite];
+
+    /// <summary>
+    /// Si una credencial con <paramref name="held"/> cubre <paramref name="scope"/>: lo tiene, o es
+    /// <see cref="InvoicesWrite"/> y tiene <see cref="DocumentsWrite"/>, que lo incluye.
+    /// </summary>
+    public static bool Covers(IEnumerable<string> held, string scope)
+    {
+        var scopes = held as ICollection<string> ?? [.. held];
+        return scopes.Contains(scope) || (scope == InvoicesWrite && scopes.Contains(DocumentsWrite));
+    }
 }

@@ -102,11 +102,15 @@ public static class IssuerSetup
         ["email"] = email,
     };
 
-    /// <summary>La empresa golden (NIT 900000001-2) o, con otro NIT, una igual con otro correo.</summary>
+    /// <summary>
+    /// La empresa golden (NIT 900000001-2) o, con otro NIT, una igual con otro correo. Sin <paramref name="api"/> se crea
+    /// en la API de las pruebas de emisión.
+    /// </summary>
     public static async Task<Issuer> CreateAsync(
-        string nit, string dv, bool withCertificate = true, bool withSoftware = true, IEnumerable<object>? resolutions = null)
+        string nit, string dv, bool withCertificate = true, bool withSoftware = true, IEnumerable<object>? resolutions = null,
+        CompanyApiFactory? api = null)
     {
-        var api = DocumentIssueHost.Api;
+        api ??= DocumentIssueHost.Api;
         using var platform = await api.ClientWithNewKeyAsync(null, ApiScopes.Platform);
         using var created = await platform.PostAsJsonAsync($"/api/v1/companies/{nit}/{dv}", GoldenCompanyBody(nit == GoldenNit ? "golden@example.com" : $"{nit}@example.com"));
         Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.OK), await created.Content.ReadAsStringAsync());

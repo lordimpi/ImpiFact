@@ -4,6 +4,7 @@ using ImpiFact.Application.Abstractions.Persistence;
 using ImpiFact.Application.Features.Dashboard;
 using ImpiFact.Application.Features.Documents.Queries;
 using ImpiFact.Domain.Billing;
+using ImpiFact.Domain.Common;
 using ImpiFact.Domain.Documents;
 using ImpiFact.Infrastructure.Persistence;
 
@@ -68,8 +69,11 @@ internal sealed class DashboardReads(IReadConnectionFactory connections, IPlanSt
             .Order()
             .Select(kind => new DashboardQuota(kind, current.UsedOf(kind), unlimited ? null : current.QuantityOf(kind)))
             .ToList();
+        // Las mismas familias que deja emitir IPlanGate: el plan sin límites las incluye todas.
+        var families = PlanFamilies.All.Where(kind => unlimited || current.Includes(kind)).ToList();
         return new DashboardPlan(
-            plan.Name, PeriodName(plan.Period), plan.IsActive, current.StartsAt, PlanRules.PeriodEnd(plan.Period, current.StartsAt, current.EndsAt), quotas);
+            plan.Name, PeriodName(plan.Period), plan.IsActive, current.StartsAt, PlanRules.PeriodEnd(plan.Period, current.StartsAt, current.EndsAt), quotas,
+            families);
     }
 
     public async Task<DashboardCertificate?> FindActiveCertificateAsync(Guid companyId, CancellationToken ct)

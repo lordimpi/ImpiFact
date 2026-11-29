@@ -22,8 +22,26 @@ internal static class IdentityAccess
         || (tenant is { Actor: ActorType.User, CompanyId: null, UserId: { } userId }
             && (await users.GetRolesAsync(userId, ct)).PlatformRoles.Contains(RoleNames.PlatformAdmin));
 
-    /// <summary>Un usuario del panel con el rol <c>owner</c> en la empresa activa.</summary>
-    public static async Task<bool> IsCompanyOwnerAsync(ITenantContext tenant, IUserStore users, CancellationToken ct) =>
-        tenant is { Actor: ActorType.User, CompanyId: { } companyId, UserId: { } userId }
-        && (await users.GetRolesAsync(userId, ct)).RolesIn(companyId).Contains(RoleNames.Owner);
+    /// <summary>
+    /// Un usuario del panel que administra la empresa activa: con el rol <c>owner</c> o, desde la fase 7b, <c>admin</c>.
+    /// Los dos crean y revocan API keys y manejan los usuarios; qué no puede hacer el administrador con los dueños lo
+    /// decide cada caso de uso con <see cref="CompanyManagerRoleAsync"/>.
+    /// </summary>
+    public static async Task<bool> IsCompanyManagerAsync(ITenantContext tenant, IUserStore users, CancellationToken ct) =>
+        await CompanyManagerRoleAsync(tenant, users, ct) is not null;
+
+    /// <returns>
+    /// <c>owner</c> si el usuario del panel es dueño de la empresa activa (gana si también es administrador),
+    /// <c>admin</c> si es su administrador, o <see langword="null"/> si no la administra o no es un usuario del panel.
+    /// </returns>
+    public static async Task<string?> CompanyManagerRoleAsync(ITenantContext tenant, IUserStore users, CancellationToken ct)
+    {
+        if (tenant is not { Actor: ActorType.User, CompanyId: { } companyId, UserId: { } userId })
+        {
+            return null;
+        }
+
+        var roles = (await users.GetRolesAsync(userId, ct)).RolesIn(companyId);
+        return roles.Contains(RoleNames.Owner) ? RoleNames.Owner : roles.Contains(RoleNames.Admin) ? RoleNames.Admin : null;
+    }
 }

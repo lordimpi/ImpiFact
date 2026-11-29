@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
@@ -18,9 +19,15 @@ namespace ImpiFact.Application.Features.Companies.CreateCompany;
 /// El PHP devolvía como <c>token</c> un <c>sha256(NIT)</c> que cualquiera podía calcular («php-rules» 5.1.2). Aquí
 /// el <c>token</c> es una API key aleatoria de la empresa con los alcances de una integración (emitir y consultar
 /// documentos y cambiar su configuración); de ella solo se guarda el resumen.
+/// <para>
+/// Auditoría (fase 7b, S3.4): el alta deja <c>company.created</c> con los datos de la empresa y <c>api_key.created</c>
+/// con el nombre y los alcances de la primera llave (nunca su texto ni su resumen); la actualización deja
+/// <c>company.updated</c> con lo que cambió. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que
+/// arman el caso de uso a mano.
+/// </para>
 /// </remarks>
 internal sealed class CreateCompanyHandler(
-    ICompanyRepository companies, ITenantContext tenant, IApiKeyGenerator apiKeys, IApiKeyStore apiKeyStore)
+    ICompanyRepository companies, ITenantContext tenant, IApiKeyGenerator apiKeys, IApiKeyStore apiKeyStore, IAuditTrail? audit = null)
     : IHandler<CreateCompanyCommand, CompanySavedResponse>
 {
     /// <summary>
@@ -61,8 +68,10 @@ internal sealed class CreateCompanyHandler(
         var liabilityIds = request.NormalizedLiabilityIds();
         if (existing is not null)
         {
+            var before = await CompanyWriter.AuditDataAsync(companies, existing, ct);
             CompanyWriter.Apply(existing, request, CompanyWriter.TaxIdFor(request, existing.TaxId));
             await CompanyWriter.SyncLiabilitiesAsync(companies, existing.Id, liabilityIds, ct);
+            CompanyWriter.RecordUpdate(audit, existing, before, liabilityIds);
             var environments = await companies.GetEnvironmentsAsync(existing.Id, ct);
             return new CompanySavedResponse { Created = false, Company = CompanyWriter.Response(existing, liabilityIds, environments) };
         }
@@ -88,9 +97,11 @@ internal sealed class CreateCompanyHandler(
         // La llave la guarda Identity, dueño de la tabla api_keys, a través de su puerto (regla 4: ningún módulo
         // escribe las tablas de otro). Se guarda en la misma transacción que la empresa.
         var key = apiKeys.Generate();
+        var keyId = Guid.CreateVersion7();
         await apiKeyStore.AddAsync(
-            new NewApiKey(Guid.CreateVersion7(), company.Id, InitialApiKeyName, key.DisplayPrefix, key.Hash, InitialApiKeyScopes, ExpiresAt: null, tenant.UserId),
+            new NewApiKey(keyId, company.Id, InitialApiKeyName, key.DisplayPrefix, key.Hash, InitialApiKeyScopes, ExpiresAt: null, tenant.UserId),
             ct);
+        RecordCreation(company, liabilityIds, keyId);
 
         return new CompanySavedResponse
         {
@@ -98,6 +109,25 @@ internal sealed class CreateCompanyHandler(
             Token = key.PlainText,
             Company = CompanyWriter.Response(company, liabilityIds, newEnvironments),
         };
+    }
+
+    private void RecordCreation(Company company, IReadOnlyList<int> liabilityIds, Guid keyId)
+    {
+        var data = new Dictionary<string, object?> { ["nit"] = company.IdentificationNumber };
+        foreach (var (field, value) in CompanyAudit.Data(company, liabilityIds))
+        {
+            data[field] = value;
+        }
+
+        var companyId = company.Id.ToString();
+        audit?.Record(new AuditEntry(AuditActions.CompanyCreated, AuditEntityTypes.Company, companyId, company.Id, AuditChanges.Of(data)));
+        audit?.Record(new AuditEntry(AuditActions.ApiKeyCreated, AuditEntityTypes.ApiKey, keyId.ToString(), company.Id, AuditChanges.Of(
+            new Dictionary<string, object?>
+            {
+                ["name"] = InitialApiKeyName,
+                ["scopes"] = InitialApiKeyScopes,
+                ["expires_at"] = null,
+            })));
     }
 
     private static List<CompanyEnvironment> InitialEnvironments(Guid companyId, CreateCompanyCommand request) =>

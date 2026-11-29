@@ -8,6 +8,21 @@
 
   <div class="issue-layout">
     <div class="issue-main">
+      <ui-card [title]="'documents.issue.variant.title' | transloco">
+        <ui-field
+          [label]="'documents.issue.variant.label' | transloco"
+          [help]="'documents.issue.variant.help' | transloco"
+          [hint]="variantHint()"
+          required
+        >
+          <ui-select
+            [options]="variants()"
+            [value]="variant()"
+            (valueChange)="chooseVariant($event)"
+          />
+        </ui-field>
+      </ui-card>
+
       <ui-card [title]="'documents.issue.customer' | transloco">
         @if (customer(); as chosen) {
           <div class="issue-chosen">
@@ -82,9 +97,18 @@
         </div>
       </ui-card>
 
-      <!-- Its own chunk, loaded right after the page: keeps the feature bundle within its size budget. -->
-      @defer (on immediate) {
-        <feat-health-fields [health]="healthForm" />
+      <!-- Each variant's fields are their own chunk, loaded when chosen: keeps the feature bundle within its budget. -->
+      @switch (variant()) {
+        @case ('health') {
+          @defer (on immediate) {
+            <feat-health-fields [health]="healthForm" />
+          }
+        }
+        @case ('aiu') {
+          @defer (on immediate) {
+            <feat-aiu-fields [lineNames]="lineNames()" (addLines)="addLines($event)" />
+          }
+        }
       }
 
       <ui-card [title]="'documents.issue.lines' | transloco">
@@ -118,6 +142,25 @@
           }
         </div>
       </ui-card>
+
+      <!-- Per-line data of the variant, after the lines it describes. -->
+      @switch (variant()) {
+        @case ('mandate') {
+          @defer (on immediate) {
+            <feat-mandate-fields [lineNames]="lineNames()" />
+          }
+        }
+        @case ('transport') {
+          @defer (on immediate) {
+            <feat-transport-fields [lineNames]="lineNames()" />
+          }
+        }
+        @case ('export') {
+          @defer (on immediate) {
+            <feat-export-fields [lineNames]="lineNames()" />
+          }
+        }
+      }
 
       <ui-card [title]="'documents.issue.notes' | transloco">
         <ui-field
@@ -196,9 +239,14 @@
             block
             [label]="'documents.issue.preview' | transloco"
             [loading]="previewing()"
-            [disabled]="!canIssue() || previewing()"
+            [disabled]="!canIssue() || !canPreview() || previewing()"
             (pressed)="preview()"
           />
+          @if (!canPreview()) {
+            <p class="doc-muted doc-small">
+              {{ 'documents.issue.variant.noPreview' | transloco }}
+            </p>
+          }
         </div>
       </div>
     </ui-card>

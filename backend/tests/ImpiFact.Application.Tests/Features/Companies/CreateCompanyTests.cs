@@ -51,7 +51,7 @@ public sealed class CreateCompanyTests
         await Handle(CompanySamples.Create());
 
         var environments = _companies.AddedOf<CompanyEnvironment>().ToList();
-        Assert.That(environments.Select(environment => environment.DocumentKind), Is.EquivalentTo(Enum.GetValues<DocumentKind>()));
+        Assert.That(environments.Select(environment => environment.DocumentKind), Is.EquivalentTo(Enum.GetValues<DocumentKind>().Where(kind => kind != DocumentKind.HealthInvoice)));
         Assert.That(environments.Select(environment => environment.TypeEnvironmentId), Is.All.EqualTo(2));
     }
 

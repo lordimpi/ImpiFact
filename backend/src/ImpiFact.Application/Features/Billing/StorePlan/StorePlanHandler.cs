@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Billing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Results;
@@ -16,7 +17,8 @@ namespace ImpiFact.Application.Features.Billing.StorePlan;
 /// Dos correcciones al PHP: el nombre único no choca consigo mismo al actualizar (la regla <c>unique</c> del PHP no
 /// excluía el plan que se actualiza), y un plan nuevo sin nombre es un error de validación y no un 500.
 /// </remarks>
-internal sealed class StorePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock) : IHandler<StorePlanCommand, PlanSavedResponse>
+internal sealed class StorePlanHandler(IPlanStore plans, ITenantContext tenant, IClock clock, IAuditTrail? audit = null)
+    : IHandler<StorePlanCommand, PlanSavedResponse>
 {
     public async Task<Result<PlanSavedResponse>> HandleAsync(StorePlanCommand request, CancellationToken ct)
     {
@@ -40,7 +42,8 @@ internal sealed class StorePlanHandler(IPlanStore plans, ITenantContext tenant, 
 
         var values = new PlanValues(
             (PlanPeriod)request.Period!.Value, request.State ?? true, request.Observations, request.QtyDocsInvoice!.Value,
-            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value);
-        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, plan, id, name, values, clock.UtcNow, ct) };
+            request.QtyDocsPayroll!.Value, request.QtyDocsRadian!.Value, request.QtyDocsDs!.Value, request.QtyDocsHealth,
+            StorePlanValidator.KindsOf(request.Families));
+        return new PlanSavedResponse { Plan = await PlanWriter.SaveAsync(plans, plan, id, name, values, clock.UtcNow, ct, audit) };
     }
 }

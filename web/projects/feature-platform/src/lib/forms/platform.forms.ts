@@ -31,6 +31,12 @@ export interface PlanModel {
   qty_docs_payroll: string;
   qty_docs_radian: string;
   qty_docs_ds: string;
+  qty_docs_health: string;
+  include_invoice: boolean;
+  include_payroll: boolean;
+  include_events: boolean;
+  include_support_document: boolean;
+  include_health_invoice: boolean;
   state: boolean;
   observations: string;
 }
@@ -43,6 +49,7 @@ export const PLAN_FIELDS: readonly (keyof PlanModel & string)[] = [
   'qty_docs_payroll',
   'qty_docs_radian',
   'qty_docs_ds',
+  'qty_docs_health',
   'observations',
 ];
 
@@ -51,7 +58,37 @@ export const QUANTITY_FIELDS = [
   'qty_docs_payroll',
   'qty_docs_radian',
   'qty_docs_ds',
+  'qty_docs_health',
 ] as const;
+
+/**
+ * Paquetes que se venden en un plan (fase 7b, S2.1): la familia del Api, la casilla que la incluye, su campo de
+ * cantidad y la clave de sus textos. Un plan incluye una familia si está marcada; las demás no se pueden emitir.
+ */
+export const PLAN_PACKAGES = [
+  { family: 'invoice', include: 'include_invoice', quantity: 'qty_docs_invoice', text: 'invoice' },
+  { family: 'payroll', include: 'include_payroll', quantity: 'qty_docs_payroll', text: 'payroll' },
+  { family: 'events', include: 'include_events', quantity: 'qty_docs_radian', text: 'radian' },
+  {
+    family: 'support_document',
+    include: 'include_support_document',
+    quantity: 'qty_docs_ds',
+    text: 'ds',
+  },
+  {
+    family: 'health_invoice',
+    include: 'include_health_invoice',
+    quantity: 'qty_docs_health',
+    text: 'health',
+  },
+] as const;
+
+export type PlanPackage = (typeof PLAN_PACKAGES)[number];
+
+/** Verdadero si el modelo no incluye ninguna familia: el Api lo rechaza. */
+export function withoutFamilies(model: PlanModel): boolean {
+  return PLAN_PACKAGES.every((item) => !model[item.include]);
+}
 
 /** Plan nuevo: sin id, que lo asigna el Api al crearlo (`createPlan`). */
 export function emptyPlan(): PlanModel {
@@ -63,6 +100,13 @@ export function emptyPlan(): PlanModel {
     qty_docs_payroll: '',
     qty_docs_radian: '',
     qty_docs_ds: '',
+    qty_docs_health: '',
+    // Un plan nuevo tiene las cuatro familias de siempre; la factura del sector salud es un paquete aparte.
+    include_invoice: true,
+    include_payroll: true,
+    include_events: true,
+    include_support_document: true,
+    include_health_invoice: false,
     state: true,
     observations: '',
   };
@@ -79,6 +123,12 @@ export function planModel(plan: PlatformPlan): PlanModel {
     qty_docs_payroll: text(plan.qtyPayroll),
     qty_docs_radian: text(plan.qtyRadian),
     qty_docs_ds: text(plan.qtyDs),
+    qty_docs_health: text(plan.qtyHealth),
+    include_invoice: plan.families.includes('invoice'),
+    include_payroll: plan.families.includes('payroll'),
+    include_events: plan.families.includes('events'),
+    include_support_document: plan.families.includes('support_document'),
+    include_health_invoice: plan.families.includes('health_invoice'),
     state: plan.active,
     observations: plan.observations ?? '',
   };
@@ -114,15 +164,25 @@ export function planCommand(model: PlanModel): StorePlanCommand {
   return { id: Number(model.id), ...newPlanCommand(model) };
 }
 
-/** Cuerpo de `createPlan` (`POST /plans`): sin id, que lo asigna el Api. */
+/**
+ * Cuerpo de `createPlan` (`POST /plans`): sin id, que lo asigna el Api. Lleva siempre `families`, las familias marcadas.
+ * Una familia de `qty_docs_*` que no está marcada va con 0 (el Api pide los cuatro campos del PHP); la cantidad de salud
+ * solo va si el paquete está marcado.
+ */
 export function newPlanCommand(model: PlanModel): CreatePlanCommand {
+  const included = (item: PlanPackage) => model[item.include];
+  const quantity = (item: PlanPackage) =>
+    included(item) ? optionalNumber(model[item.quantity]) : 0;
+  const [invoice, payroll, events, supportDocument, health] = PLAN_PACKAGES;
   return {
     name: model.name.trim(),
     period: Number(model.period),
-    qty_docs_invoice: optionalNumber(model.qty_docs_invoice),
-    qty_docs_payroll: optionalNumber(model.qty_docs_payroll),
-    qty_docs_radian: optionalNumber(model.qty_docs_radian),
-    qty_docs_ds: optionalNumber(model.qty_docs_ds),
+    families: PLAN_PACKAGES.filter(included).map((item) => item.family),
+    qty_docs_invoice: quantity(invoice),
+    qty_docs_payroll: quantity(payroll),
+    qty_docs_radian: quantity(events),
+    qty_docs_ds: quantity(supportDocument),
+    ...(included(health) ? { qty_docs_health: optionalNumber(model.qty_docs_health) } : {}),
     state: model.state,
     observations: model.observations.trim() === '' ? null : model.observations.trim(),
   };

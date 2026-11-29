@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Companies;
 using ImpiFact.Application.Abstractions.Documents;
 using ImpiFact.Application.Abstractions.Handlers;
@@ -19,8 +21,16 @@ namespace ImpiFact.Application.Features.Companies.UpsertResolution;
 /// Brecha del modelo: <c>resolution_number</c> y <c>resolution_date</c> son obligatorios en la tabla, pero el PHP
 /// los deja vacíos en las resoluciones que no son de factura (por ejemplo las de notas crédito). Mientras el modelo
 /// no los haga opcionales se guardan un número vacío y la fecha de hoy en Colombia.
+/// <para>
+/// Auditoría (fase 7b, S3.4): <c>company.resolution_created</c> con los datos de la resolución nueva o
+/// <c>company.resolution_updated</c> con los campos que cambiaron; si nada cambió, no queda registro. La clave técnica
+/// nunca va: solo <c>technical_key_changed</c>. Las otras resoluciones que quedan inactivas van en
+/// <c>deactivated_resolution_ids</c>. El parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el
+/// caso de uso a mano.
+/// </para>
 /// </remarks>
-internal sealed class UpsertResolutionHandler(ICompanyRepository companies, INumberingSequences numbering, ITenantContext tenant)
+internal sealed class UpsertResolutionHandler(
+    ICompanyRepository companies, INumberingSequences numbering, ITenantContext tenant, IAuditTrail? audit = null)
     : IHandler<UpsertResolutionCommand, ResolutionSavedResponse>
 {
     public async Task<Result<ResolutionSavedResponse>> HandleAsync(UpsertResolutionCommand request, CancellationToken ct)
@@ -40,6 +50,10 @@ internal sealed class UpsertResolutionHandler(ICompanyRepository companies, INum
 
         var existing = await companies.GetResolutionsAsync(companyId, documentTypeId, typeEnvironmentId, ct);
         var resolution = existing.FirstOrDefault(row => row.ResolutionNumber == number && row.Prefix == prefix);
+        var created = resolution is null;
+        var before = resolution is null ? new Dictionary<string, object?>() : CompanyAudit.ResolutionData(resolution);
+        var technicalKeyBefore = resolution?.TechnicalKey;
+        var deactivated = new List<Guid>();
         if (resolution is null)
         {
             // El id se fija aquí, antes de guardar, porque la clave del consecutivo lo incluye.
@@ -59,6 +73,11 @@ internal sealed class UpsertResolutionHandler(ICompanyRepository companies, INum
         {
             foreach (var other in existing.Where(row => !ReferenceEquals(row, resolution)))
             {
+                if (other.IsActive)
+                {
+                    deactivated.Add(other.Id);
+                }
+
                 other.IsActive = false;
             }
         }
@@ -71,7 +90,33 @@ internal sealed class UpsertResolutionHandler(ICompanyRepository companies, INum
         resolution.ValidTo = UpsertResolutionValidator.ParseDate(request.DateTo);
         resolution.IsActive = true;
         await numbering.OpenForResolutionAsync(companyId, resolution.Id, resolution.RangeFrom, ct);
+        Record(companyId, resolution, created, before, technicalKeyBefore, deactivated);
 
         return new ResolutionSavedResponse { Resolution = CompanyMapper.Map<ResolutionResponse>(resolution) };
+    }
+
+    private void Record(
+        Guid companyId, Resolution resolution, bool created, Dictionary<string, object?> before, string? technicalKeyBefore, List<Guid> deactivated)
+    {
+        var changes = AuditChanges.Diff(before, CompanyAudit.ResolutionData(resolution)) ?? new JsonObject();
+        if ((created && resolution.TechnicalKey is not null) || (!created && resolution.TechnicalKey != technicalKeyBefore))
+        {
+            changes["technical_key_changed"] = true;
+        }
+
+        if (deactivated.Count > 0)
+        {
+            changes["deactivated_resolution_ids"] = new JsonArray([.. deactivated.Select(id => JsonValue.Create(id.ToString()))]);
+        }
+
+        if (changes.Count > 0)
+        {
+            audit?.Record(new AuditEntry(
+                created ? AuditActions.CompanyResolutionCreated : AuditActions.CompanyResolutionUpdated,
+                AuditEntityTypes.Resolution,
+                resolution.Id.ToString(),
+                companyId,
+                changes));
+        }
     }
 }

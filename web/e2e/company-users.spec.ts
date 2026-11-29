@@ -142,10 +142,8 @@ test('the owner creates a seller, changes a role and deactivates a user after co
     },
   ]);
 
-  // Change a role.
-  await userRow(page, 'carlos@example.test')
-    .getByRole('button', { name: 'Cambiar a dueño: Carlos Ruiz' })
-    .click();
+  // Change a role from the «Cambiar rol» menu of the row.
+  await pickMenuItem(page, 'Cambiar rol: Carlos Ruiz', 'Dueño');
   await expect(userRow(page, 'carlos@example.test')).toContainText('Dueño');
   await expect(page.getByText('Carlos Ruiz ahora es dueño.')).toBeVisible();
 
@@ -195,9 +193,7 @@ test('explains a conflict with another change in a toast and refreshes the list 
       listsAfterConflict++;
     }
   });
-  await userRow(page, 'carlos@example.test')
-    .getByRole('button', { name: 'Cambiar a dueño: Carlos Ruiz' })
-    .click();
+  await pickMenuItem(page, 'Cambiar rol: Carlos Ruiz', 'Dueño');
 
   await expect(
     page.getByText('Otra persona cambió estos datos al mismo tiempo; la lista se actualizó.'),
@@ -347,14 +343,17 @@ test('the platform users page has no serious accessibility violations, in both t
   expect(await seriousViolationsInBothThemes(page)).toEqual({ light: [], dark: [] });
 
   // Same keyboard as the Exportar menu: Escape closes it back on the button; Enter opens it, the arrows move and
-  // Enter picks «Usuarios», the item just before «Desactivar» (the last one for an active company).
+  // Enter picks «Usuarios», three items above «Desactivar» (the last one for an active company), after «Generar
+  // respaldo» and «Respaldos».
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(menu).toBeVisible();
   await page.keyboard.press('End');
-  await page.keyboard.press('ArrowUp');
+  for (let step = 0; step < 3; step++) {
+    await page.keyboard.press('ArrowUp');
+  }
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(`/plataforma/empresas/${BETA.nit}/usuarios`);
 

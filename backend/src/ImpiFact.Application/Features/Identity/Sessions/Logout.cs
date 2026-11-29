@@ -1,4 +1,5 @@
 using ImpiFact.Application.Abstractions;
+using ImpiFact.Application.Abstractions.Auditing;
 using ImpiFact.Application.Abstractions.Handlers;
 using ImpiFact.Application.Abstractions.Identity;
 using ImpiFact.Application.Abstractions.Results;
@@ -32,13 +33,18 @@ public sealed record LoggedOut(bool Revoked);
 /// Es idempotente: un token desconocido o ya revocado responde bien y no cambia nada. A diferencia de la renovación,
 /// presentar aquí un token ya revocado no se trata como robo, porque cerrar la sesión dos veces (dos pestañas, un
 /// reintento) es normal y no le da nada a quien lo intente.
+/// <para>
+/// Auditoría (fase 7b, S3.4): solo el cierre que cerró una sesión deja registro, con el dueño del token como actor; el
+/// parámetro <paramref name="audit"/> es opcional solo para las pruebas que arman el caso de uso a mano.
+/// </para>
 /// </remarks>
 internal sealed class LogoutHandler(
     IRefreshTokenStore refreshStore,
     IRefreshTokenFactory refreshTokens,
     IClock clock,
     ISessionPolicy policy,
-    ILogger<LogoutHandler> logger) : IHandler<LogoutCommand, LoggedOut>
+    ILogger<LogoutHandler> logger,
+    IAuditTrail? audit = null) : IHandler<LogoutCommand, LoggedOut>
 {
     public async Task<Result<LoggedOut>> HandleAsync(LogoutCommand request, CancellationToken ct)
     {
@@ -48,18 +54,29 @@ internal sealed class LogoutHandler(
             return new LoggedOut(Revoked: false);
         }
 
-        if (presented.RevokedAt is not null)
+        var revoked = presented.RevokedAt is not null
+            ? await CloseUnusedReplacementAsync(presented, ct)
+            : await RevokePresentedAsync(presented, ct);
+        if (revoked)
         {
-            return new LoggedOut(await CloseUnusedReplacementAsync(presented, ct));
+            audit?.Record(new AuditEntry(AuditActions.Logout, AuditEntityTypes.User, presented.UserId.ToString(), CompanyId: null)
+            {
+                Actor = new AuditActor(ActorType.User, presented.UserId),
+            });
         }
 
+        return new LoggedOut(revoked);
+    }
+
+    private async Task<bool> RevokePresentedAsync(RefreshTokenRecord presented, CancellationToken ct)
+    {
         var revoked = await refreshStore.RevokeAsync(presented.Id, clock.UtcNow, replacedBy: null, ct);
         if (revoked)
         {
             logger.LogInformation("Refresh token {RefreshTokenId} of user {UserId} was revoked by a logout.", presented.Id, presented.UserId);
         }
 
-        return new LoggedOut(revoked);
+        return revoked;
     }
 
     /// <summary>

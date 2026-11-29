@@ -17,6 +17,9 @@ import { readAccessTokenClaims } from './jwt-claims';
 import { CORE_ROUTE_PATHS } from './route-paths';
 import { LogoutReason, SessionMessage, SessionSync } from './session-sync';
 
+// Los roles de personal y sus alcances salen de la API pública de core junto a la sesión que los usa.
+export * from './staff-roles';
+
 /**
  * - `unknown`: todavía no se intentó recuperar la sesión.
  * - `restoring`: se está pidiendo la renovación inicial.
